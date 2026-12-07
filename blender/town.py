@@ -449,14 +449,21 @@ rbox('shop_plinth', GX0, GY - 0.08, 0.1, GX1, GY + 0.1, 0.3, curb, r=0.03)
 for nm, (x0, x1), z0 in (('wl', W_L, 0.7), ('wr', W_R, 0.7), ('door', DOOR, 0.13)):
     for (a, b, c, d) in ((x0, x0 + 0.1, z0, 3.1), (x1 - 0.1, x1, z0, 3.1), (x0, x1, 3.0, 3.12), (x0, x1, z0, z0 + 0.1)):
         rbox(f'shop_frame_{nm}_{a:.2f}_{c:.2f}', a, GY - 0.1, c, b, GY + 0.04, d, steel, r=0.015)
-    rbox(f'shop_glass_{nm}', x0 + 0.06, GY - 0.05, z0, x1 - 0.06, GY - 0.03, 3.05, GL, r=0.004)
+    if nm != 'door':
+        rbox(f'shop_glass_{nm}', x0 + 0.06, GY - 0.05, z0, x1 - 0.06, GY - 0.03, 3.05, GL, r=0.004)
 DM = (DOOR[0] + DOOR[1]) / 2
-for x in (DM - 0.06, DM + 0.06):
-    rbox(f'shop_door_stile_{x:.2f}', x - 0.06, GY - 0.12, 0.13, x + 0.06, GY + 0.02, 3.05, steel, r=0.01)
-for (a, b) in ((DOOR[0] + 0.05, DM - 0.06), (DM + 0.06, DOOR[1] - 0.05)):
-    rbox(f'shop_door_kick_{a:.2f}', a, GY - 0.11, 0.13, b, GY - 0.03, 0.4, steel, r=0.01)
-for x in (DM - 0.2, DM + 0.2):
-    rbox(f'shop_door_handle_{x:.2f}', x - 0.03, GY - 0.2, 1.2, x + 0.03, GY - 0.12, 1.75, metal, r=0.02)
+# automatic bi-parting door: each leaf is glass + stile + kick plate + pull, sliding apart in front of the windows
+for leaf, a, b, sx in (('l', DOOR[0] + 0.05, DM, DM - 0.06), ('r', DM, DOOR[1] - 0.05, DM + 0.06)):
+    rbox(f'shop_leaf_{leaf}_glass', a, GY - 0.17, 0.13, b, GY - 0.15, 3.0, GL, r=0.004)
+    rbox(f'shop_leaf_{leaf}_stile', sx - 0.06, GY - 0.19, 0.13, sx + 0.06, GY - 0.13, 3.0, steel, r=0.01)
+    rbox(f'shop_leaf_{leaf}_top', a, GY - 0.19, 2.92, b, GY - 0.13, 3.0, steel, r=0.01)
+    rbox(f'shop_leaf_{leaf}_kick', a, GY - 0.19, 0.13, b, GY - 0.13, 0.4, steel, r=0.01)
+    hx = DM - 0.2 if leaf == 'l' else DM + 0.2
+    rbox(f'shop_leaf_{leaf}_handle', hx - 0.03, GY - 0.26, 1.2, hx + 0.03, GY - 0.19, 1.75, metal, r=0.02)
+rbox('shop_door_mat', DOOR[0] + 0.1, GY - 0.48, 0.2, DOOR[1] - 0.1, GY - 0.2, 0.215, M['charcoal'], r=0.02)
+LEAF = DM - DOOR[0] - 0.12
+R.slide_door('market-door', [(('shop_leaf_l_',), -LEAF), (('shop_leaf_r_',), LEAF)],
+             [(x, GY - 0.3, z) for x in (DOOR[0] - 0.2, DOOR[1] + 0.2) for z in (0.0, 3.15)])
 rbox('shop_door_sign', DM - 0.3, GY - 0.12, 3.2, DM + 0.3, GY - 0.06, 3.38, M['charcoal'], r=0.03)
 rbox('shop_step', DOOR[0] - 0.15, GY - 0.5, 0.0, DOOR[1] + 0.15, GY, 0.2, curb, r=0.03)
 # wall lamp, downspout, meter box

@@ -175,14 +175,19 @@ for x0, x1 in ((H0 + 0.55, DX0 - 0.42), (DX1 + 0.42, H1 - 0.55)):
     for k in range(int((x1 - x0) / 0.3)):
         rbox(f'hall_skirt_{x0:.1f}_{k}', x0 + k * 0.3 + 0.28, D - 0.11, 0.12, x0 + k * 0.3 + 0.3, D - 0.09, 0.9, pink_dk, r=0.002)
 # glass doors (pachinko-door at col 4)
-for k in range(4):
-    x0 = DX0 + k * (DX1 - DX0) / 4
-    x1 = x0 + (DX1 - DX0) / 4
+HW = (DX1 - DX0) / 4
+for k in range(4):                                             # the middle two leaves slide over the outer ones
+    x0 = DX0 + k * HW
+    x1 = x0 + HW
+    yo = -0.12 if k in (1, 2) else 0.0
     for (a, b, c, d) in ((x0, x0 + 0.07, 0.12, 2.8), (x1 - 0.07, x1, 0.12, 2.8), (x0, x1, 2.72, 2.8), (x0, x1, 0.12, 0.3)):
-        rbox(f'hall_door_{k}_{a:.2f}_{c:.2f}', a, D - 0.02, c, b, D + 0.06, d, metal, r=0.015)
-    rbox(f'hall_door_glass_{k}', x0 + 0.05, D, 0.3, x1 - 0.05, D + 0.03, 2.72, GL, r=0.005)
-    rbox(f'hall_door_handle_{k}', x1 - 0.2 if k % 2 == 0 else x0 + 0.12, D - 0.08, 1.1, x1 - 0.12 if k % 2 == 0 else x0 + 0.2,
-         D - 0.02, 1.8, metal, r=0.02)
+        rbox(f'hall_door_{k}_{a:.2f}_{c:.2f}', a, D - 0.02 + yo, c, b, D + 0.06 + yo, d, metal, r=0.015)
+    rbox(f'hall_door_glass_{k}', x0 + 0.05, D + yo, 0.3, x1 - 0.05, D + 0.03 + yo, 2.72, GL, r=0.005)
+    rbox(f'hall_door_handle_{k}', x1 - 0.2 if k % 2 == 0 else x0 + 0.12, D - 0.08 + yo, 1.1, x1 - 0.12 if k % 2 == 0 else x0 + 0.2,
+         D - 0.02 + yo, 1.8, metal, r=0.02)
+R.slide_door('pachinko-door', [(('hall_door_1_', 'hall_door_glass_1', 'hall_door_handle_1'), -(HW - 0.08)),
+                               (('hall_door_2_', 'hall_door_glass_2', 'hall_door_handle_2'), HW - 0.08)],
+             [(x, D - 0.3, z) for x in (DX0, DX1) for z in (0.0, 2.85)])
 rbox('hall_door_step', DX0 - 0.1, D - 0.4, 0.0, DX1 + 0.1, D, 0.16, pink_tile, r=0.03)
 # lit sign box over the doors + striped valance with bulbs
 rbox('hall_signbox', DX0 - 0.3, D - 0.25, 2.92, DX1 + 0.3, D - 0.02, 3.2, bulb, r=0.04)
@@ -287,13 +292,22 @@ rbox('shop_side_r', S1 - 0.3, D, 0.12, S1, D + SD + 0.1, 4.0, siding, r=0.03)
 for k in range(int((S1 - S0) / 0.32)):                        # vertical boards above the awning
     x = S0 + 0.1 + k * 0.32
     rbox(f'shop_board_seam_{k}', x, D - 0.08, 3.05, x + 0.03, D - 0.03, 4.0, frame_dk, r=0.005)
-for (x0, x1) in WIN + (DR,):
+for (x0, x1) in WIN:
     for (a, b, c, d) in ((x0, x0 + 0.08, 0.45, 2.75), (x1 - 0.08, x1, 0.45, 2.75), (x0, x1, 2.67, 2.75), (x0, x1, 0.45, 0.55)):
         rbox(f'shop_frame_{x0}_{a:.2f}_{c:.2f}', a, D - 0.1, c, b, D + 0.02, d, frame_dk, r=0.015)
     rbox(f'shop_glass_{x0}', x0 + 0.06, D - 0.05, 0.5, x1 - 0.06, D - 0.02, 2.7, GL, r=0.005)
-rbox('shop_door_mid', 12.07, D - 0.1, 0.45, 12.13, D + 0.02, 2.75, frame_dk, r=0.01)
-for x in (11.95, 12.25):
-    rbox(f'shop_door_handle_{x}', x - 0.03, D - 0.16, 1.2, x + 0.03, D - 0.1, 1.7, M['brass'], r=0.02)
+# shop door: a fixed left leaf and a right leaf that slides across in front of it
+DM = (DR[0] + DR[1]) / 2
+for (a, b, c, d) in ((DR[0], DR[0] + 0.08, 0.45, 2.75), (DR[1] - 0.08, DR[1], 0.45, 2.75), (DR[0], DR[1], 2.67, 2.75)):
+    rbox(f'shop_frame_door_{a:.2f}_{c:.2f}', a, D - 0.1, c, b, D + 0.02, d, frame_dk, r=0.015)
+for leaf, a, b, yo in (('fixed', DR[0] + 0.06, DM + 0.03, 0.0), ('slide', DM - 0.03, DR[1] - 0.06, -0.1)):
+    for (p, q, c, d) in ((a, a + 0.07, 0.45, 2.7), (b - 0.07, b, 0.45, 2.7), (a, b, 2.62, 2.7), (a, b, 0.45, 0.62)):
+        rbox(f'shop_leaf_{leaf}_frame_{p:.2f}_{c:.2f}', p, D - 0.1 + yo, c, q, D - 0.02 + yo, d, frame_dk, r=0.012)
+    rbox(f'shop_leaf_{leaf}_glass', a + 0.05, D - 0.07 + yo, 0.6, b - 0.05, D - 0.05 + yo, 2.64, GL, r=0.004)
+    hx = DM - 0.15 if leaf == 'fixed' else DM + 0.15
+    rbox(f'shop_leaf_{leaf}_handle', hx - 0.03, D - 0.16 + yo, 1.2, hx + 0.03, D - 0.1 + yo, 1.7, M['brass'], r=0.02)
+R.slide_door('reuse-door', [(('shop_leaf_slide_',), -(DM - DR[0] - 0.1))],
+             [(x, D - 0.3, z) for x in (DR[0], DR[1]) for z in (0.0, 2.8)])
 rbox('shop_door_step', DR[0] - 0.1, D - 0.35, 0.0, DR[1] + 0.1, D, 0.18, M['stone'], r=0.03)
 # gable: triangle of boards, white fascia, grey tile roof
 GH = 1.6

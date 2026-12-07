@@ -156,6 +156,101 @@ for k in range(9):
     rbox(f'ranma_bar_{k}', 0.06, 0.8 + k * 0.3, 4.0, 0.14, 0.86 + k * 0.3, 4.6, M['wood_dark'], r=0.01)
 mp.wall_lantern(R, 'lantern_0', 0.0, 2.2, 3.4, sgn=1)
 
+# ---------------------------------------------------------------- dressing: the clutter of a lived-in old office
+cork = R.mat('office_cork', '#b98d5e', rough=0.9, bump=1.0, scale=40)
+lampshade = R.mat('office_lampshade', '#3f6b4f', rough=0.25, coat=0.7)
+enamel_red = R.mat('office_enamel_red', '#b8372c', rough=0.3, coat=0.6)
+coir = R.mat('office_coir', '#a77d4c', rough=0.95, bump=1.2, scale=60)
+runner = R.mat('office_runner', '#8e4a3a', rough=0.85, bump=0.5, scale=30, sheen=0.4)
+runner_edge = R.mat('office_runner_edge', '#d9b27a', rough=0.85, sheen=0.3)
+ledger = [R.mat(f'office_ledger_{i}', h, rough=0.5, coat=0.3) for i, h in enumerate(('#2f4b6e', '#7a2f2a', '#3d5c3a', '#c9a45c'))]
+# wall mailboxes for the upstairs tenants, between the filing cabinet and the door
+for i in range(4):
+    for j in range(2):
+        x0 = 4.6 + i * 0.47
+        z0 = 0.95 + j * 0.42
+        rbox(f'mailbox_{i}_{j}', x0, D - 0.3, z0, x0 + 0.44, D - 0.02, z0 + 0.39, X['steel'], r=0.02)
+        rbox(f'mailbox_flap_{i}_{j}', x0 + 0.06, D - 0.32, z0 + 0.24, x0 + 0.38, D - 0.29, z0 + 0.31, X['steel_dk'], r=0.01)
+        rbox(f'mailbox_tag_{i}_{j}', x0 + 0.12, D - 0.32, z0 + 0.06, x0 + 0.32, D - 0.3, z0 + 0.16, X['card'], r=0.005)
+rbox('mailbox_top', 4.55, D - 0.34, 1.79, 6.5, D - 0.02, 1.85, X['steel_dk'], r=0.02)
+for k in range(3):                                                # envelopes sticking out
+    rbox(f'mail_env_{k}', 4.72 + k * 0.47, D - 0.36, 1.19 + 0.42 * (k % 2), 4.98 + k * 0.47, D - 0.3, 1.27 + 0.42 * (k % 2),
+         X['envelope'], r=0.005).rotation_euler = (0, 0.15 * (k - 1), 0)
+# wall clock over the door, a calendar, a light switch, conduit
+clock = cyl('clock_body', 0, 0, -0.06, 0.06, 0.34, M['wood_dark'], verts=40, rot=(math.pi / 2, 0, 0))
+clock.location = (7.8, D - 0.08, 3.62)
+face = cyl('clock_face', 0, 0, -0.01, 0.01, 0.28, M['white'], verts=40, rot=(math.pi / 2, 0, 0))
+face.location = (7.8, D - 0.15, 3.62)
+for k in range(12):
+    a = k * math.pi / 6
+    blob(f'clock_tick_{k}', 7.8 + 0.23 * math.cos(a), D - 0.165, 3.62 + 0.23 * math.sin(a), 0.03, 0.01, 0.03, M['charcoal'])
+for nm, ang, ln in (('h', 1.9, 0.14), ('m', 0.35, 0.21)):
+    hand = rbox(f'clock_hand_{nm}', -0.012, -0.005, 0, 0.012, 0.005, ln, M['charcoal'], r=0.004)
+    hand.location, hand.rotation_euler = (7.8, D - 0.17, 3.62), (0, ang, 0)
+rbox('calendar', 12.1, D - 0.03, 2.2, 12.85, D, 3.25, X['paper'], r=0.008).rotation_euler = (0, -0.03, 0)
+rbox('calendar_head', 12.1, D - 0.04, 2.95, 12.85, D - 0.02, 3.25, enamel_red, r=0.006)
+for r_ in range(4):
+    for c_ in range(5):
+        rbox(f'calendar_day_{r_}_{c_}', 12.17 + c_ * 0.13, D - 0.045, 2.3 + r_ * 0.15, 12.25 + c_ * 0.13, D - 0.035, 2.38 + r_ * 0.15,
+             M['charcoal'] if (r_ + c_) % 7 else enamel_red, r=0.003)
+rbox('switch_plate', 9.15, D - 0.04, 1.3, 9.32, D, 1.55, M['white'], r=0.01)
+rbox('switch_toggle', 9.21, D - 0.07, 1.4, 9.26, D - 0.04, 1.47, M['charcoal'], r=0.005)
+cyl('conduit_v', 9.24, D - 0.05, 1.55, 4.45, 0.025, X['steel'], verts=8)
+c = cyl('conduit_h', 0, 0, -3.6, 3.6, 0.025, X['steel'], verts=8, rot=(0, math.pi / 2, 0))
+c.location = (5.65, D - 0.05, 4.45)
+# fire extinguisher on its bracket by the door
+cyl('extinguisher', 9.65, D - 0.2, 0.18, 0.86, 0.11, enamel_red, verts=20)
+blob('extinguisher_top', 9.65, D - 0.2, 0.88, 0.2, 0.2, 0.1, enamel_red)
+rbox('extinguisher_valve', 9.61, D - 0.24, 0.9, 9.69, D - 0.16, 1.02, X['chrome'], r=0.015)
+rbox('extinguisher_label', 9.56, D - 0.315, 0.38, 9.74, D - 0.3, 0.62, M['white'], r=0.005)
+rbox('extinguisher_sign', 9.45, D - 0.03, 1.15, 9.85, D, 1.33, enamel_red, r=0.01)
+clay.text('extinguisher_sign_txt', '消火器', 9.65, D - 0.04, 1.2, 0.09, M['white'])
+# desk: banker's lamp, ledgers, stamp, abacus, tea
+cyl('desklamp_base', KX1 - 0.55, D - 0.45, 1.35, 1.42, 0.13, M['brass'], verts=20)
+cyl('desklamp_stem', KX1 - 0.55, D - 0.45, 1.42, 1.78, 0.022, M['brass'], verts=10)
+shade = cyl('desklamp_shade', 0, 0, -0.26, 0.26, 0.11, lampshade, verts=24, rot=(0, math.pi / 2, 0))
+shade.location = (KX1 - 0.55, D - 0.55, 1.83)
+cyl('desklamp_bulb', KX1 - 0.55, D - 0.58, 1.74, 1.77, 0.07, M['lamp'], verts=12)
+clay.point_light('desklamp_light', (KX1 - 0.55, D - 0.62, 1.68), 25, color=(1, 0.8, 0.5), radius=0.08)
+for k in range(4):
+    rbox(f'ledger_{k}', KX0 + 2.15, D - 0.75 + 0.01 * k, 1.35 + k * 0.07, KX0 + 2.6, D - 0.35, 1.415 + k * 0.07, ledger[k],
+         r=0.01).rotation_euler = (0, 0, 0.05 * (k - 1.5))
+cyl('stamp_handle', KX0 + 0.95, D - 1.0, 1.35, 1.5, 0.035, M['wood_light'], verts=12)
+blob('stamp_knob', KX0 + 0.95, D - 1.0, 1.52, 0.08, 0.08, 0.06, M['wood_light'])
+cyl('inkpad', KX0 + 0.62, D - 1.0, 1.35, 1.38, 0.09, enamel_red, verts=16)
+rbox('abacus_frame', KX0 + 2.75, D - 1.1, 1.35, KX0 + 3.35, D - 0.85, 1.39, M['wood_dark'], r=0.01)
+for k in range(9):
+    for b in range(3):
+        blob(f'abacus_bead_{k}_{b}', KX0 + 2.8 + k * 0.06, D - 1.05 + b * 0.07, 1.4, 0.045, 0.04, 0.035, M['wood_dark'])
+cyl('teacup', KX0 + 0.35, D - 0.95, 1.35, 1.45, 0.05, M['celadon'], verts=16, r_top=0.06)
+# right wall: cork notice board and coat hooks with a hat and a coat
+rbox('notice_board', C - 0.06, 1.5, 1.6, C, 4.6, 3.0, M['wood'], r=0.02)
+rbox('notice_cork', C - 0.08, 1.6, 1.7, C - 0.05, 4.5, 2.9, cork, r=0.01)
+for k, (y, z, w, h) in enumerate(((1.8, 2.3, 0.6, 0.45), (2.55, 2.45, 0.5, 0.35), (3.25, 2.2, 0.55, 0.55), (2.0, 1.85, 0.7, 0.3),
+                                  (3.9, 1.95, 0.4, 0.6), (3.0, 1.8, 0.45, 0.28))):
+    rbox(f'notice_{k}', C - 0.1, y, z, C - 0.08, y + w, z + h, X['paper'] if k % 3 else X['memo'], r=0.005).rotation_euler = (0.04 * (k - 2), 0, 0)
+    blob(f'notice_pin_{k}', C - 0.11, y + w / 2, z + h - 0.06, 0.04, 0.03, 0.04, (enamel_red, X['navy'], M['brass'])[k % 3])
+rbox('coat_rail', C - 0.08, 4.95, 2.55, C, 6.0, 2.65, M['wood_dark'], r=0.02)
+for k, y in enumerate((5.15, 5.5, 5.85)):
+    cyl(f'coat_hook_{k}', C - 0.15, y, 2.5, 2.62, 0.02, M['brass'], verts=8)
+blob('hat_crown', C - 0.28, 5.15, 2.62, 0.36, 0.36, 0.22, X['beige'])
+cyl('hat_brim', C - 0.28, 5.15, 2.52, 2.55, 0.28, X['beige'], verts=24)
+cyl('hat_band', C - 0.28, 5.15, 2.55, 2.6, 0.185, X['navy'], verts=24)
+coat = blob('coat', C - 0.22, 5.65, 1.85, 0.3, 0.62, 1.4, X['navy'])
+blob('coat_collar', C - 0.2, 5.65, 2.48, 0.32, 0.5, 0.18, X['navy'])
+# left wall: a framed map of the district
+rbox('map_frame', 0.0, 0.6, 1.7, 0.08, 2.5, 3.0, M['wood_dark'], r=0.02)
+rbox('map_paper', 0.08, 0.7, 1.8, 0.1, 2.4, 2.9, X['paper'], r=0.005)
+for k, (y0, y1, z) in enumerate(((0.8, 2.3, 2.3), (1.1, 1.3, 1.85), (0.9, 2.2, 2.65), (1.7, 1.85, 1.9))):
+    rbox(f'map_line_{k}', 0.1, y0, z, 0.115, y1, z + (0.03 if k % 2 == 0 else 0.9), (X['navy'], enamel_red, M['green'], X['navy'])[k], r=0.005)
+blob('map_river', 0.11, 1.9, 2.5, 0.01, 0.35, 0.9, R.mat('office_map_river', '#7fa8b8', rough=0.5))
+# floor: a coir mat inside the front gap and a worn runner to the back door
+rbox('entry_mat', 6.0, 0.25, 0.0, 10.0, 1.45, 0.085, coir, r=0.03)
+rbox('runner_edge', 7.05, 1.8, 0.0, 8.55, D - 1.05, 0.072, runner_edge, r=0.02)
+rbox('runner', 7.15, 1.9, 0.0, 8.45, D - 1.15, 0.08, runner, r=0.02)
+for x in (7.35, 8.25):                                           # woven border lines
+    rbox(f'runner_line_{x}', x - 0.025, 2.05, 0.08, x + 0.025, D - 1.3, 0.086, runner_edge, r=0.01)
+
 R.front_rail((5.0, 11.0))
 rbox('threshold', 5.1, -0.55, -0.05, 10.9, -0.1, 0.06, X['steel'], r=0.02)
 R.lights(key=3.0, fill=280, rim=200)

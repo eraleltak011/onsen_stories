@@ -198,6 +198,7 @@ class Room:
                     r.border_min_y, r.border_max_y = max(0, 1 - (y + h + pad) / H), min(1, 1 - (y - pad) / H)
                     tmp = os.path.join(out, f'{self.slug}-door-{did}-{k}.png')
                     r.filepath = tmp
+                    r.image_settings.file_format, r.image_settings.color_mode = 'PNG', 'RGBA'   # save_rgb leaves WEBP/RGB
                     bpy.ops.render.render(write_still=True)
                     part = load(tmp)
                     frame = base.copy()
