@@ -12,6 +12,8 @@ import math
 import os
 import sys
 
+import bpy
+
 sys.path.insert(0, os.path.dirname(__file__))
 import clay  # noqa: E402
 import props  # noqa: E402
@@ -33,6 +35,7 @@ class Room:
         self.blocking, self.lamps, self.openings_world, self.front = [], [], {}, None
         self.steam, self.meta, self.data = [], {}, {}
         self.cam = None
+        self.doors = {}
 
     def mat(self, name, hexcol, **kw):
         m = clay.clay(name, clay.hexrgb(hexcol), **kw)
@@ -154,6 +157,67 @@ class Room:
             rbox('front_step', a + 0.05, -0.6, -0.1, b - 0.05, 0.0, 0.04, M['wood_light'], r=0.04)
         self.openings_world['entry'] = [(a + 0.1, -0.3, 0), (b - 0.1, -0.3, 1.3)]
 
+    def slide_door(self, did, groups, box, fracs=(0.0, 0.25, 0.5, 0.75, 1.0)):
+        """An animated door the game slides when the hero walks through spot `did` (src/sliding-doors.js).
+
+        groups: [(object-name prefixes, dx)] — every object whose name starts with a prefix moves by
+        dx * frac along x (signed, so bi-parting leaves use +dx and -dx). box: world points covering the
+        door closed and open (the crop rect). Frames are rendered only inside that rect and pasted onto
+        the full render, so the light pass matches frame 0 exactly."""
+        self.doors[did] = (groups, box, list(fracs))
+
+    def _door_frames(self, rects):
+        import numpy as np
+        scene, W, H = self.scene, 1440, 811
+        out = os.path.join(clay.DEMO, 'out')
+        door_dir = os.path.join(clay.DEMO, 'public', 'art', 'doors')
+        os.makedirs(door_dir, exist_ok=True)
+        base_png = os.path.join(out, f'{self.slug}.png')
+
+        def load(path):
+            img = bpy.data.images.load(path)
+            w, h = img.size
+            a = np.empty(w * h * 4, dtype=np.float32)
+            img.pixels.foreach_get(a)
+            bpy.data.images.remove(img)
+            return a.reshape(h, w, 4)
+        base = load(base_png)
+        r = scene.render
+        for did, (groups, _, fracs) in self.doors.items():
+            x, y, w, h = rects[did]
+            objs = [(o, dx) for prefixes, dx in groups for o in scene.objects if o.name.startswith(tuple(prefixes))]
+            home = {o.name: o.location.x for o, _ in objs}
+            for k, frac in enumerate(fracs):
+                frame = base
+                if k:
+                    for o, dx in objs:
+                        o.location.x = home[o.name] + dx * frac
+                    pad = 24
+                    r.use_border, r.use_crop_to_border = True, False
+                    r.border_min_x, r.border_max_x = max(0, (x - pad) / W), min(1, (x + w + pad) / W)
+                    r.border_min_y, r.border_max_y = max(0, 1 - (y + h + pad) / H), min(1, 1 - (y - pad) / H)
+                    tmp = os.path.join(out, f'{self.slug}-door-{did}-{k}.png')
+                    r.filepath = tmp
+                    bpy.ops.render.render(write_still=True)
+                    part = load(tmp)
+                    frame = base.copy()
+                    # rows are bottom-up in Blender images
+                    y0, y1 = H - (y + h + pad), H - (y - pad)
+                    sl = (slice(max(0, y0), min(H, y1)), slice(max(0, x - pad), min(W, x + w + pad)))
+                    frame[sl] = part[sl]
+                    r.use_border = False
+                full = os.path.join(out, f'{self.slug}-door-{did}-{k}-full.png')
+                img = bpy.data.images.new('door_frame', W, H, alpha=True)
+                img.pixels.foreach_set(frame.ravel())
+                img.filepath_raw, img.file_format = full, 'PNG'
+                img.save()
+                bpy.data.images.remove(img)
+                rgb = clay.flat_array(full, self.bg)
+                clay.save_rgb(clay.crop_px(rgb, [x, y, w, h]), os.path.join(door_dir, f'{self.slug}-{did}-{k}.webp'), quality=92)
+                print('DOOR FRAME', did, k)
+            for o, _ in objs:
+                o.location.x = home[o.name]
+
     def hit(self, oid, x0, y0, z0, x1, y1, z1):
         """Tap box around a 3D object (all eight corners projected)."""
         self.openings_world[oid] = [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
@@ -225,7 +289,13 @@ class Room:
                 m['anchors'].update(v)
             else:
                 m[k] = v
+        door_rects = {did: clay.px_rect(scene, cam_, box, pad=4) for did, (_, box, _) in self.doors.items()}
+        if self.doors:
+            m.setdefault('doors', {}).setdefault(self.slug, {}).update(
+                {did: {'rect': door_rects[did], 'frames': len(f)} for did, (_, _, f) in self.doors.items()})
         print('PROJECTION', proj)
         print('BLOCKED', blocked)
         clay.write_outputs(self.slug, self.art, scene, data, m, self.bg, PREVIEW)
+        if self.doors and not PREVIEW and '--meta-only' not in sys.argv:
+            self._door_frames(door_rects)
         return data, m

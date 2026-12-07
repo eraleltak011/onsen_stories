@@ -93,8 +93,20 @@ R.block('new-book-island', IX0 - 0.2, IY0 - 0.1, IX1 + 0.1, D)
 BOOK = (IX0 + 1.4, IY0 + 0.5, 1.3)
 
 # ---------------------------------------------------------------- escalator down to 2F
-modern.escalator('escalator', R, mm, 13.2, 15.6, D - 2.2, D + 0.1, 2.2)
-rbox('escalator_well', 13.2, D + 0.3, 0, 15.8, D + 0.4, 3.6, M['charcoal'], r=0.02)
+# The steps drop through a hole in the floor and on under the back-wall gap into a lit well.
+EZ = -2.6
+modern.cut_floor('escalator_well', 13.45, D - 1.6, 15.35, D + 0.1)
+modern.escalator('escalator', R, mm, 13.2, 15.6, D - 2.2, D + 2.4, EZ)
+for side, x0, x1 in (('l', 12.9, 13.2), ('r', 15.6, 15.9)):
+    rbox(f'escalator_well_lining_{side}', x0 + (0.18 if side == 'l' else 0), D - 1.6, EZ - 0.4,
+         x1 - (0.18 if side == 'r' else 0), D, 0.0, mm['stone_wall'], r=0.02)
+    rbox(f'escalator_well_wall_{side}', x0, D, EZ - 0.4, x1, D + 3.8, 3.6, mm['stone_wall'], r=0.02)
+rbox('escalator_well_back', 12.9, D + 3.7, EZ - 0.4, 15.9, D + 3.8, 3.6, mm['stone_wall'], r=0.02)
+rbox('escalator_well_floor', 12.9, D + 2.4, EZ - 0.3, 15.9, D + 3.8, EZ, mm['terrazzo'], r=0.02)
+rbox('escalator_well_lintel', 12.9, D, 3.4, 15.9, D + 3.8, 3.6, mm['stone_wall'], r=0.02)
+clay.point_light('escalator_well_glow', (14.4, D + 2.6, EZ + 1.4), 110, color=(1, 0.82, 0.6), radius=0.8)
+rbox('escalator_sign', 15.65, D - 0.06, 2.3, 16.3, D, 2.95, mm['sage'] if 'sage' in mm else M['wood_dark'], r=0.03)
+clay.text('escalator_sign_txt', '2F', 15.975, D - 0.08, 2.62, 0.24, M['wood_light'])
 R.block('escalator-foot', 13.1, D - 1.9, 15.8, D)
 
 # ---------------------------------------------------------------- café counter (back right) + window + table
@@ -165,4 +177,4 @@ R.hit('window-seat', 17.9, 9.0, 0.0, C, 12.0, 1.4)
 R.hit('shelves', 0.0, 4.0, 0.0, 1.0, D - 0.2, 1.5)
 R.openings_world.pop('entry', None)              # arrival point only; the front gap is not a door here
 R.camera(target=[[0.1, 0.553], [0.9, 0.553], [0.945, 0.965], [0.055, 0.965]])
-R.finish(spots, spawn=[14, 4])
+R.finish(spots, spawn=[14, 4], meta={'rides': {'stairs-down': modern.escalator_up_ride(R, (14, 2), 13.2, 15.6, D - 2.2, D + 2.4, EZ)}})

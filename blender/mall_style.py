@@ -166,33 +166,44 @@ for i, (x, w, h) in enumerate(((AT0 + 0.5, 5.0, 1.6), (AT1 - 0.5, 5.5, 1.4))):
     blob(f'view_ridge_{i}', x, BD - 0.8, -1.6, w, 0.4, h * 2, ridge)
 clay.point_light('view_sun', ((AT0 + AT1) / 2, D + 6.0, 3.0), 900, color=(1, 0.93, 0.8), radius=4.0)
 
-# ---------------------------------------------------------------- stairs (back left) + balcony ivy
+# ---------------------------------------------------------------- stairs down to 1F (back left) + ivy
+# The flight starts inside the room (a hole cut in the floor strip behind the walk area) and drops
+# away under the back-wall gap into a lit well, so the top treads read clearly from the camera.
 SY0 = D - 0.9
-NS = 11
+NS, RISE, TREAD = 13, 0.26, 0.36
+modern.cut_floor('stairwell', ST0 + 0.02, SY0, ST1 - 0.02, D + 0.1)
 for k in range(NS):
-    y0 = SY0 + k * 0.36
-    z1 = 0.28 * (k + 1)
-    rbox(f'stair_{k}', ST0 + 0.08, y0, z1 - 0.28 if k else 0.0, ST1 - 0.08, y0 + 0.4, z1, oak, r=0.03)
+    y0 = SY0 + k * TREAD
+    z1 = -RISE * (k + 1)
+    rbox(f'stair_{k}', ST0 + 0.08, y0, z1 - 0.3, ST1 - 0.08, y0 + TREAD + 0.04, z1, M['wood'], r=0.03)
     rbox(f'stair_nose_{k}', ST0 + 0.08, y0 - 0.01, z1 - 0.04, ST1 - 0.08, y0 + 0.05, z1 + 0.005, M['wood_light'], r=0.01)
-rbox('stair_landing', ST0 - 0.3, SY0 + NS * 0.36, NS * 0.28 - 0.3, ST1 + 0.3, D + 4.5, NS * 0.28, oak, r=0.03)
+WELL_Z = -RISE * NS
+rbox('stair_edge_nosing', ST0 + 0.02, SY0 - 0.06, -0.06, ST1 - 0.02, SY0 + 0.02, 0.07, M['wood_light'], r=0.02)
+rbox('stair_lower_landing', ST0 - 0.3, SY0 + NS * TREAD, WELL_Z - 0.3, ST1 + 0.3, D + 4.5, WELL_Z, oak_b, r=0.03)
+ang = -math.atan2(RISE, TREAD)
+L = math.hypot(NS * TREAD, NS * RISE)
 for side, x in (('l', ST0), ('r', ST1)):
-    rbox(f'stair_string_{side}', x - 0.08, SY0, 0.0, x + 0.08, SY0 + NS * 0.36, 0.3, M['wood'], r=0.03)
-    ang = math.atan2(0.28, 0.36)
-    L = math.hypot(NS * 0.36, NS * 0.28)
-    modern.slab(f'stair_rail_{side}', x, SY0 + NS * 0.18, NS * 0.14 + 1.15, 0.1, L, 0.09, ang, M['wood'], r=0.04)
-    modern.slab(f'stair_skirt_{side}', x, SY0 + NS * 0.18, NS * 0.14 + 0.2, 0.08, L, 0.3, ang, M['wood'], r=0.03)
+    sg = 1 if side == 'l' else -1
+    rbox(f'well_lining_{side}', x - 0.12 if sg > 0 else x, SY0, WELL_Z - 0.3, x if sg > 0 else x + 0.12, D, 0.0,
+         mm['stone_wall'], r=0.02)
+    modern.slab(f'stair_rail_{side}', x, SY0 + NS * TREAD / 2, WELL_Z / 2 + 1.0, 0.1, L, 0.09, ang, M['wood'], r=0.04)
+    modern.slab(f'stair_skirt_{side}', x, SY0 + NS * TREAD / 2, WELL_Z / 2 + 0.05, 0.08, L, 0.34, ang, M['wood'], r=0.03)
     for k in range(NS):
-        yy = SY0 + k * 0.36 + 0.18
-        rbox(f'stair_bal_{side}_{k}', x - 0.025, yy - 0.025, 0.28 * (k + 1), x + 0.025, yy + 0.025, 0.28 * (k + 1) + 1.05,
-             M['wood_light'], r=0.01)
-    rbox(f'stair_newel_{side}', x - 0.09, SY0 - 0.12, 0.0, x + 0.09, SY0 + 0.06, 1.35, M['wood'], r=0.03)
-    rbox(f'stairwell_wall_{side}', x - (0.3 if side == 'l' else -0.0), D, 0, x + (0.0 if side == 'l' else 0.3), D + 4.5, WH,
+        yy = SY0 + k * TREAD + TREAD / 2
+        zt = -RISE * (k + 1)
+        rbox(f'stair_bal_{side}_{k}', x - 0.025, yy - 0.025, zt, x + 0.025, yy + 0.025, zt + 0.97, M['wood_light'], r=0.01)
+    rbox(f'stair_newel_{side}', x - 0.09, SY0 - 0.2, 0.0, x + 0.09, SY0 - 0.02, 1.2, M['wood'], r=0.03)
+    blob(f'stair_newel_cap_{side}', x, SY0 - 0.11, 1.24, 0.22, 0.22, 0.12, M['wood_light'])
+    rbox(f'stairwell_wall_{side}', x - (0.3 if side == 'l' else -0.0), D, WELL_Z - 0.3, x + (0.0 if side == 'l' else 0.3), D + 4.5, WH,
          mm['stone_wall'], r=0.03)
-rbox('stairwell_back', ST0 - 0.3, D + 4.5, 0, ST1 + 0.3, D + 4.6, WH, mm['stone_wall'], r=0.03)
-rbox('stair_balcony_rail', ST0, D + 3.2, 4.3, ST1, D + 3.35, 4.42, M['wood'], r=0.03)
+rbox('stairwell_back', ST0 - 0.3, D + 4.5, WELL_Z - 0.3, ST1 + 0.3, D + 4.6, WH, mm['stone_wall'], r=0.03)
+rbox('stairwell_lintel', ST0 - 0.3, D, 4.3, ST1 + 0.3, D + 4.5, 4.5, mm['stone_wall'], r=0.03)
+for i, yy in enumerate((D + 0.8, D + 2.6)):                    # wall lamps step down with the flight
+    rbox(f'stairwell_lamp_{i}', ST0 + 0.02, yy - 0.15, 0.4 - i * 0.9, ST0 + 0.12, yy + 0.15, 0.8 - i * 0.9, mm['shelf_glow'], r=0.04)
+clay.point_light('stairwell_glow', ((ST0 + ST1) / 2, D + 2.4, WELL_Z + 1.6), 150, color=(1, 0.8, 0.55), radius=0.8)
 modern.ivy('stair_ivy', R, ST0 + 0.6, D - 0.25, 4.35, length=1.3, width=0.7)
 rbox('stair_sign', ST1 + 0.05, D - 0.06, 2.2, ST1 + 0.5, D, 2.9, sage, r=0.03)
-clay.text('stair_sign_txt', '1F', ST1 + 0.275, D - 0.08, 2.55, 0.22, M['wood_light'])
+clay.text('stair_sign_txt', '1F ↓', ST1 + 0.275, D - 0.08, 2.55, 0.22, M['wood_light'])
 clay.point_light('stair_light', ((ST0 + ST1) / 2, D + 2.0, 3.6), 150, color=(1, 0.88, 0.7), radius=1.0)
 for x in (AT0 - 0.25,):
     clay.lantern('pillar_lantern_l', x, D - 0.36, 2.9, M['wood_dark'], M['lamp'], energy=40)
@@ -380,4 +391,11 @@ R.hit('mirror', MX - 0.2, 4.1, 0.9, MX, 5.6, 3.0)
 R.hit('scale-shelf', C - 0.9, 0.8, 0.85, C, 3.6, 3.7)
 R.hit('scale-door', DR0 - 0.1, D - 0.3, 0.0, DR1 + 0.1, D - 0.2, 3.0)
 R.camera(target=[[0.238, 0.551], [0.776, 0.551], [0.997, 0.942], [0.013, 0.942]])
-R.finish(spots, spawn=[7, 9])
+XM = (ST0 + ST1) / 2
+RIDES = {
+    'stairs-down': modern.ride(R, (2, 2), [(XM, SY0 - 0.35, 0.0)] +
+                               [(XM, SY0 + TREAD * (k + 0.55), -RISE * (k + 1)) for k in range(9)],
+                               clip=(XM, SY0 - 0.02, 0.0)),
+    'stairs-up': modern.escalator_up_ride(R, (12, 3), ES0 + 0.1, ES1 - 0.1, D - 1.9, D + 2.6, 4.0),
+}
+R.finish(spots, spawn=[7, 9], meta={'rides': RIDES})

@@ -637,7 +637,8 @@ def slab(name, cx, cy, cz, w, L, t, ang, mat, r=0.02):
 
 def escalator(name, R, mm, x0, x1, y0, y1, z1, up_dir=1, steps=18):
     """Escalator rising from y0 (front, floor) to y1 (back, height z1). Clear glass balustrades with
-    black handrails, dark steps with yellow nosing, a tread plate at the foot."""
+    black handrails, dark steps with yellow nosing, a tread plate at the foot. A negative z1 builds a
+    down escalator dropping into a well (cut the floor over it with cut_floor)."""
     flat = 0.6
     run = y1 - y0 - flat
     ang = math.atan2(z1, run)
@@ -650,7 +651,8 @@ def escalator(name, R, mm, x0, x1, y0, y1, z1, up_dir=1, steps=18):
         t = k / steps
         ya = y0 + flat + t * run
         za = t * z1
-        rbox(f'{name}_step_{k}', wx0 + 0.02, ya, za - 0.05, wx1 - 0.02, ya + run / steps + 0.01, za + z1 / steps + 0.02,
+        top = za + z1 / steps                                  # tread height (z1 < 0: a down escalator)
+        rbox(f'{name}_step_{k}', wx0 + 0.02, ya, top - abs(z1 / steps) - 0.05, wx1 - 0.02, ya + run / steps + 0.01, top + 0.02,
              mm['step'], r=0.01)
         rbox(f'{name}_nose_{k}', wx0 + 0.02, ya - 0.005, za + z1 / steps, wx1 - 0.02, ya + 0.03, za + z1 / steps + 0.025, yel, r=0.005)
     rbox(f'{name}_flat', wx0, y0, 0.0, wx1, y0 + flat, 0.08, mm['step'], r=0.01)
@@ -669,3 +671,52 @@ def escalator(name, R, mm, x0, x1, y0, y1, z1, up_dir=1, steps=18):
         slab(f'{name}_glow_{side}', gx + (0.1 if side == 'l' else -0.1), cy, z1 / 2 + 0.2, 0.05, L, 0.03, ang, mm['shelf_glow'], r=0.01)
     rbox(f'{name}_landing', x0, y1, z1 - 0.2, x1, y1 + 1.2, z1 + 0.06, mm['stone_wall'], r=0.03)
     rbox(f'{name}_landing_comb', wx0, y1, z1 + 0.02, wx1, y1 + 0.6, z1 + 0.07, mm['tread'], r=0.01)
+
+
+def ride(R, spot_cell, pts, clip=None, kind='stairs'):
+    """Ride path for the game's escalator/stair animation (src/rides.js).
+
+    pts: world points the hero's feet follow, after walking from the centre of `spot_cell`.
+    Each exported point is [plate x, plate y, depth] where depth matches the game's row/(rows-1) scale.
+    clip: a world point on the floor edge the hero sinks behind (stairs going down): the hero is only
+    drawn above that point's screen y."""
+    c, r = spot_cell
+    start = (c + 0.5, R.rows - r - 0.5, 0.0)
+    path = []
+    for p in [start] + list(pts):
+        x, y = R.px(p)
+        path.append([round(x, 1), round(y, 1), round((R.rows - p[1] - 0.5) / max(1, R.rows - 1), 3)])
+    out = {'kind': kind, 'path': path}
+    if clip is not None:                           # sink behind the edge once past it (by world depth)
+        out['clip'] = round(R.px(clip)[1], 1)
+        out['clipFrom'] = next((i for i, p in enumerate([start] + list(pts)) if p[1] > clip[1]), len(path) - 1)
+    return out
+
+
+def escalator_up_ride(R, spot_cell, x0, x1, y0, y1, z1, flat=0.6):
+    """Path along a modern.escalator(...) built with the same numbers (z1 < 0: down into a well)."""
+    xm = (x0 + x1) / 2
+    run = y1 - y0 - flat
+    pts = [(xm, y0 - 0.2, 0.0), (xm, y0 + flat, 0.08)]
+    pts += [(xm, y0 + flat + run * t, z1 * t + 0.08) for t in (0.25, 0.5, 0.75, 1.0)]
+    return ride(R, spot_cell, pts, clip=(xm, y0 + flat, 0.0) if z1 < 0 else None, kind='escalator')
+
+
+def cut_floor(name, x0, y0, x1, y1, z0=-6.0, z1=0.4, prefixes=('floor_base', 'plank_', 'tile_', 'floor_')):
+    """Open a hole in the room floor (stairwells): boolean-difference a hidden box out of every floor
+    piece that overlaps it. Call after the floor is built."""
+    import bpy
+    from mathutils import Vector
+    cutter = rbox(f'{name}_cutter', x0, y0, z0, x1, y1, z1, None, r=0.0)
+    cutter.hide_render = True
+    cutter.display_type = 'WIRE'
+    bpy.context.view_layer.update()                # fresh objects have no world matrix / bounds yet
+    for o in list(bpy.context.scene.objects):
+        if o is cutter or o.type != 'MESH' or not o.name.startswith(prefixes):
+            continue
+        bb = [o.matrix_world @ v.co for v in o.data.vertices]
+        if (min(v.x for v in bb) < x1 and max(v.x for v in bb) > x0 and
+                min(v.y for v in bb) < y1 and max(v.y for v in bb) > y0):
+            mod = o.modifiers.new(f'{name}_hole', 'BOOLEAN')
+            mod.operation, mod.object, mod.solver = 'DIFFERENCE', cutter, 'EXACT'
+    return cutter

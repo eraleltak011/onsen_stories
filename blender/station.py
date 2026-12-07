@@ -180,4 +180,4 @@ R.hit('window-bench', BXR - 0.5, D - 6.8, 0.0, BXR + 0.5, D - 3.4, 1.6)
 R.hit('ticket-gates', 6.9, D - 1.0, 0.0, 12.0, D - 0.1, 1.3)
 R.openings_world.pop('entry', None)              # arrival point only; the front gap is not a door here
 R.camera(target=[[0.1, 0.57], [0.9, 0.57], [0.945, 0.965], [0.055, 0.965]])
-R.finish(spots, spawn=[9, 11])
+R.finish(spots, spawn=[9, 11], meta={'rides': {'mall-door': modern.escalator_up_ride(R, (14, 2), 14.1, 15.9, D - 1.0, D + 2.2, 2.6)}})

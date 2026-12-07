@@ -8,6 +8,7 @@ import './examine-marker.css';
 import './narrative.css';
 import {inspectableAt,overheadAnchor,markerPosition,mountExamineMarker} from './examine-marker.js';
 import {walkPortal} from './walk-portals.js';
+import {rideFor,rideHero,playRide} from './rides.js';
 import {blenderRooms} from './blender-art.js';
 const BLENDER_LIFE=new Set(['entry','bath','outdoor','sauna']); // life-bath cases with Blender data
 import {paintSteam} from './steam.js';
@@ -336,6 +337,9 @@ function closeChat(){
 function speak(who){
  if(!who||!actor||who.id!==actor.id)return;
  closeFolk();inspection.close();
+ {const dx=who.at[0]-cell[0],dy=who.at[1]-cell[1];
+  const f=isSide(activeRoom)?(dx<0?'left':'right'):Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+  if((dx||dy)&&f!==face){face=f;needsPaint=true;}}
  people.meet(who.id);
  $('#cast-name').textContent=who.name;$('#cast-line').textContent=currentCastLine(who);dialogueArt.speak(who.id,actorImage.currentSrc||actorImage.src);
  greetingAt=ambientClock/1000;needsPaint=true;
@@ -495,9 +499,25 @@ function describe(spot){
  document.body.dataset.spot=spot.id;
  for(const [key,b] of buttons)if(key===spot.id)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');
 }
+// Which way to look at a spot: toward its object (hit box base or fixture), else out of the map edge it sits on.
+function faceToward(spot){
+ if(!spot||!m||!cell)return null;
+ const [hx,hy]=xy(cell);let tx,ty;
+ if(spot.hit){tx=(spot.hit[0]+spot.hit[2])/2*W;ty=Math.max(spot.hit[1],spot.hit[3])*H;}
+ else if(spot.fixture){[tx,ty]=spot.fixture;}
+ else{
+  const [c,r]=spot.at;
+  if(r>=m.rows-1)return 'down';if(r<=0)return 'up';if(c<=0)return 'left';if(c>=m.cols-1)return 'right';
+  return null;
+ }
+ const dx=tx-hx,dy=ty-hy;
+ if(isSide(activeRoom))return dx<0?'left':'right';
+ if(Math.hypot(dx,dy)<6)return null;
+ return Math.abs(dx)>Math.abs(dy)*1.4?(dx>0?'right':'left'):(dy<0?'up':'down');
+}
 function finished(){
  const reached=m.spots.find(s=>same(s.at,cell));
- if(spotTarget&&same(spotTarget.at,cell))describe(spotTarget);
+ if(spotTarget&&same(spotTarget.at,cell)){describe(spotTarget);const f=faceToward(spotTarget);if(f&&f!==face){face=f;needsPaint=true;}}
  else if(reached)describe(reached);
  if(talkTarget&&beside(talkTarget,cell))speak(talkTarget);
  talkTarget=null;spotTarget=null;destination=null;document.body.dataset.moving='false';document.body.dataset.cell=cell.join(',');
@@ -548,6 +568,7 @@ function goDoor(){
  const spot=doorAt();if(!spot)return;
  if(activeRoom==='bus'&&spot.id==='alight'){leaveBus();return;}
  if(activeRoom==='station'&&spot.room==='town'){ride('town');return;}
+ face=faceToward(spot)??face;
  switchRoom(spot.room,{arrive:arrivingAt(spot.room,activeRoom),fresh:true,walkThrough:true});
 }
 function automaticCrossing(direction=face,force=false){
@@ -852,6 +873,15 @@ function waterFX(ms){
  }
 }
 function person(px,py,depth,ms){
+ const ride=thresholdHero?.abs?thresholdHero:null;
+ if(!ride)return paintPerson(px,py,depth,ms);
+ if(ride.alpha<=0)return;
+ g.save();
+ if(ride.clip!=null){g.beginPath();g.rect(-1e5,-1e5,3e5,ride.clip+1e5);g.clip();}
+ g.globalAlpha*=ride.alpha;
+ try{paintPerson(px,py,depth,ms);}finally{g.restore();}
+}
+function paintPerson(px,py,depth,ms){
  if(isTop(activeRoom)&&topVisitor){paintTopVisitor(g,topVisitor,heroMotion.pose(),{x:px,y:py,face,night:tone==='night'});return;}
  const centered=document.body.dataset.camera==='center';
  const size=inGameAtlasSize(depth);
@@ -1011,9 +1041,9 @@ function render(ms){
  if(activeRoom==='lanes'&&!blenderRooms.has('lanes'))paintHomeLane();
  paintErrandFind();
  const [baseX,baseY]=playerFoot();
- const x=baseX+(thresholdHero?.x??0),y=baseY+(thresholdHero?.y??0);
- let z=cell[1]/Math.max(1,m.rows-1);
- if(segment){
+ const x=thresholdHero?.abs?thresholdHero.abs[0]:baseX+(thresholdHero?.x??0),y=thresholdHero?.abs?thresholdHero.abs[1]:baseY+(thresholdHero?.y??0);
+ let z=thresholdHero?.abs?thresholdHero.depth:cell[1]/Math.max(1,m.rows-1);
+ if(segment&&!thresholdHero?.abs){
   const q=Math.min(1,segment.t/STEP_MS);
   z=lerp(z,segment.to[1]/Math.max(1,m.rows-1),q);
  }
@@ -1105,13 +1135,20 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
  const move=Boolean(activeRoom&&room&&!riding);
  const physical=move&&walkThrough&&!reduce.matches;
  const door=move&&walkThrough&&m?.spots.find(s=>same(s.at,cell)&&hasSlidingDoor(activeRoom,s.id));
- if(door){face='up';await slideDoor(activeRoom,door.id,{scene:sceneFor(activeRoom),tone,reduced:reduce.matches,onFrame:()=>render(performance.now())});if(ticket!==requestId)return;}
+ const rideSpot=physical&&m?.spots.find(s=>same(s.at,cell)&&rideFor(activeRoom,s.id));
+ const rideOut=rideSpot?rideFor(activeRoom,rideSpot.id):null;
+ if(rideOut){
+  face='up';needsPaint=true;
+  await playRide(rideOut,{onFrame:q=>{thresholdHero=rideHero(rideOut,q);render(performance.now());}});
+  if(ticket!==requestId)return;
+ }
+ if(door){face=faceToward(door)??'up';await slideDoor(activeRoom,door.id,{scene:sceneFor(activeRoom),tone,reduced:reduce.matches,onFrame:()=>render(performance.now())});if(ticket!==requestId)return;}
  const transition=move?threshold.transition(thresholdStyle(activeRoom,slug,walkThrough)):null;
  loader.hidden=Boolean(activeRoom);loader.textContent=wanted.label+'を準備中…';
  if(physical&&phoneOn&&window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
  document.body.dataset.ready='loading';
  try{
-  const [assets]=await Promise.all([getRoom(slug),transition?.out(physical?q=>paintThreshold('out',q,face):null)]);
+  const [assets]=await Promise.all([getRoom(slug),transition?.out(physical&&!rideOut?q=>paintThreshold('out',q,face):null)]);
   const [map,art,sprite,fixturesLoaded]=assets;
   if(ticket!==requestId)return;
   const nextProjector=projector(map.projection);
@@ -1163,10 +1200,16 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   loader.hidden=true;
   if(phoneOn&&window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
   if(move&&arrive&&hasSlidingDoor(slug,arrive))slideDoor(slug,arrive,{from:1,to:0,dur:420,scene:sceneFor(slug),tone,reduced:reduce.matches,onFrame:()=>{if(activeRoom===slug)render(performance.now());}});
-  if(physical){face=landingDirection();paintThreshold('in',0,face);}
+  const rideIn=physical&&arrive?rideFor(slug,arrive):null;
+  if(rideIn){face='down';thresholdHero=rideHero(rideIn,1);render(performance.now());}
+  else if(physical){face=landingDirection();paintThreshold('in',0,face);}
   else {thresholdHero=null;render(performance.now());}
-  await transition?.in(physical?q=>paintThreshold('in',q,face):null);
+  await transition?.in(physical&&!rideIn?q=>paintThreshold('in',q,face):null);
   if(ticket!==requestId)return;
+  if(rideIn){
+   await playRide(rideIn,{reverse:true,onFrame:q=>{if(activeRoom===slug){thresholdHero=rideHero(rideIn,q);render(performance.now());}}});
+   if(ticket!==requestId)return;
+  }
   thresholdHero=null;loading=false;document.body.dataset.ready='true';
   refreshProps();refreshExtras();render(performance.now());warmNearbyDoor();
  }catch(e){

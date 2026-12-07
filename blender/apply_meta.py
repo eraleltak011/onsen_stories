@@ -8,7 +8,7 @@ import json
 import pathlib
 
 DEMO = pathlib.Path(__file__).resolve().parents[1]
-openings, anchors, rooms, doors, extras = {}, {}, [], {}, {'flows': {}, 'light': {}, 'cold': {}, 'caustics': {}, 'seats': {}, 'props': {}, 'ambient': {}, 'embers': {}}
+openings, anchors, rooms, doors, extras = {}, {}, [], {}, {'flows': {}, 'light': {}, 'cold': {}, 'caustics': {}, 'seats': {}, 'props': {}, 'ambient': {}, 'embers': {}, 'rides': {}}
 for f in sorted((DEMO / 'out' / 'meta').glob('*.json')):
     meta = json.loads(f.read_text())
     room = meta.get('room', f.stem)
@@ -42,6 +42,8 @@ export const blenderProps={json.dumps(extras['props'], separators=(',', ':'))};
 // Ambient overrides (ambient.js style) and heater embers (life-bath.js).
 export const blenderAmbient={json.dumps(extras['ambient'], separators=(',', ':'))};
 export const blenderEmbers={json.dumps(extras['embers'], separators=(',', ':'))};
+// Escalator / stair rides: per room, spot id -> {{kind, path:[[x,y,depth]...] plate px, clip?, clipFrom?}} (src/rides.js).
+export const blenderRides={json.dumps(extras['rides'], separators=(',', ':'))};
 export const blenderDoors={json.dumps(doors, separators=(',', ':'))};
 """
 (DEMO / 'src' / 'blender-art.js').write_text(js)
