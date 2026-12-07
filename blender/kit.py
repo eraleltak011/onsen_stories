@@ -33,7 +33,8 @@ PRODUCE = {
 
 
 MANIFESTS = {'produce': 'produce/produce.json', 'display': 'produce/produce-displays.json',
-             'records': 'records/records.json', 'clothes': 'clothes/manifest.json'}
+             'records': 'records/records.json', 'clothes': 'clothes/manifest.json',
+             'market': 'market/market-02.json'}
 
 
 def _manifest(path, key=None):

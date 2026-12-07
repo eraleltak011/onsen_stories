@@ -139,6 +139,9 @@ FX0, FX1, FY0 = 12.9, 14.6, D - 1.4
 mp.fridge(R, 'fridge', (FX0 + FX1) / 2, (FY0 + D - 0.2) / 2, w=FX1 - FX0, d=D - 0.2 - FY0, h=3.0)
 mp.pothos(R, 'fridge_pothos', (FX0 + FX1) / 2 - 0.1, (FY0 + D - 0.2) / 2, 3.0, s=1.7)
 R.block('milk-fridge-foot', FX0 - 0.1, FY0 - 0.2, C, D)
+# game-scale market props (library market-02: finishes baked in, so no kit.glaze)
+import kit  # noqa: E402
+
 
 # ---------------------------------------------------------------- checkout counter (right)
 KX0, KY0, KY1 = 14.2, 3.2, 8.6
@@ -168,6 +171,10 @@ for yy in (6.9, 8.5):
     rbox(f'bag_shelf_bracket_{yy}', C - 0.12, yy - 0.04, 1.85, C, yy + 0.04, 2.2, M['wood_dark'], r=0.02)
 for i, (yy, s) in enumerate(((7.05, 1.15), (7.6, 1.3), (8.2, 1.1))):
     G.paper_bag(f'paper_bag_{i}', C - 0.27, yy, 2.3, s=s, rot=math.pi / 2 + 0.1 * (i - 1))
+kit.put('market', 'canvas-market-tote', (15.0, 7.85, 1.36), scale=2.4, heading=-0.4, name='counter_tote')
+kit.put('market', 'enamel-tray', (14.85, 3.95, 1.36), scale=2.2, heading=0.05, name='counter_tray')
+for k, (dx, aid) in enumerate(((-0.22, 'strawberries'), (0.22, 'shiitake'))):
+    kit.put('market', aid, (14.85 + dx, 3.95, 1.43), scale=2.6, heading=0.3 * k, name=f'counter_tray_{aid}')
 R.block('right-checkout-counter', KX0 - 0.1, KY0 - 0.1, C, KY1 + 0.1)
 
 for k, (wx, y, sg) in enumerate(((0.0, 9.2, 1), (0.0, 2.2, 1), (C, 9.2, -1), (C, 2.2, -1))):
