@@ -18,9 +18,10 @@ from room_kit import Room  # noqa: E402
 
 R = Room('courtyard', '涼み中庭', '湯上がりの風と、小さな風鈴。紅葉と石灯籠、軒下の腰掛け。', cols=14, rows=11)
 M, P, C, D = R.M, R.P, R.cols, R.rows
-flag_a = R.mat('flag_a', '#b9a493', rough=0.3, coat=0.6, bump=0.6, scale=4)
-flag_b = R.mat('flag_b', '#a89282', rough=0.3, coat=0.6, bump=0.6, scale=4)
-gravel = R.mat('gravel', '#8f7f70', rough=0.9, bump=1.0, scale=40)
+flag_a = R.mat('flag_a', '#c9a685', rough=0.3, coat=0.6, bump=0.6, scale=4)
+flag_b = R.mat('flag_b', '#b48f72', rough=0.3, coat=0.6, bump=0.6, scale=4)
+flag_c = R.mat('flag_c', '#d6b997', rough=0.3, coat=0.6, bump=0.6, scale=4)
+gravel = R.mat('gravel', '#7c6656', rough=0.9, bump=1.0, scale=40)
 rock = R.mat('c_rock', '#9a8f86', rough=0.55, bump=0.8, scale=3)
 bamboo = R.mat('bamboo', '#c9a86a', rough=0.5, coat=0.3, bump=0.3)
 pine = R.mat('pine', '#4f7a3a', bump=0.6, scale=10, sss=0.1)
@@ -38,12 +39,20 @@ for j in range(int(D / 1.05) + 1):
         x = i * 1.05 + (0.52 if j % 2 else 0) + clay.RNG.uniform(-0.1, 0.1)
         y = j * 1.05 + clay.RNG.uniform(-0.1, 0.1)
         if 0.2 < x < C - 0.2 and 0.2 < y < D - 0.2:
-            blob(f'flag_{j}_{i}', x, y, 0.03, 0.95, 0.85, 0.1, flag_a if (i + j) % 3 else flag_b,
-                 rot=(0, 0, clay.RNG.uniform(0, 3)))
+            w, d = clay.RNG.uniform(0.86, 0.98), clay.RNG.uniform(0.82, 0.96)
+            fl = rbox(f'flag_{j}_{i}', -w / 2, -d / 2, -0.05, w / 2, d / 2, 0.05, (flag_a, flag_b, flag_c)[(i * 2 + j) % 3],
+                      r=0.14, wobble=0.025)
+            fl.location, fl.rotation_euler = (x, y, 0.03), (0, 0, clay.RNG.uniform(-0.18, 0.18))
 
 # ---------------------------------------------------------------- sky, hills, treeline, fence, gate
 rbox('sky_low', -12, D + 4.0, -2, C + 12, D + 4.1, 3.2, sky_lo, r=0.02)
 rbox('sky_high', -12, D + 4.0, 3.2, C + 12, D + 4.1, 14.0, sky_hi, r=0.02)
+sky_mid = R.mat('sky_mid', '#e98a86', emit=clay.hexrgb('#f07a78'), emit_strength=1.1)
+cloud = R.mat('cloud', '#ffd2b0', emit=clay.hexrgb('#ffc4a0'), emit_strength=1.2)
+rbox('sky_mid', -12, D + 3.95, 3.2, C + 12, D + 4.0, 5.2, sky_mid, r=0.02)
+for i, (x, z, w) in enumerate(((-1.5, 5.6, 4.0), (4.5, 6.4, 5.0), (11.5, 5.4, 4.2), (16.5, 6.8, 3.5))):
+    for t in range(3):
+        blob(f'cloud_{i}_{t}', x + (t - 1) * w * 0.3, D + 3.9, z + 0.15 * (t % 2), w * 0.45, 0.1, 0.55, cloud)
 for i, (x, w, h) in enumerate(((2.0, 6, 3.4), (8.5, 7, 4.0), (14.0, 6, 3.2))):
     blob(f'hill_{i}', x, D + 3.6, 1.6, w, 0.6, h, hill)
 for i in range(11):
@@ -67,10 +76,17 @@ for k in range(2):
 
 # maple (back left) over a mossy rock bed
 cyl('maple_trunk', 1.6, D - 0.6, 0, 2.6, 0.2, trunk, verts=10, r_top=0.1)
-for i in range(40):
-    a, rr = i * 2.39, 0.3 + (i % 6) * 0.2
-    blob(f'maple_{i}', 1.9 + 1.4 * rr * math.cos(a), D - 0.5 + 0.5 * math.sin(a), 3.0 + 0.6 * math.sin(a * 1.3),
-         0.62, 0.52, 0.45, M['maple'] if i % 3 else M['maple_b'])
+for i, (x1, z1) in enumerate(((0.6, 3.2), (2.9, 3.4), (1.2, 3.6), (3.6, 2.9))):   # limbs
+    limb = cyl(f'maple_limb_{i}', 0, 0, 0, math.hypot(x1 - 1.6, z1 - 2.3), 0.07, trunk, verts=8, r_top=0.04)
+    limb.location = (1.6, D - 0.6, 2.3)
+    limb.rotation_euler = (0, math.atan2(x1 - 1.6, z1 - 2.3), 0)
+for i in range(78):
+    a, rr = i * 2.39, 0.25 + (i % 7) * 0.2
+    blob(f'maple_{i}', 2.0 + 1.9 * rr * math.cos(a), D - 0.6 + 0.7 * math.sin(a * 0.7), 3.1 + 0.75 * math.sin(a * 1.3) + 0.2 * (i % 3),
+         0.6, 0.5, 0.42, (M['maple'], M['maple_b'], R.mat('maple_c', '#d8502e', rough=0.6, sss=0.25))[i % 3])
+for i in range(9):                                            # fallen leaves on the stones
+    blob(f'fallen_leaf_{i}', 1.2 + (i * 1.37) % 5.5, 2.0 + (i * 2.11) % 6.0, 0.13, 0.16, 0.12, 0.02, M['maple'] if i % 2 else M['maple_b'],
+         rot=(0, 0, i * 0.8))
 for i, (x, y, s) in enumerate(((0.7, D - 1.2, 1.0), (2.2, D - 0.8, 0.9), (0.5, 7.5, 0.9), (0.4, 6.0, 0.8), (3.4, D - 0.5, 0.8))):
     blob(f'bed_rock_{i}', x, y, 0.4 * s, 0.9 * s, 0.75 * s, 0.7 * s, rock)
     blob(f'bed_shrub_{i}', x + 0.4, y + 0.2, 0.45, 0.6, 0.5, 0.5, M['moss'])
@@ -90,6 +106,24 @@ for i, (x, s) in enumerate(((4.9, 1.0), (8.0, 0.9), (11.3, 0.7))):
     blob(f'back_rock_{i}', x, D - 0.4, 0.4 * s, 1.0 * s, 0.75 * s, 0.75 * s, rock)
     blob(f'back_shrub_{i}', x + 0.7, D - 0.2, 0.45, 0.7, 0.5, 0.55, M['moss'])
 R.block('back-rocks', 3.9, D - 0.9, 8.8, D)
+# tsukubai: a stone basin fed by a bamboo spout, among the back rocks
+TX = 4.3
+blob('tsukubai', TX, D - 0.55, 0.32, 0.85, 0.85, 0.55, rock)
+cyl('tsukubai_water', TX, D - 0.55, 0.52, 0.6, 0.27, M['water'], verts=24)
+spout = cyl('kakehi', 0, 0, 0, 0.9, 0.05, bamboo, verts=10)
+spout.location, spout.rotation_euler = (TX + 0.15, D - 0.15, 1.0), (math.radians(-60), 0, math.radians(10))
+cyl('kakehi_post', TX + 0.2, D - 0.1, 0.0, 1.05, 0.06, bamboo, verts=10)
+cyl('hishaku_handle', TX - 0.2, D - 0.55, 0.62, 0.66, 0.02, bamboo, verts=6, rot=(0, math.pi / 2, 0)).location = (TX - 0.05, D - 0.6, 0.64)
+cyl('hishaku_cup', TX + 0.25, D - 0.6, 0.6, 0.72, 0.07, bamboo, verts=12)
+# ferns and low shrubs tucked along the side walls and the fence foot
+fern = R.mat('fern', '#5e8b3e', rough=0.7, sss=0.2, bump=0.5, scale=12)
+for i, (x, y) in enumerate(((0.25, 1.2), (0.25, 3.6), (0.3, 4.8), (C - 0.25, 1.0), (C - 0.25, 3.2), (C - 0.3, 5.4))):
+    for t in range(5):
+        a = t * 1.25
+        blob(f'fern_{i}_{t}', x + 0.18 * math.cos(a), y + 0.25 * math.sin(a), 0.3, 0.12, 0.55, 0.18, fern, rot=(0.6 * math.sin(a), 0, a))
+    blob(f'fern_rock_{i}', x, y + 0.45, 0.12, 0.35, 0.28, 0.22, rock)
+for i in range(10):
+    blob(f'fence_moss_{i}', 2.6 + i * 0.85, D + 0.05, 0.15, 0.7, 0.35, 0.3, M['moss'] if i % 2 else fern)
 lx2, ly2 = 7.9, D - 1.0
 rbox('glantern', lx2 - 0.2, ly2 - 0.2, 0, lx2 + 0.2, ly2 + 0.2, 0.55, M['wood_dark'], r=0.04)
 rbox('glantern_glow', lx2 - 0.15, ly2 - 0.22, 0.1, lx2 + 0.15, ly2 + 0.15, 0.48, M['lamp'], r=0.03)
@@ -117,6 +151,13 @@ CH = (C - 0.6, VY0 - 0.05, 2.9)
 cyl('chime_string', CH[0], CH[1], CH[2] + 0.1, 3.5, 0.01, M['white'], verts=6)
 blob('chime_bell', CH[0], CH[1], CH[2], 0.28, 0.28, 0.32, M['brass'])
 rbox('chime_strip', CH[0] - 0.08, CH[1] - 0.01, CH[2] - 0.85, CH[0] + 0.08, CH[1] + 0.01, CH[2] - 0.2, chime_blue, r=0.01)
+for k, x in enumerate((VX0 + 0.8, C - 1.4)):
+    cyl(f'veranda_chochin_cord_{k}', x, VY0, 3.15, 3.5, 0.01, M['charcoal'], verts=6)
+    blob(f'veranda_chochin_{k}', x, VY0, 2.9, 0.36, 0.36, 0.5, M['lamp'])
+    clay.point_light(f'veranda_chochin_light_{k}', (x, VY0 - 0.2, 2.85), 25, color=(1, 0.68, 0.38), radius=0.15)
+for k in range(2):
+    rbox(f'geta_{k}', 11.7 + k * 0.32, D - 1.75, 0.0, 11.95 + k * 0.32, D - 1.25, 0.08, M['wood_light'], r=0.03)
+    rbox(f'geta_strap_{k}', 11.76 + k * 0.32, D - 1.62, 0.08, 11.89 + k * 0.32, D - 1.55, 0.13, M['vermilion'], r=0.02)
 R.block('recessed-bench', 11.2, D - 1.9, C, D)
 R.block('bench-foot', 13.1, VY0 - 0.3, C, VY0 + 0.3)
 
