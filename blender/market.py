@@ -26,6 +26,10 @@ M, P, C, D = R.M, R.P, R.cols, R.rows
 X = mp.mats(R)
 G = goods.Goods(R)
 rng = random.Random(4)
+KIT_TIERS = {0} if '--kit' in sys.argv else set()   # tiers whose produce comes from the prop library
+if KIT_TIERS:
+    import kit  # noqa: E402
+    KG = kit.KitProduce()
 green = R.mat('valance_green', '#5f8a4a', rough=0.8, bump=0.4, scale=16, sheen=0.6)
 cream = R.mat('valance_cream', '#f4e6c8', rough=0.8, bump=0.4, scale=16, sheen=0.6)
 
@@ -112,8 +116,9 @@ for k, (fx, dep, z, kinds) in enumerate(TIERS):
             x0 = fx - dep
             floor = mp.crate(R, f'crate_{k}_{q}', x0, a, fx, b, z, h=0.36, front_h=0.26)
             s, sx, sy, layers = KIND[kind]
+            src_g = KG if k in KIT_TIERS else G
             if sx == sy:
-                mp.mound(G, f'heap_{k}_{q}', kind, x0 + 0.08, a + 0.09, fx - 0.08, b - 0.09, floor, s=s, step=sx, layers=layers,
+                mp.mound(src_g, f'heap_{k}_{q}', kind, x0 + 0.08, a + 0.09, fx - 0.08, b - 0.09, floor, s=s, step=sx, layers=layers,
                          rng=rng)
             else:                                                # elongated goods: own row spacing
                 nx, ny = max(1, int((dep - 0.16) / sx + 0.2)), int((b - a - 0.18) / sy)
@@ -122,7 +127,7 @@ for k, (fx, dep, z, kinds) in enumerate(TIERS):
                         for r_ in range(ny - L):
                             px = x0 + 0.08 + (i + 0.5) * (dep - 0.16) / nx + rng.uniform(-0.03, 0.03)
                             py = a + 0.09 + (r_ + 0.5 + 0.5 * L) * sy + rng.uniform(-0.02, 0.02)
-                            f = getattr(G, kind)
+                            f = getattr(src_g, kind)
                             kw = {'rot': rng.uniform(-0.3, 0.3) + (0 if kind == 'carrot' else rng.uniform(-1, 1))} \
                                 if kind in ('carrot', 'eggplant', 'sweet_potato') else {}
                             f(f'heap_{k}_{q}_{L}_{i}_{r_}', px, py, floor + L * 0.12, s=s * rng.uniform(0.92, 1.06), **kw)
