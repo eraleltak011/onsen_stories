@@ -32,16 +32,45 @@ PRODUCE = {
 }
 
 
-def _manifest(path, key):
+MANIFESTS = {'produce': 'produce/produce.json', 'display': 'produce/produce-displays.json',
+             'records': 'records/records.json', 'clothes': 'clothes/manifest.json'}
+
+
+def _manifest(path, key=None):
     with open(os.path.join(LIB, path)) as f:
         return {a['id']: a for a in json.load(f)['assets']}
+
+
+def size_m(a):
+    """(w, d, h) in metres from any manifest entry."""
+    if 'dimensions_cm' in a:
+        return tuple(v / 100 for v in a['dimensions_cm'])
+    return tuple(a.get('meters') or a.get('nominal_size_m') or a['dimensions_m'])
+
+
+def preload(group, *ids):
+    """Append collections BEFORE any market_parts.Place block (Place re-parents new parentless objects)."""
+    meta = _manifest(MANIFESTS[group])
+    return [place_asset.load_asset(group, meta[i]['collection']) for i in ids]
+
+
+def put(group, aid, xyz, *, units=None, scale=None, heading=0.0, name=None, parent=None):
+    """Place library asset `aid` (manifest id) with its base centre at xyz (scene units).
+
+    Give `units` = desired width in scene units (scale derived from the manifest width), or a raw
+    `scale` = scene units per metre. heading is radians about +Z (asset front is -Y)."""
+    a = _manifest(MANIFESTS[group])[aid]
+    if scale is None:
+        scale = (units or 1.0) / size_m(a)[0]
+    return place_asset.place(group, a['collection'], xyz, name=name, scale=scale,
+                             heading_deg=math.degrees(heading), parent=parent)
 
 
 _GLAZED = set()
 
 
 def glaze(collection, coat=0.55, rough_mul=0.55, bump_mul=0.35):
-    """House finish: the library ships matte, heavy-bump clay; our rooms read by glossy highlights."""
+    """Extra gloss pass (library v01 shipped matte; later versions carry finishes, so this is opt-in)."""
     def objs(c):
         for o in c.objects:
             yield o
@@ -65,7 +94,7 @@ def glaze(collection, coat=0.55, rough_mul=0.55, bump_mul=0.35):
 
 
 class KitProduce:
-    def __init__(self, kinds=None, gloss=True):
+    def __init__(self, kinds=None, gloss=False):
         self.meta = _manifest('produce/produce.json', 'produce')
         # Append every collection up front: market_parts.Place re-parents any new parentless object,
         # which would otherwise grab the appended collection's own objects.
