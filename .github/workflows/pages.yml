@@ -16,8 +16,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender and Japanese fonts
-        run: sudo apt-get update && sudo apt-get install -y blender fonts-noto-cjk
+        run: sudo apt-get update && sudo apt-get install -y blender fonts-noto-cjk python3-numpy python3-pil
       - name: Generate GLB rooms without rendering
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
         run: |
           blender --background --python-exit-code 1 --python blender/entry.py -- --glb
           blender --background --python-exit-code 1 --python blender/hallway.py -- --glb
