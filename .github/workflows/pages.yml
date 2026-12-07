@@ -23,6 +23,10 @@ jobs:
         run: |
           blender --background --python-exit-code 1 --python blender/entry.py -- --glb
           blender --background --python-exit-code 1 --python blender/hallway.py -- --glb
+          blender --background --python-exit-code 1 --python blender/bath_rooms.py
+          test -s public/models/bath.glb
+          test -s public/models/changing.glb
+          test -s public/models/sauna.glb
           test -s public/models/entry.glb
           test -s public/models/hallway.glb
       - uses: actions/setup-node@v4
