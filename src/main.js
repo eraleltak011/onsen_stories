@@ -9,6 +9,7 @@ import './narrative.css';
 import {inspectableAt,overheadAnchor,markerPosition,mountExamineMarker} from './examine-marker.js';
 import {walkPortal} from './walk-portals.js';
 import {blenderRooms} from './blender-art.js';
+const BLENDER_LIFE=new Set(['entry','bath','outdoor','sauna']); // life-bath cases with Blender data
 import {paintSteam} from './steam.js';
 import {seatsFor,seatAt,paintSeat,preloadSeats,sitFoot,propsFor,paintPropSprite} from './seats.js';
 import {packKey,drawPack,preloadPack} from './hero-pack.js';
@@ -458,7 +459,7 @@ function getRoom(slug){
  if(!cache.has(slug)){
   const r=rooms[slug];
   const who=cast[sceneFor(slug)];
-  cache.set(slug,Promise.all([fetch(r.map).then(res=>{if(!res.ok)throw Error('map '+res.status);return res.json()}),image(r.art),who?image(who.art).catch(()=>null):Promise.resolve(null),scaleProfiles[slug]?Promise.all(Object.entries(scaleProfiles[slug].steps).filter(([,d])=>d.art).map(async ([key,d])=>[key,await image(d.art).catch(()=>null)])).then(Object.fromEntries):null]).catch(e=>{cache.delete(slug);throw e;}));
+  cache.set(slug,Promise.all([fetch(r.map).then(res=>{if(!res.ok)throw Error('map '+res.status);return res.json()}),image(r.art),who?image(who.art).catch(()=>null):Promise.resolve(null),scaleProfiles[slug]?Promise.all(Object.entries(scaleProfiles[slug].steps).filter(([,d])=>d.art&&!blenderRooms.has(slug)).map(async ([key,d])=>[key,await image(d.art).catch(()=>null)])).then(Object.fromEntries):null]).catch(e=>{cache.delete(slug);throw e;}));
  }
  return cache.get(slug);
 }
@@ -989,10 +990,15 @@ function render(ms){
  }
  if(ambientMotion&&!reduce.matches){
   const options={night:tone==='night',bellAnchor},scene=sceneFor(activeRoom);
-  paintBathLife(g,scene,W,H,t,options);
-  paintRoadLife(g,scene,W,H,t,options);
-  paintCenterLife(g,scene,W,H,t,options);
-  paintNeighborhoodAmbient(g,scene,W,H,t,options.night);
+  // These painters glow at coordinates measured on the old painted plates. Blender rooms
+  // only keep the ones that read their positions from the Blender export.
+  const blender=blenderRooms.has(activeRoom);
+  if(!blender||BLENDER_LIFE.has(scene))paintBathLife(g,scene,W,H,t,options);
+  if(!blender){
+   paintRoadLife(g,scene,W,H,t,options);
+   paintCenterLife(g,scene,W,H,t,options);
+   paintNeighborhoodAmbient(g,scene,W,H,t,options.night);
+  }
  }
  paintProps(g,propState,activeRoom,W,H,ms,{night:tone==='night',reduced:reduce.matches,plate:room,bellAnchor,tagAnchor:activeRoom==='changing'?changingTagAnchor(!!(furniture?.basketRack&&furniturePlates?.basketRack)):null,teaAnchor:activeRoom==='lounge'?loungeTeaAnchor(!!(furniture?.teaStand&&furniturePlates?.teaStand)):null});
  if(activeRoom==='town'){paintBusSign(g,tone==='night');paintVendor(g,roadState,townVendAnchor(furniture?.vendor,m.spots.find(s=>s.id==='vending')?.fixture),ms,{reduced:reduce.matches});}

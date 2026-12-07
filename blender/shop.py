@@ -1,0 +1,158 @@
+"""売店 (shop) — clay diorama. A small checkered-floor shop off the hallway.
+
+Back: a wide window onto the garden (sakura, stone lantern, pine) under a short indigo noren,
+and a counter with candy jars and a brass register. Left: wall shelves with candy jars and
+towels. Right: a mint-green milk cooler and a towel ledge. Lanterns on both walls.
+
+Run:  blender --background --python blender/shop.py -- [--preview]
+"""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import clay  # noqa: E402
+import props  # noqa: E402
+from clay import blob, cyl, rbox  # noqa: E402
+from room_kit import Room  # noqa: E402
+
+R = Room('shop', '売店', '市松模様の床の小さな売店。駄菓子の瓶、真鍮のレジ、牛乳冷蔵庫、庭の見える窓。', cols=14, rows=10)
+M, P, C, D = R.M, R.P, R.cols, R.rows
+mint = R.mat('mint', '#9cc2a4', rough=0.3, coat=0.7, bump=0.15)
+inner = R.mat('cool_inner', '#eef6ea', emit=clay.hexrgb('#dff4e6'), emit_strength=0.9)
+milk = R.mat('milk', '#fbf8f0', rough=0.2, coat=0.8, bump=0.05, sss=0.3)
+coffee = R.mat('coffee_milk', '#b9824e', rough=0.2, coat=0.8, bump=0.05)
+glass = R.mat('jar_glass', '#e8f0ee', rough=0.05, coat=1.0, bump=0.0)
+yellow = R.mat('towel_yellow', '#efc443', rough=0.95, bump=0.6, scale=60, sss=0.2)
+navy = R.mat('towel_navy', '#4b558f', rough=0.95, bump=0.6, scale=60, sss=0.2)
+sky = R.mat('garden_sky', '#f6dca0', emit=clay.hexrgb('#ffd890'), emit_strength=1.0)
+pine = R.mat('pine', '#5f8a45', bump=0.6, scale=10, sss=0.1)
+trunk = R.mat('trunk', '#7a5238', bump=0.8, scale=8)
+candy = [R.mat(f'candy_{i}', h, rough=0.25, coat=0.8, bump=0.2) for i, h in
+         enumerate(('#b38be0', '#f3c74a', '#f29bb0', '#9ed36a', '#8fb8f0', '#f09a3e'))]
+
+WX0, WX1, WZ0, WZ1 = 2.2, 9.4, 1.3, 3.5
+R.floor_tiles(M['tile_a'], M['tile_b'], size=1.0)
+R.back_wall(gaps=[(WX0, WX1, WZ0, WZ1)], z_beam=(3.9,))
+R.side_walls()
+R.roof()
+
+
+def jar(name, x, y, z, k, h=0.42, r=0.17):
+    cyl(f'{name}_glass', x, y, z, z + h, r, glass, verts=20)
+    cyl(f'{name}_candy', x, y, z + 0.02, z + h * 0.7, r * 0.85, candy[k % len(candy)], verts=20)
+    cyl(f'{name}_lid', x, y, z + h, z + h + 0.08, r * 0.9, M['brass'], verts=20)
+    blob(f'{name}_knob', x, y, z + h + 0.12, 0.08, 0.08, 0.07, M['brass'])
+
+
+# ---------------------------------------------------------------- back window onto the garden + noren
+rbox('window_sill', WX0 - 0.1, D - 0.25, WZ0 - 0.12, WX1 + 0.1, D, WZ0, M['wood'], r=0.04)
+rbox('window_head', WX0 - 0.1, D - 0.25, WZ1, WX1 + 0.1, D, WZ1 + 0.14, M['wood'], r=0.04)
+for k in range(4):
+    x = WX0 + k * (WX1 - WX0) / 3
+    rbox(f'window_mullion_{k}', x - 0.07, D - 0.22, WZ0, x + 0.07, D, WZ1, M['wood'], r=0.03)
+# the garden scene sits behind the open window
+rbox('garden_backdrop', WX0 - 1, D + 2.6, 0, WX1 + 1, D + 2.7, 5, sky, r=0.02)
+for i in range(16):
+    cyl(f'fence_{i}', WX0 + 0.3 + i * 0.47, D + 2.3, 0.0, 2.4 + 0.1 * math.sin(i * 1.7), 0.08, M['wood_light'], verts=10)
+for i in range(24):
+    a = i * 2.39
+    blob(f'sakura_{i}', WX0 + 1.3 + 0.9 * (0.3 + (i % 5) * 0.16) * math.cos(a), D + 1.2 + 0.4 * math.sin(a),
+         3.0 + 0.5 * math.sin(a * 1.3), 0.55, 0.45, 0.42, M['pink'] if i % 3 else M['blossom_white'])
+cyl('sakura_trunk', WX0 + 1.3, D + 1.2, 0.3, 2.9, 0.1, trunk, verts=8, r_top=0.06)
+cyl('lantern_base', 5.0, D + 1.2, 0.3, 0.6, 0.3, M['stone'], verts=8)
+cyl('lantern_pole', 5.0, D + 1.2, 0.6, 1.6, 0.1, M['stone'], verts=8)
+rbox('lantern_box', 4.75, D + 0.95, 1.6, 5.25, D + 1.45, 2.05, M['stone'], r=0.05)
+rbox('lantern_fire', 4.85, D + 0.92, 1.68, 5.15, D + 1.3, 1.98, M['lamp'], r=0.03)
+cyl('lantern_roof', 5.0, D + 1.2, 2.05, 2.3, 0.45, M['stone'], verts=8, r_top=0.06)
+cyl('pine_trunk', 7.3, D + 1.4, 0.3, 2.6, 0.14, trunk, verts=8, r_top=0.09)
+for i, (dx, dz) in enumerate(((-0.8, 2.5), (0.6, 2.9), (0.0, 3.3), (1.2, 2.3))):
+    blob(f'pine_pad_{i}', 7.3 + dx, D + 1.4, dz, 0.75, 0.45, 0.3, pine)
+for i in range(6):
+    blob(f'garden_rock_{i}', WX0 + 0.5 + i * 1.3, D + 0.8, 0.5, 0.5, 0.4, 0.35, M['stone'])
+    blob(f'garden_shrub_{i}', WX0 + 1.0 + i * 1.3, D + 1.0, 0.6, 0.5, 0.4, 0.4, M['moss'])
+clay.point_light('garden_sun', (6, D + 1.0, 3.2), 900, color=(1, 0.85, 0.6), radius=2.0)
+# short indigo noren across the top of the window
+rbox('noren_rod', WX0 - 0.3, D - 0.4, 3.95, WX1 + 0.3, D - 0.3, 4.05, M['wood_dark'], r=0.03)
+for k in range(7):
+    x0 = WX0 - 0.2 + k * (WX1 - WX0 + 0.4) / 7
+    rbox(f'noren_{k}', x0 + 0.04, D - 0.42, 3.15, x0 + (WX1 - WX0 + 0.4) / 7 - 0.04, D - 0.36, 3.95, M['indigo'], r=0.03)
+
+# ---------------------------------------------------------------- counter + register (back)
+KX0, KX1, KY0 = 6.2, 11.4, D - 1.5
+rbox('counter_body', KX0, KY0, 0.1, KX1, D - 0.4, 1.2, M['wood'], r=0.06)
+rbox('counter_top', KX0 - 0.1, KY0 - 0.1, 1.2, KX1 + 0.1, D - 0.3, 1.32, M['wood_light'], r=0.05)
+for i in range(9):
+    x = KX0 + 0.3 + i * (KX1 - KX0 - 0.6) / 8
+    rbox(f'counter_slat_{i}', x - 0.04, KY0 - 0.03, 0.25, x + 0.04, KY0 + 0.02, 1.05, M['wood_dark'], r=0.02)
+for i, x in enumerate((7.1, 7.6, 8.1)):
+    jar(f'counter_jar_{i}', x, KY0 + 0.5, 1.32, i + 2)
+blob('counter_vase', 6.6, KY0 + 0.5, 1.55, 0.35, 0.35, 0.45, M['celadon'])
+for i in range(6):
+    blob(f'counter_flower_{i}', 6.6 + 0.25 * math.cos(i), KY0 + 0.5, 2.05 + 0.15 * (i % 3), 0.14, 0.14, 0.12, M['pink'])
+REG = (9.8, KY0 + 0.55)
+rbox('register_base', REG[0] - 0.55, REG[1] - 0.4, 1.32, REG[0] + 0.55, REG[1] + 0.35, 1.6, M['brass'], r=0.06)
+rbox('register_body', REG[0] - 0.45, REG[1] - 0.2, 1.6, REG[0] + 0.45, REG[1] + 0.35, 2.15, M['brass'], r=0.1)
+for i in range(4):
+    for j in range(2):
+        cyl(f'register_key_{i}_{j}', REG[0] - 0.3 + i * 0.2, REG[1] - 0.25, 1.75 + j * 0.15, 1.8 + j * 0.15, 0.05, M['white'],
+            verts=10, rot=(math.pi / 2, 0, 0)).location = (REG[0] - 0.3 + i * 0.2, REG[1] - 0.22, 1.78 + j * 0.15)
+rbox('register_drawer', REG[0] - 0.4, REG[1] - 0.45, 1.35, REG[0] + 0.4, REG[1] - 0.38, 1.55, M['wood_light'], r=0.03)
+R.block('counter', KX0 - 0.1, KY0 - 0.2, KX1 + 0.1, D)
+
+# ---------------------------------------------------------------- left wall shelves (candy jars, towels)
+for k, z in enumerate((0.7, 1.6, 2.5)):
+    rbox(f'shelf_{k}', 0.0, 2.6, z - 0.08, 0.9, 8.6, z, M['wood'], r=0.04)
+for y in (2.7, 8.5):
+    rbox(f'shelf_side_{y}', 0.0, y - 0.06, 0, 0.9, y + 0.06, 2.6, M['wood_dark'], r=0.03)
+for i, y in enumerate((7.9, 7.3, 6.7, 6.1, 5.5)):
+    jar(f'shelf_jar_top_{i}', 0.45, y, 2.5, i)
+for i, y in enumerate((7.8, 7.2)):
+    jar(f'shelf_jar_mid_{i}', 0.45, y, 1.6, 5 - i)
+for i, y in enumerate((5.8, 4.6, 3.4)):
+    for t in range(3):
+        rbox(f'shelf_towel_{i}_{t}', 0.1, y - 0.45, 1.6 + t * 0.15 if i < 2 else 0.7 + t * 0.15, 0.85, y + 0.45,
+             1.73 + t * 0.15 if i < 2 else 0.83 + t * 0.15, navy if (i + t) % 2 else P['terry'], r=0.06)
+R.block('candy-shelves', 0.0, 2.5, 1.0, 8.7)
+
+# ---------------------------------------------------------------- milk cooler (back right)
+FX0, FX1, FY0 = 12.0, 13.6, D - 1.3
+rbox('cooler_body', FX0, FY0, 0.2, FX1, D - 0.2, 3.0, mint, r=0.12)
+rbox('cooler_glass', FX0 + 0.15, FY0 - 0.06, 0.9, FX1 - 0.15, FY0 + 0.05, 2.85, inner, r=0.05)
+for j, (z, mat) in enumerate(((2.25, milk), (1.65, coffee), (1.05, milk))):
+    rbox(f'cooler_shelf_{j}', FX0 + 0.15, FY0 - 0.02, z - 0.05, FX1 - 0.15, FY0 + 0.5, z, M['white'], r=0.02)
+    for i in range(3):
+        cyl(f'cooler_bottle_{j}_{i}', FX0 + 0.4 + i * 0.4, FY0 - 0.12, z, z + 0.45, 0.12, mat, verts=16, r_top=0.08)
+rbox('cooler_drawer', FX0 + 0.15, FY0 - 0.05, 0.35, FX1 - 0.15, FY0 + 0.05, 0.8, mint, r=0.05)
+props.plant('cooler_plant', (FX0 + FX1) / 2, D - 0.75, z=3.0, size=0.9)
+R.block('milk-cooler', 11.9, FY0 - 0.2, C, D)
+FRIDGE = ((FX0 + FX1) / 2, FY0 - 0.1, 1.7)
+R.glow(*FRIDGE)
+
+# ---------------------------------------------------------------- towel ledge (right wall)
+rbox('towel_ledge', C - 0.9, 1.6, 0.55, C, 5.8, 0.65, M['wood'], r=0.04)
+for y in (1.8, 5.6):
+    rbox(f'towel_ledge_leg_{y}', C - 0.8, y - 0.08, 0, C - 0.65, y + 0.08, 0.55, M['wood_dark'], r=0.03)
+for i, y in enumerate((2.5, 3.6, 4.8)):
+    for t in range(3):
+        rbox(f'ledge_towel_{i}_{t}', C - 0.85, y - 0.42, 0.65 + t * 0.15, C - 0.1, y + 0.42, 0.78 + t * 0.15,
+             yellow if (i + t) % 2 else P['terry'], r=0.06)
+R.block('towel-stand', C - 1.0, 1.4, C, 6.0)
+
+R.lamp(0.0, 9.2, sgn=1)
+R.lamp(0.0, 2.0, sgn=1)
+R.lamp(C, 8.6, sgn=-1)
+R.lamp(C, 6.6, sgn=-1)
+
+R.front_rail((4.0, 9.0))
+R.lights(key=3.4, fill=300, rim=200)
+spots = [
+    {'id': 'entry', 'label': '売店入口', 'at': [7, 9], 'note': '小さな木の敷居の先に、明るい市松模様の売店。'},
+    {'id': 'candy', 'label': '駄菓子の棚', 'at': [1, 3], 'note': 'ころころした飴が、木の棚のガラス瓶に色別で並んでいる。'},
+    {'id': 'counter', 'label': '小さなレジ', 'at': [10, 2], 'note': '丸いボタンのついた真鍮色のレジ。引き出しも取っ手も手のひらサイズ。'},
+    {'id': 'milk', 'label': '牛乳冷蔵庫', 'at': [12, 3], 'note': '淡い緑の冷蔵庫。白い牛乳と珈琲色の瓶が冷えている。'},
+    {'id': 'towels', 'label': 'タオルの棚', 'at': [12, 6], 'note': '壁際に生成りと黄色のタオル。畳み目にも粘土の質感が残る。'},
+    {'id': 'garden', 'label': '庭の見える窓', 'at': [4, 1], 'note': '藍の短いのれんの下から、灯籠と松が見える。'},
+]
+R.camera()
+R.finish(spots, spawn=[7, 8], meta={'anchors': {'prop:fridge': R.px(FRIDGE)}})

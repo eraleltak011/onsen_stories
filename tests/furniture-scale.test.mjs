@@ -107,8 +107,9 @@ test('lounge check spots leave the tatami routes open and retain tea and old doo
   if(step.art)assert.ok(existsSync(new URL('../public/'+step.art.slice(2),import.meta.url)));
  }
  assert.equal(nearProp('lounge',[2,2],map).id,'warm-tea');
- assert.deepEqual(loungeTeaAnchor(false),[466,279]);
- assert.ok(loungeTeaAnchor(true)[1]>279);
+ // The Blender lounge exports the teapot position; the painted-plate fallback is gone.
+ const {blenderAnchors}=await import('../src/blender-art.js');
+ assert.deepEqual(loungeTeaAnchor(false),blenderAnchors.loungeTea);
 });
 
 // Painted-plate review: this room is now built in Blender (see blender/), so these overlay checks no longer apply.

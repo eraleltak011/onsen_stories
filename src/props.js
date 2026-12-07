@@ -1,4 +1,8 @@
 // Tactile layers keyed to actual objects painted on each clay plate.
+import {blenderAnchors} from './blender-art.js';
+// Where each effect sat on the painted plate. A Blender room exports `prop:<id>` (the same
+// point on its own model), and the effect is shifted there.
+const PLATE_REF={sandglass:[1174,208],fridge:[1194,320],chime:[1270,176]};
 export const PROPS={
  changing:{id:'basket-tag',room:'changing',spot:'baskets',at:[2,5],label:'籐かごに札をかける',duration:850,msg:'籐かごの縁に、小さな藍色の札をかけた。'},
  lounge:{id:'warm-tea',room:'lounge',spot:'tea',at:[2,2],label:'お茶をいれる',duration:6000,msg:'湯のみから、ふわっと湯気が立った。'},
@@ -78,6 +82,8 @@ export function paintProps(g,state,room,W,H,ms,{night=false,reduced=false,plate=
  const t=Math.max(0,ms-s.start);
  if(!(p.id==='basket-tag'&&s.on)&&t>=p.duration)return;
  g.save();g.scale(W/1440,H/811);const q=t/1000;
+ const moved=blenderAnchors['prop:'+p.id],ref=PLATE_REF[p.id];
+ if(moved&&ref){g.translate(moved[0]-ref[0],moved[1]-ref[1]);plate=null;}
  if(p.id==='basket-tag')tag(g,q,s.on,reduced,tagAnchor);
  else if(p.id==='warm-tea')tea(g,q,night,reduced,teaAnchor);
  else if(p.id==='sandglass')sand(g,q,night,reduced);

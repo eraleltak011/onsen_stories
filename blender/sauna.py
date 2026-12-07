@@ -216,7 +216,7 @@ data = {
     'occluders': clay.rail_occluders(scene, cam, [(-0.3, FRONT_OPEN[0]), (FRONT_OPEN[1], COLS + 0.3)], FRONT_H),
 }
 meta = {
-    'room': 'sauna', 'openings': openings, 'anchors': {},
+    'room': 'sauna', 'openings': openings, 'anchors': {'prop:sandglass': clay.px(scene, cam, (TX - 0.3, TY, 2.8))},
     'light': {'lights': lamp_pts, 'reflections': [S((5.0, 5.0, 0)) + [0.25], S((9.5, 4.0, 0)) + [0.22]]},
     'embers': vents,
 }

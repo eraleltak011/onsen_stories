@@ -143,7 +143,7 @@ export function hallwayCurtainHit(spot,adjusted){
 export const hallwayPostcardAnchor=adjusted=>adjusted?[710,408]:null;
 export const entryBellAnchor=()=>blenderAnchors.entryBell;
 export const changingTagAnchor=()=>blenderAnchors.changingTag;
-export const loungeTeaAnchor=adjusted=>adjusted?[455,331]:[466,279];
+export const loungeTeaAnchor=adjusted=>blenderAnchors.loungeTea??(adjusted?[455,331]:[466,279]);
 export const townVendAnchor=(adjusted,original)=>!original?null:adjusted?[original[0],original[1]+7]:original;
 export const reuseRadioAnchor=adjusted=>adjusted?[525,378]:null;
 export const officePhoneAnchor=adjusted=>adjusted?[1046,350]:null;
