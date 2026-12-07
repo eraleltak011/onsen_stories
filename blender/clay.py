@@ -672,6 +672,7 @@ def camera_level(scene, corners, target, init, iters=600):
     from bpy_extras.object_utils import world_to_camera_view
     cd = bpy.data.cameras.new('Camera')
     cd.sensor_fit = 'HORIZONTAL'
+    cd.clip_end = 2000.0                            # far skies and hills on the outdoor maps
     cam = bpy.data.objects.new('Camera', cd)
     scene.collection.objects.link(cam)
     scene.camera = cam
