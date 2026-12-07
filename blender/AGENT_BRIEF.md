@@ -1,6 +1,6 @@
 # Brief: make the Blender clay rooms match the original paintings, richly
 
-Repo: `~/workspace/develop_workspace/onsen_stories` (branch `feat/blender-all-rooms`). A small browser game
+Repo: `~/workspace/develop_workspace/onsen_stories` (branch `feat/blender-all-rooms-claude`). A small browser game
 ("こね土の湯") whose rooms are pre-rendered clay dioramas made by Blender Python scripts in `blender/`.
 Each room script builds the scene, renders `public/art/<room>.webp`, writes `public/maps/<room>.json`
 (walk grid, spots, tap boxes) and `out/meta/<room>.json`.
@@ -12,6 +12,22 @@ renders are sparse: missing props, flat boxes where the original has detailed fu
 plain walls. Study the original closely (zoom into it with Read on crops you make with PIL in the
 scratchpad) and add everything you see: shelves full of individually modelled goods, signage, lamps,
 plants, posters, trim, textures (planks, tiles, battens), interiors visible through glass, etc.
+
+## Round 2 focus (2026-12-08): completeness + finish
+- **Empty floors are the #1 problem.** The walk grid cannot change, so fill walkable floor with *flat*
+  detail only: rugs/mats, worn paths, tile/plank variation, floor inlays, drain grates, shadows of
+  overhead things, low edge trims. Fill every *blocked* area, wall, back wall, ceiling edge and window
+  densely (shelves full of individual goods, posters, notices, clocks, lamps, plants, crates, bins).
+- **Finish = clay shapes + distinct materials + warm light + reflections.** Varnished wood with coat,
+  glazed ceramic/enamel, metal, cloth with sheen, matte plaster. Floors should catch soft reflections
+  of lamps. Avoid blown-out whites (mall-food was washing out): keep highlights below clipping.
+- Silhouettes must read at game distance (~45 px per cell): exaggerate identifying features.
+- **Prop library** `blender/assets/konetsuchi-props/` (produce, produce displays, records, clothes; see
+  its README and JSON manifests). Use via `blender/kit.py`: call `kit.preload(group, ids...)` at the top
+  of the script, then `kit.put(group, id, (x,y,z), units=<width in cells>, heading=<rad>)`. Assets are
+  metric; size them against neighbouring old models. Use them where they read better than our own.
+- The bathhouse interior rooms (entry, hallway, changing, bath, sauna) are the modelling standard for
+  scale, proportions and finish; originals (`out/<room>-orig.png`, where present) are the inventory.
 
 ## Hard rules (the game depends on these)
 - Keep every spot id, its `at` cell, `room` link and notes exactly. Keep every `R.block(...)` id and keep
