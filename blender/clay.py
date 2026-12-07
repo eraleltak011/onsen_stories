@@ -432,6 +432,7 @@ def flatten_to(png_path, out_path, bg_hex, fmt='WEBP', quality=90, light=True):
 import glob
 import json
 import os
+import sys
 import unicodedata
 
 DEMO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -554,6 +555,11 @@ def write_outputs(room, art_name, scene, data, meta, bg_hex, preview):
     with open(os.path.join(out, 'meta', f'{room}.json'), 'w') as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
     raw = os.path.join(out, f'{room}-preview.png' if preview else f'{room}.png')
+    if '--meta-only' in sys.argv:              # camera is deterministic: refresh map + meta, keep the art
+        with open(os.path.join(DEMO, 'public', 'maps', f'{room}.json'), 'w') as f:
+            json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+        print('DONE meta-only', room)
+        return
     scene.render.filepath = raw
     bpy.ops.render.render(write_still=True)
     if not preview:

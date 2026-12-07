@@ -154,6 +154,10 @@ class Room:
             rbox('front_step', a + 0.05, -0.6, -0.1, b - 0.05, 0.0, 0.04, M['wood_light'], r=0.04)
         self.openings_world['entry'] = [(a + 0.1, -0.3, 0), (b - 0.1, -0.3, 1.3)]
 
+    def hit(self, oid, x0, y0, z0, x1, y1, z1):
+        """Tap box around a 3D object (all eight corners projected)."""
+        self.openings_world[oid] = [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+
     def opening(self, oid, p0, p1):
         """A doorway hit box in world coordinates (two opposite corners)."""
         self.openings_world[oid] = [p0, p1]
@@ -197,6 +201,8 @@ class Room:
                         blocked.append({'id': f'{oid}-cutaway', 'rect': [c0, min(rows), c1 - c0, R - min(rows)]})
         openings = {k: clay.screen_box(scene, cam_, v) for k, v in self.openings_world.items()}
         for sp in spots:
+            if 'fixture3d' in sp:                      # facility glow point (plate pixels)
+                sp['fixture'] = self.px(sp.pop('fixture3d'))
             if sp['id'] in openings and 'hit' not in sp:
                 sp['hit'] = openings[sp['id']]
         data = {'schemaVersion': 1, 'id': self.slug, 'title': self.title, 'description': self.desc,

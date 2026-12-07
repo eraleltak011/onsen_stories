@@ -1001,14 +1001,14 @@ function render(ms){
   }
  }
  paintProps(g,propState,activeRoom,W,H,ms,{night:tone==='night',reduced:reduce.matches,plate:room,bellAnchor,tagAnchor:activeRoom==='changing'?changingTagAnchor(!!(furniture?.basketRack&&furniturePlates?.basketRack)):null,teaAnchor:activeRoom==='lounge'?loungeTeaAnchor(!!(furniture?.teaStand&&furniturePlates?.teaStand)):null});
- if(activeRoom==='town'){paintBusSign(g,tone==='night');paintVendor(g,roadState,townVendAnchor(furniture?.vendor,m.spots.find(s=>s.id==='vending')?.fixture),ms,{reduced:reduce.matches});}
- paintFacility(g,funState,m,ms,reduce.matches,activeRoom==='reuse'?reuseRadioAnchor(furniture?.radio):activeRoom==='office'?officePhoneAnchor(furniture?.phoneDesk):activeRoom==='mall-books'?mallBookAnchor(furniture?.bookTable):activeRoom==='bus'?busStopAnchor(furniture?.stopControl):null);
+ if(activeRoom==='town'){if(!blenderRooms.has('town'))paintBusSign(g,tone==='night');paintVendor(g,roadState,townVendAnchor(furniture?.vendor,m.spots.find(s=>s.id==='vending')?.fixture),ms,{reduced:reduce.matches});}
+ paintFacility(g,funState,m,ms,reduce.matches,blenderRooms.has(activeRoom)?null:activeRoom==='reuse'?reuseRadioAnchor(furniture?.radio):activeRoom==='office'?officePhoneAnchor(furniture?.phoneDesk):activeRoom==='mall-books'?mallBookAnchor(furniture?.bookTable):activeRoom==='bus'?busStopAnchor(furniture?.stopControl):null);
  waterFX(ms);
  paintFlow(g,sceneFor(activeRoom),m,W,H,ambientClock/1000,tapOn);
  if(season)paintYuzuSeason(g,activeRoom,m,W,H,{t,night:tone==='night',motion:ambientMotion&&!reduce.matches,counts:yuzuCounts});
  paintNeighborhoodEvents(g,events,m,ms,{night:tone==='night',reduced:reduce.matches||!ambientMotion,
   postcardAnchor:hallwayPostcardAnchor(activeRoom==='hallway'&&!!(furniture?.postcards&&furniturePlates?.postcards))});
- if(activeRoom==='lanes')paintHomeLane();
+ if(activeRoom==='lanes'&&!blenderRooms.has('lanes'))paintHomeLane();
  paintErrandFind();
  const [baseX,baseY]=playerFoot();
  const x=baseX+(thresholdHero?.x??0),y=baseY+(thresholdHero?.y??0);
