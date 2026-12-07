@@ -6,7 +6,7 @@ P=Path(__file__).parent.resolve()
 sys.path.insert(0,str(P))
 from place_asset import place
 sets=[('produce','produce/produce.json'),('display','produce/produce-displays.json'),
-      ('records','records/records.json'),('clothes','clothes/manifest.json')]
+      ('records','records/records.json'),('clothes','clothes/manifest.json'),('market','market/market-02.json')]
 n=0
 for kind,path in sets:
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -34,7 +34,7 @@ for kind,path in sets:
         hi=[max(v[i] for v in points) for i in range(3)]
         assert max(b-a for a,b in zip(lo,hi))<2.0,(a,lo,hi)
         assert abs(lo[-1])<.033,(a,lo,hi)
-        if kind in ('produce','display','clothes'):
+        if kind in ('produce','display','clothes','market'):
             nominal=[v/100 for v in a['dimensions_cm']] if kind=='produce' else (a.get('meters') or a['dimensions_m'])
             assert all(abs((H-L)-N)<.009 for L,H,N in zip(lo,hi,nominal)),(a,lo,hi)
         second=place(kind,a['collection'],(1,2,3),scale=1.3)
@@ -52,19 +52,21 @@ seen={}
 for kind,path in sets:
     for a in json.loads((P/path).read_text())["assets"]:
         row=place(kind,a["collection"],(0,0,0))
-        if kind=="display":
+        if kind=="display" or a.get("type")=="display":
             items=[x for x in row.instance_collection.objects if x.instance_collection]
             assert items and len({x.instance_collection for x in items})<len(items),(a,"expected nested shared assets")
         seen[(kind,a["collection"])]=row.instance_collection
 materials=[m for m in bpy.data.materials if m.get(MATERIAL_TAG)]
 ids=[m[MATERIAL_TAG] for m in materials]
 assert len(ids)==len(set(ids)),[(m.name,m[MATERIAL_TAG]) for m in materials]
-assert len(ids)<=64, len(ids)
+assert len(ids)<=76, len(ids)
 assert all(m.get(SIGNATURE_TAG) for m in materials)
 for tag,channel,floor in [
     ("wood.chestnut","Coat Weight",.45),("enamel.teal","Coat Weight",.55),
     ("cloth.indigo","Sheen Weight",.40),("cloth.brick","Sheen Weight",.55),
     ("record.ebony","Coat Weight",.40),
+    ("game.eggplant-purple","Coat Weight",.54),("game.varnish-cedar","Coat Weight",.51),
+    ("game.enamel-milky-teal","Coat Weight",.56),("game.canvas-crimson","Sheen Weight",.45),
 ]:
     m=next(m for m in materials if m[MATERIAL_TAG]==tag)
     assert m.node_tree.nodes["Principled BSDF"].inputs[channel].default_value>=floor,(tag,channel)
@@ -77,3 +79,16 @@ edit=wood.copy(); edit.node_tree.nodes["Principled BSDF"].inputs["Roughness"].de
 assert consolidate_materials([edit],preferred=[wood])==0
 assert bpy.data.materials.get(edit.name)==edit
 print("VERIFIED_SHARED_MATERIALS",len(ids))
+
+for m in materials:
+    if not m[MATERIAL_TAG].startswith("game."):
+        continue
+    for node in m.node_tree.nodes:
+        if node.bl_idname=="ShaderNodeBump":
+            assert node.inputs["Strength"].default_value<=.051,m.name
+    principled=m.node_tree.nodes["Principled BSDF"]
+    assert principled.inputs["Roughness"].default_value<=.45,m.name
+    if m.get("konetsuchi.finish") in ("wood","enamel","waxed_skin","produce"):
+        assert .39<=principled.inputs["Coat Weight"].default_value<=.601,m.name
+assert json.loads((P/"market/market-02.json").read_text())['reference_cell_width_px']==45.0
+print("VERIFIED_GAME_SCALE 45")

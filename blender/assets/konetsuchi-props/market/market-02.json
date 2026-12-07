@@ -1,0 +1,174 @@
+{
+  "asset_file": "market-02.blend",
+  "profile": "screen-readable-01",
+  "units": "meters",
+  "reference_cell_meters": 0.26,
+  "reference_cell_width_px": 45.0,
+  "assets": [
+    {
+      "id": "corn-husk",
+      "label_ja": "とうもろこし",
+      "type": "produce",
+      "collection": "Market | corn-husk",
+      "dimensions_m": [
+        0.1162,
+        0.1179,
+        0.2
+      ]
+    },
+    {
+      "id": "napa",
+      "label_ja": "白菜",
+      "type": "produce",
+      "collection": "Market | napa",
+      "dimensions_m": [
+        0.1514,
+        0.144,
+        0.2222
+      ]
+    },
+    {
+      "id": "eggplant-dark",
+      "label_ja": "濃紫のなす",
+      "type": "produce",
+      "collection": "Market | eggplant-dark",
+      "dimensions_m": [
+        0.123,
+        0.0787,
+        0.223
+      ]
+    },
+    {
+      "id": "green-pepper",
+      "label_ja": "ピーマン",
+      "type": "produce",
+      "collection": "Market | green-pepper",
+      "dimensions_m": [
+        0.0827,
+        0.0744,
+        0.1293
+      ]
+    },
+    {
+      "id": "turnip-bunch",
+      "label_ja": "葉つきのかぶ",
+      "type": "produce",
+      "collection": "Market | turnip-bunch",
+      "dimensions_m": [
+        0.1808,
+        0.1685,
+        0.1252
+      ]
+    },
+    {
+      "id": "ginger",
+      "label_ja": "しょうが",
+      "type": "produce",
+      "collection": "Market | ginger",
+      "dimensions_m": [
+        0.2012,
+        0.1885,
+        0.069
+      ]
+    },
+    {
+      "id": "lotus-cut",
+      "label_ja": "れんこんの輪切り",
+      "type": "produce",
+      "collection": "Market | lotus-cut",
+      "dimensions_m": [
+        0.1261,
+        0.1223,
+        0.0454
+      ]
+    },
+    {
+      "id": "shiitake",
+      "label_ja": "しいたけ",
+      "type": "produce",
+      "collection": "Market | shiitake",
+      "dimensions_m": [
+        0.1527,
+        0.121,
+        0.0707
+      ]
+    },
+    {
+      "id": "strawberries",
+      "label_ja": "いちご",
+      "type": "produce",
+      "collection": "Market | strawberries",
+      "dimensions_m": [
+        0.1287,
+        0.1054,
+        0.0658
+      ]
+    },
+    {
+      "id": "edamame",
+      "label_ja": "枝豆",
+      "type": "produce",
+      "collection": "Market | edamame",
+      "dimensions_m": [
+        0.1852,
+        0.1112,
+        0.026
+      ]
+    },
+    {
+      "id": "enamel-tray",
+      "label_ja": "ホーロートレイ",
+      "type": "fixture",
+      "collection": "Market | enamel-tray",
+      "dimensions_m": [
+        0.4266,
+        0.269,
+        0.0825
+      ]
+    },
+    {
+      "id": "short-crate",
+      "label_ja": "杉の浅木箱",
+      "type": "fixture",
+      "collection": "Market | short-crate",
+      "dimensions_m": [
+        0.435,
+        0.306,
+        0.144
+      ]
+    },
+    {
+      "id": "canvas-market-tote",
+      "label_ja": "帆布の買い物袋",
+      "type": "fixture",
+      "collection": "Market | canvas-market-tote",
+      "dimensions_m": [
+        0.3268,
+        0.1683,
+        0.2919
+      ]
+    },
+    {
+      "id": "summer-crate",
+      "label_ja": "とうもろこしとピーマンの箱",
+      "type": "display",
+      "collection": "Market | summer-crate",
+      "dimensions_m": [
+        0.5394,
+        0.3794,
+        0.1883
+      ]
+    },
+    {
+      "id": "market-counter",
+      "label_ja": "なすといちごの平台",
+      "type": "display",
+      "collection": "Market | market-counter",
+      "dimensions_m": [
+        1.01,
+        0.459,
+        0.4545
+      ]
+    }
+  ]
+}

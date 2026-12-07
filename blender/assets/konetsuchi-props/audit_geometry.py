@@ -15,6 +15,7 @@ parts=[
     ("display","produce/produce-displays.blend","produce/produce-displays.json"),
     ("records","records/konetsuchi-records.blend","records/records.json"),
     ("clothes","clothes/clothing.blend","clothes/manifest.json"),
+    ("market","market/market-02.blend","market/market-02.json"),
 ]
 total={}
 for group,file,manifest in parts:
@@ -50,7 +51,8 @@ print("ASSET_AUDIT "+json.dumps(total,sort_keys=True))
 if check:
     budgets={"Produce | carrot":9000,"Produce | cherry-tomatoes":9500,
              "Display | long-vegetable-crate":94000,"Display | greens-crate":175000,
-             "Display | vegetable-counter":125000}
+             "Display | vegetable-counter":125000,"Market | summer-crate":45000,
+             "Market | market-counter":65000}
     for key,limit in budgets.items():
         got=total[key]["expanded"]["triangles"]
         assert got<=limit,(key,got,limit)
