@@ -1,169 +1,172 @@
 """スーパー (market) — clay diorama. A small neighborhood grocery on the prefectural road.
 
-Back: a window onto a garden lane under a green-and-cream striped valance, a bread shelf in front.
-Left: tiered produce crates. Right: a mint milk cooler and the checkout counter with a brass register.
+Back: a wide shop window onto a garden lane (cherry tree, hydrangeas, fence, tiled houses) under a
+scalloped green-and-cream valance; a wooden bread hutch in front of it.
+Left: tiered, tilted wooden crates heaped with produce. Right: a mint retro milk fridge and the plank
+checkout counter with a brass register, paper bags and a vase of yellow flowers.
 
 Run:  blender --background --python blender/market.py -- [--preview]
 """
 import math
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import clay  # noqa: E402
 import goods  # noqa: E402
-import props  # noqa: E402
+import market_parts as mp  # noqa: E402
 from clay import blob, cyl, rbox  # noqa: E402
+from market_parts import Place  # noqa: E402
 from room_kit import Room  # noqa: E402
 
 R = Room('market', 'スーパー', 'かごを手に、棚から好きなものをえらぶ。青果、焼きたての丸パン、びんの牛乳、真鍮色のレジ。',
          cols=16, rows=11)
 M, P, C, D = R.M, R.P, R.cols, R.rows
-mint = R.mat('mint', '#9cc2a4', rough=0.3, coat=0.7, bump=0.15)
-inner = R.mat('cool_inner', '#eef6ea', emit=clay.hexrgb('#dff4e6'), emit_strength=0.9)
-milk = R.mat('milk', '#fbf8f0', rough=0.2, coat=0.8, bump=0.05, sss=0.3)
-green = R.mat('awning_green', '#5f8f55', rough=0.8, bump=0.3, sheen=0.6)
-bread = R.mat('bread', '#d9934a', rough=0.5, coat=0.4, bump=0.6, scale=12)
-veg = {k: R.mat(f'veg_{k}', h, rough=0.3, coat=0.6, bump=0.3) for k, h in
-       (('tomato', '#d8402e'), ('cabbage', '#a8c86a'), ('broccoli', '#4f8a3a'), ('carrot', '#ec8a2e'),
-        ('eggplant', '#7a4a7a'), ('onion', '#e8c070'), ('radish', '#f2efe6'))}
-sky = R.mat('sky', '#f3dcb0', emit=clay.hexrgb('#ffe0a8'), emit_strength=1.0)
-hydr = R.mat('hydrangea', '#8f8fd8', bump=0.5, scale=20)
+X = mp.mats(R)
+G = goods.Goods(R)
+rng = random.Random(4)
+green = R.mat('valance_green', '#5f8a4a', rough=0.8, bump=0.4, scale=16, sheen=0.6)
+cream = R.mat('valance_cream', '#f4e6c8', rough=0.8, bump=0.4, scale=16, sheen=0.6)
 
-WX0, WX1, WZ0, WZ1 = 3.0, 11.6, 1.3, 3.6
+WX0, WX1, WZ0, WZ1 = 1.6, 13.0, 1.3, 4.15
+POSTS = [1.6, 4.45, 7.3, 10.15, 13.0]
 R.floor_tiles(M['tile_a'], M['tile_b'], size=1.0)
 R.back_wall(gaps=[(WX0, WX1, WZ0, WZ1)], z_beam=(4.2,))
 R.side_walls()
 R.roof()
 
-# ---------------------------------------------------------------- window + garden lane + striped valance
-rbox('win_sill', WX0 - 0.1, D - 0.25, WZ0 - 0.12, WX1 + 0.1, D, WZ0, M['wood'], r=0.04)
-for k in range(5):
-    x = WX0 + k * (WX1 - WX0) / 4
-    rbox(f'win_mullion_{k}', x - 0.08, D - 0.22, WZ0, x + 0.08, D, WZ1, M['wood'], r=0.03)
-rbox('lane_sky', WX0 - 3, D + 4.0, 0, WX1 + 3, D + 4.1, 4.4, sky, r=0.02)
-for i in range(4):
-    x = WX0 + 1.0 + i * 2.4
-    rbox(f'lane_house_{i}', x - 0.9, D + 3.0, 0, x + 0.9, D + 3.6, 2.6, M['plaster'], r=0.04)
-    blob(f'lane_roof_{i}', x, D + 3.3, 2.75, 1.2, 0.6, 0.25, M['roof'])
-for i in range(14):
-    cyl(f'lane_fence_{i}', WX0 + 0.2 + i * 0.62, D + 1.8, 0, 1.4, 0.07, M['wood_light'], verts=8)
-for i in range(6):
-    blob(f'lane_hydrangea_{i}', WX0 + 0.6 + i * 1.5, D + 1.0, 0.6, 0.55, 0.45, 0.45, hydr if i % 2 else M['moss'])
-cyl('lane_sakura_trunk', WX0 + 0.8, D + 1.4, 0, 2.4, 0.1, M['wood_dark'], verts=8, r_top=0.06)
-for i in range(16):
-    a = i * 2.39
-    blob(f'lane_sakura_{i}', WX0 + 0.8 + 0.8 * math.cos(a) * (0.4 + (i % 4) * 0.2), D + 1.4, 2.6 + 0.4 * math.sin(a),
-         0.45, 0.4, 0.38, M['pink'] if i % 3 else M['blossom_white'])
-clay.point_light('lane_sun', ((WX0 + WX1) / 2, D + 1.5, 3.5), 700, color=(1, 0.88, 0.65), radius=2.5)
-n = 10
-for k in range(n):
-    x0 = WX0 - 0.3 + k * (WX1 - WX0 + 0.6) / n
-    rbox(f'valance_{k}', x0 + 0.02, D - 0.45, 3.35, x0 + (WX1 - WX0 + 0.6) / n - 0.02, D - 0.38, 4.0,
-         green if k % 2 == 0 else M['paper'], r=0.05)
-rbox('valance_rod', WX0 - 0.4, D - 0.5, 3.98, WX1 + 0.4, D - 0.36, 4.08, M['wood_dark'], r=0.03)
+# ---------------------------------------------------------------- window, garden lane, valance
+mp.window_wall(R, 'win', WX0, WX1, WZ0, WZ1, POSTS, D)
+mp.garden_view(R, WX0, WX1, D, sakura_x=WX0 + 1.4)
+mp.valance('valance', WX0 - 0.25, WX1 + 0.25, D - 0.36, 4.08, 0.95, 12, green, cream, M['wood_dark'], tab_mat=M['wood'])
+# lattice transom high on the left wall
+rbox('ranma_frame', 0.0, 1.0, 3.95, 0.12, 6.4, 4.65, M['wood'], r=0.03)
+rbox('ranma_back', 0.0, 1.1, 4.02, 0.05, 6.3, 4.58, M['paper_glow'], r=0.01)
+for k in range(18):
+    rbox(f'ranma_bar_{k}', 0.06, 1.2 + k * 0.29, 4.0, 0.14, 1.26 + k * 0.29, 4.6, M['wood_dark'], r=0.01)
 
-# ---------------------------------------------------------------- bread shelf (back centre): open two-tier rack
-BX0, BX1 = 7.2, 11.4
+# ---------------------------------------------------------------- bread hutch (back centre)
+BX0, BX1 = 7.2, 11.3
 BY0, BY1 = D - 1.0, D - 0.3
+for (fx, fy) in ((BX0 + 0.15, BY0 + 0.12), (BX1 - 0.15, BY0 + 0.12), (BX0 + 0.15, BY1 - 0.12), (BX1 - 0.15, BY1 - 0.12)):
+    cyl(f'hutch_foot_{fx:.1f}_{fy:.1f}', fx, fy, 0.0, 0.14, 0.09, M['wood_dark'], verts=12, r_top=0.07)
+rbox('hutch_base', BX0, BY0, 0.12, BX1, BY1, 0.72, M['wood'], r=0.05)
+for k in range(13):                                              # tongue-and-groove front
+    x = BX0 + 0.15 + k * (BX1 - BX0 - 0.3) / 12
+    rbox(f'hutch_groove_{k}', x - 0.012, BY0 - 0.02, 0.2, x + 0.012, BY0 + 0.01, 0.62, M['wood_dark'], r=0.004)
+for k, (a, b) in enumerate(((BX0 + 1.2, BX0 + 2.0), (BX1 - 2.0, BX1 - 1.2))):
+    rbox(f'hutch_door_{k}', a, BY0 - 0.05, 0.24, b, BY0, 0.6, M['wood_light'], r=0.03)
+    blob(f'hutch_knob_{k}', (a + b) / 2, BY0 - 0.07, 0.48, 0.06, 0.05, 0.06, X['brass'])
 for x in (BX0, BX1 - 0.12):
-    rbox(f'bread_side_{x}', x, BY0, 0.1, x + 0.12, BY1, 2.0, M['wood'], r=0.03)
-rbox('bread_back', BX0, BY1 - 0.06, 0.1, BX1, BY1, 2.0, M['wood_dark'], r=0.02)
-rbox('bread_kick', BX0, BY0, 0.1, BX1, BY0 + 0.08, 0.35, M['wood'], r=0.02)
-for z in (0.35, 1.05, 1.75):
-    rbox(f'bread_board_{z}', BX0 + 0.1, BY0, z, BX1 - 0.1, BY1, z + 0.07, M['wood_light'], r=0.02)
-rbox('bread_crest', BX0 - 0.05, BY0 - 0.02, 2.0, BX1 + 0.05, BY1, 2.12, M['wood'], r=0.03)
-G = goods.Goods(R)
-z = 0.42                                                       # bottom: baskets of buns and a pile of loaves
-top = G.basket('bun_basket_a', BX0 + 0.25, BY0 + 0.08, BX0 + 1.55, BY1 - 0.12, z)
-for k in range(5):
-    G.bun(f'bun_a_{k}', BX0 + 0.45 + (k % 3) * 0.42, BY0 + 0.25 + (k // 3) * 0.28, top - 0.04, s=0.95)
-top = G.basket('bun_basket_b', BX0 + 1.7, BY0 + 0.08, BX0 + 3.0, BY1 - 0.12, z)
-for k in range(4):
-    G.croissant(f'crois_low_{k}', BX0 + 1.95 + (k % 2) * 0.55, BY0 + 0.25 + (k // 2) * 0.25, top - 0.04, s=1.0, rot=0.2 * k)
+    rbox(f'hutch_side_{x:.1f}', x, BY0, 0.7, x + 0.12, BY1, 2.0, M['wood'], r=0.05)
+for z in (0.7, 1.36):
+    rbox(f'hutch_shelf_{z}', BX0 + 0.05, BY0, z, BX1 - 0.05, BY1, z + 0.07, M['wood_light'], r=0.025)
+    rbox(f'hutch_lip_{z}', BX0 + 0.1, BY0 - 0.02, z + 0.04, BX1 - 0.1, BY0 + 0.04, z + 0.12, M['wood'], r=0.02)
+    rbox(f'hutch_backrail_{z}', BX0 + 0.1, BY1 - 0.06, z, BX1 - 0.1, BY1, z + 0.22, M['wood_dark'], r=0.02)
+rbox('hutch_top', BX0 - 0.08, BY0 - 0.06, 2.0, BX1 + 0.08, BY1 + 0.02, 2.1, M['wood'], r=0.035)
+rbox('hutch_crest', BX0 + 0.3, BY1 - 0.08, 2.1, BX1 - 0.3, BY1, 2.28, M['wood_dark'], r=0.03)
+z = mp.plate(R, 'plate_buns', BX0 + 1.06, BY0 + 0.38, 0.77, 1.85, 0.55)
 for k in range(3):
-    G.loaf(f'loaf_low_{k}', BX0 + 3.35 + (k % 2) * 0.12, BY0 + 0.35, z + k * 0.2, s=0.9, rot=0.1 * k)
-z = 1.12                                                       # middle: loaves and buns
-for k in range(4):
-    G.loaf(f'loaf_mid_{k}', BX0 + 0.55 + k * 0.62, BY0 + 0.35, z, s=1.0, rot=0.05 * (k - 1.5))
+    G.bun(f'bun_{k}', BX0 + 0.5 + k * 0.56, BY0 + 0.38 + 0.04 * (k % 2), z, s=1.7)
 for k in range(2):
-    G.bun(f'bun_mid_{k}', BX0 + 3.15 + k * 0.42, BY0 + 0.35, z, s=1.0)
-z = 1.82                                                       # top: croissants on a tray, a vase
-rbox('bread_tray', BX0 + 0.3, BY0 + 0.1, z, BX0 + 2.4, BY1 - 0.1, z + 0.04, G.c['brass'], r=0.01)
+    G.croissant(f'croissant_{k}', BX1 - 1.45 + k * 0.72, BY0 + 0.38, 0.77, s=1.8, rot=math.pi / 2 + 0.25 * (k - 0.5))
+G.croissant('croissant_back', BX1 - 0.65, BY0 + 0.45, 0.77, s=1.3, rot=math.pi / 2 - 0.2)
+z = mp.plate(R, 'plate_boules', BX0 + 1.07, BY0 + 0.38, 1.43, 1.9, 0.6)
+for k in range(2):
+    mp.boule(G, f'boule_{k}', BX0 + 0.65 + k * 0.85, BY0 + 0.38, z, s=1.6)
+for k in range(3):
+    mp.shokupan(G, f'shokupan_{k}', BX1 - 1.7 + k * 0.55, BY0 + 0.4, 1.43, s=1.5)
+mp.flower_vase(R, 'hutch_vase', BX0 + 1.4, BY0 + 0.4, 2.1, s=1.25, color='white', n_blooms=11)
+top = G.basket('baguette_basket', BX1 + 0.08, BY0 + 0.05, BX1 + 0.62, BY1 - 0.05, 0.02, h=0.5)
 for k in range(4):
-    G.croissant(f'crois_top_{k}', BX0 + 0.6 + k * 0.48, BY0 + 0.35, z + 0.04, s=1.05, rot=0.15 * (k - 1.5))
-blob('bread_vase', BX1 - 0.8, BY0 + 0.35, z + 0.25, 0.25, 0.25, 0.4, M['celadon'])
-for k in range(5):
-    blob(f'bread_vase_bloom_{k}', BX1 - 0.8 + 0.12 * math.cos(k * 1.3), BY0 + 0.35, z + 0.6 + 0.06 * (k % 2), 0.14, 0.14, 0.12,
-         M['blossom_white'] if k % 2 else M['pink'])
-top = G.basket('baguette_basket', BX1 + 0.05, BY0 + 0.05, BX1 + 0.65, BY1 - 0.05, 0.1, h=0.55)  # baguettes standing
-for k in range(4):
-    G.baguette(f'baguette_{k}', BX1 + 0.2 + (k % 2) * 0.25, BY0 + 0.25 + (k // 2) * 0.2, 0.25, s=1.0, tilt=0.12 + 0.08 * k,
+    G.baguette(f'baguette_{k}', BX1 + 0.22 + (k % 2) * 0.24, BY0 + 0.22 + (k // 2) * 0.24, 0.2, s=1.0, tilt=0.12 + 0.06 * k,
                rot=0.6 * k)
-R.block('rear-bread-shelf', BX0 - 0.1, D - 1.2, BX1 + 0.7, D)
+R.block('rear-bread-shelf', BX0 - 0.1, D - 1.2, 12.0, D)
 
-# ---------------------------------------------------------------- produce crates (left, tiered), heaped by hand
-TIERS = ((0.05, 1.75, 0.6, ('tomato', 'apple', 'sweet_potato')),
-         (0.05, 1.4, 1.3, ('carrot', 'eggplant', 'radish')),
-         (0.05, 1.05, 2.0, ('cabbage', 'broccoli', 'lettuce')))
-STEP = {'tomato': 0.27, 'apple': 0.3, 'sweet_potato': 0.34, 'carrot': 0.26, 'eggplant': 0.34, 'radish': 0.3,
-        'cabbage': 0.5, 'broccoli': 0.36, 'lettuce': 0.45, 'onion': 0.27}
-Y0, Y1 = 3.3, D - 0.4
-for k, (x0, x1, z, kinds) in enumerate(TIERS):
-    rbox(f'produce_tier_{k}', x0, Y0 - 0.1, z - 0.55, x1, Y1 + 0.1, z, M['wood'], r=0.05)
-    rbox(f'produce_tier_lip_{k}', x1 - 0.06, Y0 - 0.1, z - 0.15, x1 + 0.02, Y1 + 0.1, z + 0.05, M['wood_dark'], r=0.02)
+# ---------------------------------------------------------------- produce: stepped stand of tilted crates (left wall)
+Y0, Y1 = 3.25, D - 0.3
+TIERS = [  # (front x, crate depth, z, kinds front->back)
+    (1.85, 0.9, 0.42, ('tomato', 'eggplant', 'apple')),
+    (1.58, 0.9, 1.02, ('tomato', 'onion', 'sweet_potato')),
+    (1.31, 0.9, 1.62, ('carrot', 'radish', 'broccoli')),
+    (1.04, 0.9, 2.22, ('tomato', 'cabbage', 'lettuce')),
+]
+KIND = {  # scale, step x, step y, layers
+    'tomato': (1.3, 0.36, 0.36, 3), 'apple': (1.25, 0.38, 0.38, 3), 'eggplant': (1.25, 0.36, 0.25, 2),
+    'onion': (1.3, 0.34, 0.34, 3), 'sweet_potato': (1.25, 0.34, 0.26, 3),
+    'carrot': (1.15, 0.62, 0.15, 2), 'radish': (1.5, 0.38, 0.38, 2), 'broccoli': (1.5, 0.4, 0.4, 2),
+    'cabbage': (1.05, 0.62, 0.6, 2), 'lettuce': (1.6, 0.6, 0.55, 2),
+}
+TILT = 0.32
+rbox('produce_backboard', 0.0, Y0 - 0.15, 0.0, 0.1, Y1 + 0.15, 2.9, M['wood_dark'], r=0.03)
+for k, (fx, dep, z, kinds) in enumerate(TIERS):
+    for yy in (Y0 - 0.15, Y1 + 0.03):                             # stepped end boards
+        rbox(f'produce_end_{k}_{yy:.1f}', 0.05, yy, 0.0 if k == 0 else TIERS[k - 1][2] - 0.1, fx, yy + 0.12, z + 0.12, M['wood'], r=0.04)
+    rbox(f'produce_step_{k}', fx - 0.16, Y0 - 0.05, 0.0 if k == 0 else z - 0.6, fx, Y1 + 0.05, z - 0.02, M['wood'], r=0.04)
+    rbox(f'produce_rail_{k}', 0.1, Y0 - 0.05, z - 0.2, fx - 0.16, Y1 + 0.05, z - 0.06, M['wood_dark'], r=0.03)
     span = (Y1 - Y0) / 3
     for q, kind in enumerate(kinds):
-        a, b = Y0 + q * span + 0.04, Y0 + (q + 1) * span - 0.04
-        cx0, cx1 = x1 - 0.9, x1 - 0.04
-        floor = G.crate(f'crate_{k}_{q}', cx0, a, cx1, b, z, h=0.3)
-        G.heap(f'heap_{k}_{q}', kind, cx0 + 0.08, a + 0.08, cx1 - 0.08, b - 0.08, floor, rows=2, step=STEP[kind])
-        rbox(f'price_card_{k}_{q}', cx1 - 0.02, (a + b) / 2 - 0.22, z + 0.05, cx1 + 0.02, (a + b) / 2 + 0.22, z + 0.3, M['paper'], r=0.01)
-        rbox(f'price_ink_{k}_{q}', cx1 + 0.015, (a + b) / 2 - 0.14, z + 0.12, cx1 + 0.03, (a + b) / 2 + 0.14, z + 0.18, G.c['ink'], r=0.004)
+        a, b = Y0 + q * span + 0.03, Y0 + (q + 1) * span - 0.03
+        with Place(f'crate_grp_{k}_{q}', pivot=(fx, (a + b) / 2, z), rot=(0, TILT, 0)):
+            x0 = fx - dep
+            floor = mp.crate(R, f'crate_{k}_{q}', x0, a, fx, b, z, h=0.36, front_h=0.26)
+            s, sx, sy, layers = KIND[kind]
+            if sx == sy:
+                mp.mound(G, f'heap_{k}_{q}', kind, x0 + 0.08, a + 0.09, fx - 0.08, b - 0.09, floor, s=s, step=sx, layers=layers,
+                         rng=rng)
+            else:                                                # elongated goods: own row spacing
+                nx, ny = max(1, int((dep - 0.16) / sx + 0.2)), int((b - a - 0.18) / sy)
+                for L in range(layers):
+                    for i in range(nx):
+                        for r_ in range(ny - L):
+                            px = x0 + 0.08 + (i + 0.5) * (dep - 0.16) / nx + rng.uniform(-0.03, 0.03)
+                            py = a + 0.09 + (r_ + 0.5 + 0.5 * L) * sy + rng.uniform(-0.02, 0.02)
+                            f = getattr(G, kind)
+                            kw = {'rot': rng.uniform(-0.3, 0.3) + (0 if kind == 'carrot' else rng.uniform(-1, 1))} \
+                                if kind in ('carrot', 'eggplant', 'sweet_potato') else {}
+                            f(f'heap_{k}_{q}_{L}_{i}_{r_}', px, py, floor + L * 0.12, s=s * rng.uniform(0.92, 1.06), **kw)
+            mp.price_tag(R, f'price_{k}_{q}', fx + 0.015, (a + b) / 2, z + 0.02)
 R.block('left-produce-shelves', 0.0, 3.0, 1.85, D)
 
-# ---------------------------------------------------------------- milk cooler (glass door, lit inside) + checkout (right)
+# ---------------------------------------------------------------- milk fridge (back right)
 FX0, FX1, FY0 = 12.9, 14.6, D - 1.4
-rbox('cooler_back', FX0, D - 0.35, 0.2, FX1, D - 0.2, 3.0, mint, r=0.06)
-for x in (FX0, FX1 - 0.15):
-    rbox(f'cooler_side_{x}', x, FY0, 0.2, x + 0.15, D - 0.2, 3.0, mint, r=0.06)
-rbox('cooler_base', FX0, FY0, 0.2, FX1, D - 0.2, 0.9, mint, r=0.08)
-rbox('cooler_top', FX0, FY0, 2.85, FX1, D - 0.2, 3.0, mint, r=0.08)
-rbox('cooler_grille', FX0 + 0.25, FY0 - 0.04, 0.35, FX1 - 0.25, FY0, 0.7, M['charcoal'], r=0.02)
-rbox('cooler_inside', FX0 + 0.15, D - 0.37, 0.9, FX1 - 0.15, D - 0.33, 2.85, inner, r=0.01)
-for j, z in enumerate((2.2, 1.55, 0.9)):
-    rbox(f'cooler_shelf_{j}', FX0 + 0.15, FY0 + 0.1, z - 0.04, FX1 - 0.15, D - 0.35, z, M['white'], r=0.01)
-    for i in range(3):
-        for r_ in range(2):
-            G.milk_bottle(f'milk_{j}_{i}_{r_}', FX0 + 0.42 + i * 0.43, FY0 + 0.35 + r_ * 0.38, z, s=1.0)
-rbox('cooler_door_frame', FX0 + 0.1, FY0 - 0.08, 0.9, FX1 - 0.1, FY0 + 0.02, 2.85, M['white'], r=0.04)
-rbox('cooler_door_glass', FX0 + 0.2, FY0 - 0.07, 1.0, FX1 - 0.2, FY0 - 0.05, 2.75, clay.glass(), r=0.01)
-rbox('cooler_handle', FX1 - 0.32, FY0 - 0.16, 1.4, FX1 - 0.24, FY0 - 0.08, 2.2, G.c['brass'], r=0.03)
-clay.point_light('cooler_light', ((FX0 + FX1) / 2, FY0 + 0.4, 2.6), 30, color=(0.9, 1.0, 0.95), radius=0.3)
-props.plant('cooler_plant', (FX0 + FX1) / 2, D - 0.8, z=3.0, size=0.9)
+mp.fridge(R, 'fridge', (FX0 + FX1) / 2, (FY0 + D - 0.2) / 2, w=FX1 - FX0, d=D - 0.2 - FY0, h=3.0)
+mp.pothos(R, 'fridge_pothos', (FX0 + FX1) / 2 - 0.1, (FY0 + D - 0.2) / 2, 3.0, s=1.7)
 R.block('milk-fridge-foot', FX0 - 0.1, FY0 - 0.2, C, D)
+
+# ---------------------------------------------------------------- checkout counter (right)
 KX0, KY0, KY1 = 14.2, 3.2, 8.6
-rbox('checkout', KX0, KY0, 0.1, C - 0.05, KY1, 1.25, M['wood'], r=0.06)
-for k in range(int((KY1 - KY0) / 0.45)):                      # board panelling on the customer side
-    rbox(f'checkout_panel_{k}', KX0 - 0.03, KY0 + 0.1 + k * 0.45, 0.2, KX0 + 0.01, KY0 + 0.13 + k * 0.45, 1.15, M['wood_dark'], r=0.005)
-rbox('checkout_top', KX0 - 0.1, KY0 - 0.1, 1.25, C, KY1 + 0.1, 1.37, M['wood_light'], r=0.05)
-REG = (C - 0.95, 6.0)
-G.register('register', REG[0], REG[1], 1.37, s=0.95, face=-1)
-for i in range(3):
-    G.paper_bag(f'paper_bag_{i}', C - 0.55, 7.3 + i * 0.42, 1.37, s=0.9 + 0.1 * (i % 2), rot=0.1 * i)
-cyl('checkout_vase', C - 0.7, 4.0, 1.37, 1.75, 0.15, M['white'], verts=16, r_top=0.11)
-for i in range(7):
-    a = i * 0.9
-    blob(f'checkout_flower_{i}', C - 0.7 + 0.16 * math.cos(a), 4.0 + 0.08 * math.sin(a), 2.0 + 0.1 * (i % 3), 0.14, 0.14, 0.12,
-         G.c['label'])
-for i in range(4):
-    G.apple(f'counter_apple_{i}', KX0 + 0.35, 4.6 + i * 0.3, 1.37, s=0.9)
+for (fx, fy) in ((KX0 + 0.2, KY0 + 0.2), (KX0 + 0.2, KY1 - 0.2), (C - 0.25, KY0 + 0.2)):
+    blob(f'counter_foot_{fx:.1f}_{fy:.1f}', fx, fy, 0.08, 0.26, 0.26, 0.2, M['wood_dark'])
+rbox('counter_plinth', KX0 + 0.08, KY0 + 0.08, 0.1, C - 0.05, KY1 - 0.08, 0.32, M['wood_dark'], r=0.04)
+rbox('counter_body', KX0, KY0, 0.28, C - 0.05, KY1, 1.2, M['wood'], r=0.05)
+n_pl = int((KY1 - KY0) / 0.36)
+for k in range(n_pl):                                            # vertical planks facing the room
+    y = KY0 + 0.05 + k * (KY1 - KY0 - 0.1) / n_pl
+    rbox(f'counter_plank_{k}', KX0 - 0.04, y + 0.015, 0.3, KX0 + 0.02, y + (KY1 - KY0 - 0.1) / n_pl - 0.015, 1.14,
+         M['wood'] if k % 2 else M['wood_light'], r=0.02, wobble=0.004)
+for k in range(5):
+    x = KX0 + 0.05 + k * 0.34
+    rbox(f'counter_front_plank_{k}', x + 0.015, KY0 - 0.04, 0.3, x + 0.32, KY0 + 0.02, 1.14,
+         M['wood_light'] if k % 2 else M['wood'], r=0.02, wobble=0.004)
+rbox('counter_rail', KX0 - 0.07, KY0 - 0.07, 0.95, C - 0.05, KY1 + 0.02, 1.02, M['wood_dark'], r=0.02)
+rbox('counter_top', KX0 - 0.14, KY0 - 0.14, 1.2, C, KY1 + 0.12, 1.36, M['wood_light'], r=0.05)
+mp.register(R, 'register', C - 0.95, 6.5, 1.36, rot=-math.pi / 2, s=0.95)
+mp.flower_vase(R, 'counter_vase', KX0 + 0.55, KY0 + 0.45, 1.36, s=1.25, color='yellow', n_blooms=12)
+for i in range(3):                                               # folded bags stacked flat by the register
+    rbox(f'flat_bag_{i}', KX0 + 0.3, 4.6 + 0.02 * i, 1.36 + i * 0.035, KX0 + 0.85, 5.3 + 0.02 * i, 1.39 + i * 0.035,
+         G.c['kraft'] if i % 2 else G.c['kraft_dk'], r=0.01)
+# wall shelf of paper bags behind the counter
+rbox('bag_shelf', C - 0.5, 6.7, 2.2, C, 8.7, 2.3, M['wood'], r=0.03)
+for yy in (6.9, 8.5):
+    rbox(f'bag_shelf_bracket_{yy}', C - 0.12, yy - 0.04, 1.85, C, yy + 0.04, 2.2, M['wood_dark'], r=0.02)
+for i, (yy, s) in enumerate(((7.05, 1.15), (7.6, 1.3), (8.2, 1.1))):
+    G.paper_bag(f'paper_bag_{i}', C - 0.27, yy, 2.3, s=s, rot=math.pi / 2 + 0.1 * (i - 1))
 R.block('right-checkout-counter', KX0 - 0.1, KY0 - 0.1, C, KY1 + 0.1)
 
-R.lamp(0.0, 9.2, sgn=1)
-R.lamp(0.0, 2.2, sgn=1)
-R.lamp(C, 9.2, sgn=-1)
-R.lamp(C, 2.2, sgn=-1)
+for k, (wx, y, sg) in enumerate(((0.0, 9.2, 1), (0.0, 2.2, 1), (C, 9.2, -1), (C, 2.2, -1))):
+    mp.wall_lantern(R, f'lantern_{k}', wx, y, 3.4, sgn=sg)
 
 R.front_rail((5.0, 11.0))
 R.lights(key=3.4, fill=300, rim=220)
