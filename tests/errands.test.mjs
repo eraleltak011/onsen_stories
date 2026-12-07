@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ERRANDS,ERRAND_KEY,createErrands} from '../src/errands.js';
-import {BATH_PASSAGE,passageThreshold,passageDestinations} from '../src/bath-passage.js';
+import {BATH_PASSAGE,passageThreshold,passageDestinations,passageTo} from '../src/bath-passage.js';
 import {cast,findApproach,withCast} from '../src/cast.js';
 import {route} from '../src/space.js';
 const storage=(x='{}')=>{let value=x,writes=0;return{getItem:k=>k===ERRAND_KEY?value:null,setItem(k,v){assert.equal(k,ERRAND_KEY);writes++;value=v;},get writes(){return writes;}}};
@@ -41,7 +41,8 @@ test('actual bathhouse thresholds are reachable and link every bath area without
   const m=withCast(map(room),cast[room]),s=m.spots.find(s=>s.id===passageThreshold(room));
   assert.ok(s&&route(m,m.spawn,s.at)!==null,room);
   assert.equal(passageDestinations(room).length,1);
-  assert.ok(passageDestinations(room).every(([id])=>id==='hallway'));
+  // 露天風呂 opens off the big bath (2026-12 layout); every other area returns to the hall.
+  assert.ok(passageDestinations(room).every(([id])=>id===passageTo(room)));
  }
  for(const bad of ['lab-center','town','__proto__'])assert.deepEqual(passageDestinations(bad),[]);
 });

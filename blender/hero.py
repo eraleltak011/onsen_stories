@@ -211,6 +211,6 @@ for fmt, ext in (('PNG', 'png'), ('WEBP', 'webp')):
     if fmt == 'WEBP':
         scene.render.image_settings.quality = 92
     dst = os.path.join(DEMO, 'out', 'hero-atlas.png') if fmt == 'PNG' else \
-        os.path.join(DEMO, 'game', 'public', 'art', 'visitor.webp')
+        os.path.join(DEMO, 'public', 'art', 'visitor.webp')
     out.save_render(dst, scene=scene)
 print('DONE hero atlas')

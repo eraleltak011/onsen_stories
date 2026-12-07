@@ -1,27 +1,36 @@
 # こね土の湯
 
-Blenderで作った銭湯のブラウザゲームとGLB確認画面。
+Blenderで作った粘土ジオラマの銭湯を歩くブラウザゲーム（Canvas 2D）。スマホ対応。
 
-- ゲーム: https://eraleltak011.github.io/onsen_stories/?mode=phone
-- GLB確認: https://eraleltak011.github.io/onsen_stories/glb.html
+- ゲーム: https://eraleltak011.github.io/onsen_stories/
+- スマホ表示を強制: https://eraleltak011.github.io/onsen_stories/?mode=phone （縦持ちのスマホでは自動で切り替わる）
 
-Settings → Pages → Build and deployment → Source を GitHub Actions に設定します。
-mainへのpushで玄関・廊下・大浴場・脱衣所・サウナのGLBを生成し、ViteでビルドしてPagesへ公開します。
-Actionsの `glb-models` 成果物からGLBをダウンロードできます。PRは生成・ビルドのみです。
+mainへのpushでテスト → ViteでビルドしてGitHub Pagesへ公開します（Settings → Pages → Source: GitHub Actions）。
+
+## しくみ
+
+背景はBlenderでレンダリングした静止画（webp）で、ゲームは2Dで主人公・小物・湯気を重ねます。
+3Dモデル（GLB）をスマホで動かす方式はやめました。粘土の質感・照り返し・灯りを画像に焼き込めるので、
+見た目が保てて、スマホでも軽く動きます。
+
+- 部屋: 玄関・廊下・脱衣所・大浴場・サウナ・露天風呂（`blender/*.py`）
+- 動線: 廊下 → 女湯 → 脱衣所 → 大浴場 → 露天風呂 / サウナ。男湯は準備中。
+- 脱衣所の籐かごの前で「タオルに着替える」。洗い場の風呂椅子に座れる。
+- 当たり判定・扉・湯の流れ・灯り・湯気の位置は、Blenderのシーンから `public/maps/*.json` と `src/blender-art.js` に書き出す。
 
 ## ローカル
 
-Node.js 24で `npm ci`、`npm run dev -- --host 0.0.0.0`。
-Blender 4.xで以下を実行するとGLBを生成します（静止画レンダ不要）。
-
 ```sh
-blender --background --python-exit-code 1 --python blender/entry.py -- --glb
-blender --background --python-exit-code 1 --python blender/hallway.py -- --glb
+npm ci
+npm run dev -- --host 0.0.0.0   # 同じWi-Fiのスマホから http://<MacのIP>:5173/ で確認
+npm test
 ```
 
-GLB画面は回転・拡大のモデル確認用です。ゲーム本編は現在Canvas 2Dです。
-GLB材質は基本色・粗さに簡略化しています。元の木目・粘土ノイズ・光加工の再現は未対応です。
-スマホの実測性能はまだ確認していません。モデル統計は models/*.json に出力します。
-モデル表示には外部配信のmodel-viewerを使用します。
+部屋の描き直し（Blender 5.x、Mac）:
 
-大浴場・脱衣所・サウナは `blender/bath_rooms.py` で新規作成したGLB確認用の部屋です。既存背景を参考にした別モデルで、ゲーム本編への接続は今後の作業です。
+```sh
+./build.sh            # 全部屋
+./build.sh bath       # 1部屋だけ
+```
+
+レンダリングは手元で行い、書き出したwebp・JSONをコミットします（CIではレンダリングしません）。

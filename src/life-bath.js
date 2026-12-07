@@ -1,3 +1,4 @@
+import {blenderCaustics,blenderEmbers} from './blender-art.js';
 // Small lighting/prop details placed against the original clay scene plates.
 // t is the caller's ambient clock in seconds, so global pause stays deterministic.
 const tau = Math.PI*2;
@@ -32,7 +33,19 @@ export function paintBathLife(g,slug,W,H,t,{night=false,bellAnchor=null}={}) {
    local(bellAnchor?bellAnchor[0]/1440:.743,bellAnchor?(bellAnchor[1]+8)/811:.393,.052,.018,warm,.13+.17*breathe);
    break;
   }
-  case 'bath': {
+  case 'bath': case 'outdoor': {
+   if(blenderCaustics[slug]){
+    // Blender rooms: pale caustics on the wet floor along the tub.
+    const pts=blenderCaustics[slug],xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+    const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    shape(g,pts,W,H);g.clip();
+    for(let i=0;i<8;i++){
+     const p=unit(t*.22+i/8);
+     local(x0+(x1-x0)*unit(i*.37+.1*Math.sin(t*.7+i)),y0+(y1-y0)*(.55+.4*p),.03,.012,'170,241,221',
+      (.18+.1*pulse(t,2.3,i))*Math.sin(p*Math.PI));
+    }
+    break;
+   }
    // Moving pale caustics on dry rim/stone; the water renderer owns both pools.
    shape(g,[[.407,.419],[.449,.425],[.461,.726],[.386,.745],[.390,.692]],W,H);g.clip();
    for(let i=0;i<6;i++){
@@ -70,6 +83,14 @@ export function paintBathLife(g,slug,W,H,t,{night=false,bellAnchor=null}={}) {
    break;
   }
   case 'sauna': {
+   if(blenderEmbers.sauna){
+    // Blender sauna: embers roll behind the stove's front vents.
+    const pts=blenderEmbers.sauna,xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+    const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    shape(g,pts,W,H);g.clip();
+    for(let i=0;i<5;i++)local(x0+(x1-x0)*(i+.5)/5,(y0+y1)/2,(x1-x0)/10,(y1-y0)*.6,i%2?'255,130,57':'255,181,70',.13+.40*pulse(t,3.7+i*.2,i*1.4));
+    break;
+   }
    // Ember roll within the heater vents at lower left.
    shape(g,[[.113,.543],[.198,.534],[.200,.621],[.116,.632]],W,H);g.clip();
    for(let i=0;i<5;i++){

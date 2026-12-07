@@ -74,7 +74,6 @@ def clay(name, rgb, rough=0.92, bump=0.35, scale=6.0, sss=0.08, emit=None, emit_
     if name in _mats:
         return _mats[name]
     m = bpy.data.materials.new(name)
-    m.diffuse_color = (*rgb, 1)
     m.use_nodes = True
     nt = m.node_tree
     n, l = nt.nodes, nt.links
@@ -150,7 +149,6 @@ def wood(name, light_hex, dark_hex, rough=(0.22, 0.42), coat=0.45, scale=1.0, bu
     variants = {}
     for axis, sc in (('x', (0.35, 14, 14)), ('y', (14, 0.35, 14)), ('z', (14, 14, 0.35))):
         m = bpy.data.materials.new(f'{name}_{axis}')
-        m.diffuse_color = (*hexrgb(light_hex), 1)
         m.use_nodes = True
         n, l = m.node_tree.nodes, m.node_tree.links
         p = n['Principled BSDF']
@@ -386,31 +384,47 @@ def light_pass(rgb, alpha, bloom=0.55, threshold=0.72, warmth=0.06, vignette=0.2
     return np.clip(out, 0, 1)
 
 
-def flatten_to(png_path, out_path, bg_hex, fmt='WEBP', quality=90, light=True):
-    """Composite the transparent render over a flat backdrop colour, add the light pass, save."""
+def flat_array(png_path, bg_hex, light=True):
+    """Transparent render -> flat RGB float array (Blender row order: bottom-up) with the light pass."""
     import numpy as np
     img = bpy.data.images.load(png_path)
     w, h = img.size
     px = np.empty(w * h * 4, dtype=np.float32)
     img.pixels.foreach_get(px)
+    bpy.data.images.remove(img)
     px = px.reshape(h, w, 4)
     bg = np.array([int(bg_hex.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4)], dtype=np.float32)
     a = px[..., 3:4]
     rgb = px[..., :3] * a + bg * (1 - a)  # image is sRGB-encoded display values
-    if light:
-        rgb = light_pass(rgb, a)
+    return light_pass(rgb, a) if light else rgb
+
+
+def save_rgb(rgb, out_path, fmt='WEBP', quality=90):
+    import numpy as np
+    h, w = rgb.shape[:2]
+    px = np.ones((h, w, 4), dtype=np.float32)
     px[..., :3] = rgb
-    px[..., 3] = 1
     out = bpy.data.images.new('flat', w, h, alpha=False)
-    out.pixels.foreach_set(px.ravel())
-    out.filepath_raw = out_path
-    out.file_format = fmt
+    out.pixels.foreach_set(np.ascontiguousarray(px).ravel())
     scene = bpy.context.scene
     scene.render.image_settings.file_format = fmt
     scene.render.image_settings.color_mode = 'RGB'
     if fmt == 'WEBP':
         scene.render.image_settings.quality = quality
     out.save_render(out_path, scene=scene)
+    bpy.data.images.remove(out)
+
+
+def crop_px(rgb, rect):
+    """Cut rect [x, y, w, h] (top-left origin, pixels) out of a bottom-up array."""
+    x, y, w, h = rect
+    H = rgb.shape[0]
+    return rgb[H - (y + h):H - y, x:x + w]
+
+
+def flatten_to(png_path, out_path, bg_hex, fmt='WEBP', quality=90, light=True):
+    """Composite the transparent render over a flat backdrop colour, add the light pass, save."""
+    save_rgb(flat_array(png_path, bg_hex, light), out_path, fmt, quality)
 
 
 # ================================================================ room kit
@@ -427,7 +441,7 @@ _font = None
 def font():
     global _font
     if _font is None:
-        paths = glob.glob('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc') + [f for f in glob.glob('/System/Library/Fonts/*.ttc') if '丸ゴ' in unicodedata.normalize('NFC', f)]
+        paths = [f for f in glob.glob('/System/Library/Fonts/*.ttc') if '丸ゴ' in unicodedata.normalize('NFC', f)]
         _font = bpy.data.fonts.load(paths[0]) if paths else None
     return _font
 
@@ -534,11 +548,7 @@ def cutaway_rows(scene, cam, rows, x_mid, top_point, shin=0.35, rd=1.0):
 
 
 def write_outputs(room, art_name, scene, data, meta, bg_hex, preview):
-    """Render, then write art + map into game/ and meta (openings/anchors) into out/meta/."""
-    if '--glb' in __import__('sys').argv:
-        from export_glb import export_room
-        export_room(room, scene)
-        return
+    """Render, then write art + map into the repo root  and meta (openings/anchors) into out/meta/."""
     out = os.path.join(DEMO, 'out')
     os.makedirs(os.path.join(out, 'meta'), exist_ok=True)
     with open(os.path.join(out, 'meta', f'{room}.json'), 'w') as f:
@@ -554,6 +564,7 @@ def write_outputs(room, art_name, scene, data, meta, bg_hex, preview):
 
 
 def source_map(room):
+    """The original painted map (titles, spots, projection) the Blender room is fitted to."""
     with open(os.path.join(DEMO, 'blender', 'source-maps', f'{room}.json')) as f:
         return json.load(f)
 
@@ -594,6 +605,7 @@ def palette():
     M['plank_b'] = wood('plank_b', '#c47a40', '#9c5428', rough=(0.16, 0.34), coat=0.6)
     # amber paper glow: saturated, not white
     M['lamp'] = clay('lamp_glow', hexrgb('#ffc477'), emit=hexrgb('#ff9b3d'), emit_strength=3.2, sss=0.5)
+    M['paper_glow'] = clay('paper_glow', hexrgb('#f6d49a'), emit=hexrgb('#ffa94d'), emit_strength=1.3, sss=0.5)
     M['garden_glow'] = clay('garden_glow', hexrgb('#ffe1a8'), emit=hexrgb('#ffc56e'), emit_strength=2.0)
     return M
 
@@ -645,3 +657,239 @@ def fit_camera(scene, cam, corners, target, params=None, iters=400):
                 break
     apply(p)
     return p, best
+
+
+def camera_level(scene, corners, target, init, iters=600):
+    """Architectural camera: level (no pitch) so verticals stay vertical and nothing leans,
+    framed down onto the floor with lens shift. Solves distance, height, lens and shift so the
+    floor corners land on `target` (normalized, y down). Camera stays centred on init['cx']."""
+    from bpy_extras.object_utils import world_to_camera_view
+    cd = bpy.data.cameras.new('Camera')
+    cd.sensor_fit = 'HORIZONTAL'
+    cam = bpy.data.objects.new('Camera', cd)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    cam.rotation_euler = (math.pi / 2, 0, 0)        # looking straight along +y
+    p = dict(cy=init['cy'], cz=init['cz'], lens=init.get('lens', 50.0), shift=init.get('shift', -0.3))
+    step = dict(cy=2.0, cz=1.0, lens=4.0, shift=0.05)
+
+    def apply(q):
+        cam.location = (init['cx'], q['cy'], q['cz'])
+        cd.lens = max(10.0, q['lens'])
+        cd.shift_y = q['shift']
+        bpy.context.view_layer.update()
+
+    def err(q):
+        apply(q)
+        e = 0.0
+        for c, t in zip(corners, target):
+            s = world_to_camera_view(scene, cam, Vector(c))
+            if s.z <= 0:
+                return 1e9
+            e += (s.x - t[0]) ** 2 + ((1 - s.y) - t[1]) ** 2
+        return e
+
+    best = err(p)
+    for _ in range(iters):
+        improved = False
+        for k in p:
+            for sgn in (1, -1):
+                q = dict(p)
+                q[k] += sgn * step[k]
+                e = err(q)
+                if e < best:
+                    p, best, improved = q, e, True
+        if not improved:
+            for k in step:
+                step[k] *= 0.5
+            if max(step.values()) < 1e-5:
+                break
+    apply(p)
+    print('CAMERA LEVEL', {k: round(v, 3) for k, v in p.items()}, 'err', round(best, 6))
+    return cam
+
+
+def lattice_door(prefix, x0, x1, y, h, wood, glow, panels=2, open_frac=0.0, bars=6):
+    """Sliding koshi-do: wooden frame + vertical bars, warm paper glowing behind.
+    open_frac slides the right panel left to leave a gap."""
+    w = (x1 - x0) / panels
+    for i in range(panels):
+        px0 = x0 + i * w
+        if i == panels - 1 and open_frac:
+            px0 -= w * open_frac
+        dy = 0.02 if i % 2 else 0.08          # panels run on two tracks
+        rbox(f'{prefix}_paper_{i}', px0 + 0.06, y + dy + 0.08, 0.12, px0 + w - 0.06, y + dy + 0.1, h - 0.1, glow, r=0.01)
+        for (a, b, c, d) in ((px0, px0 + 0.09, 0, h), (px0 + w - 0.09, px0 + w, 0, h),
+                             (px0, px0 + w, 0, 0.14), (px0, px0 + w, h - 0.12, h),
+                             (px0, px0 + w, h * 0.55 - 0.04, h * 0.55 + 0.04)):
+            rbox(f'{prefix}_frame_{i}_{a:.2f}_{c:.2f}', a, y + dy, c, b, y + dy + 0.07, d, wood, r=0.02)
+        for k in range(1, bars):
+            bx = px0 + k * w / bars
+            rbox(f'{prefix}_bar_{i}_{k}', bx - 0.025, y + dy + 0.01, 0.14, bx + 0.025, y + dy + 0.06, h - 0.12,
+                 wood, r=0.012)
+
+
+def sign(prefix, x, y, z, w, h, body, label, label_mat, size=None, vertical=False):
+    """Wooden board with carved clay lettering (faces -y)."""
+    rbox(f'{prefix}_board', x - w / 2, y - 0.06, z - h / 2, x + w / 2, y, z + h / 2, body, r=0.04)
+    if vertical:
+        n = len(label)
+        step = h / (n + 0.6)
+        for i, ch in enumerate(label):
+            text(f'{prefix}_ch{i}', ch, x, y - 0.08, z + h / 2 - step * (i + 0.8), size or step * 0.8, label_mat)
+    else:
+        text(f'{prefix}_label', label, x, y - 0.08, z, size or min(h * 0.6, w / max(1, len(label)) * 0.9), label_mat)
+
+
+def glass():
+    """Clear sash glass: mostly see-through, but catches reflections."""
+    if 'glass' in _mats:
+        return _mats['glass']
+    m = bpy.data.materials.new('glass')
+    m.use_nodes = True
+    p = m.node_tree.nodes['Principled BSDF']
+    p.inputs['Base Color'].default_value = (0.85, 0.93, 0.95, 1)
+    p.inputs['Roughness'].default_value = 0.04
+    p.inputs['Alpha'].default_value = 0.08
+    p.inputs['Coat Weight'].default_value = 0.35
+    p.inputs['Coat Roughness'].default_value = 0.03
+    for attr, val in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND')):
+        try:
+            setattr(m, attr, val)
+        except Exception:
+            pass
+    _mats['glass'] = m
+    return m
+
+
+def sash(prefix, x0, x1, y, h, frame, open_frac=0.0, kick=0.85):
+    """Two-panel glass sliding door with a wooden kick panel; right panel slides left by open_frac."""
+    w = (x1 - x0) / 2
+    for i in range(2):
+        px0 = x0 + i * w - (w * open_frac if i == 1 else 0)
+        dy = 0.02 if i % 2 else 0.1
+        for (a, b, c, d) in ((px0, px0 + 0.08, 0, h), (px0 + w - 0.08, px0 + w, 0, h),
+                             (px0, px0 + w, h - 0.1, h), (px0, px0 + w, kick - 0.05, kick + 0.05),
+                             (px0, px0 + w, h * 0.62 - 0.03, h * 0.62 + 0.03)):
+            rbox(f'{prefix}_frame_{i}_{a:.2f}_{c:.2f}', a, y + dy, c, b, y + dy + 0.07, d, frame, r=0.02)
+        rbox(f'{prefix}_kick_{i}', px0 + 0.05, y + dy + 0.01, 0.0, px0 + w - 0.05, y + dy + 0.06, kick, frame, r=0.02)
+        rbox(f'{prefix}_glass_{i}', px0 + 0.06, y + dy + 0.03, kick, px0 + w - 0.06, y + dy + 0.04, h - 0.08,
+             glass(), r=0.005)
+
+
+def render_slide_frames(scene, room, bg_hex, doors, fracs, first=None):
+    """Re-render with sliding panels moved and save cropped frames for the game.
+
+    doors: {id: (object name prefixes of the moving panel, slide distance, crop rect [x,y,w,h])}.
+    Frame 0 is cut from the already-rendered out/<room>.png.
+    Saves public/art/doors/<room>-<id>-<k>.webp.
+    """
+    door_dir = os.path.join(DEMO, 'public', 'art', 'doors')
+    os.makedirs(door_dir, exist_ok=True)
+    moving = {did: [o for o in scene.objects if o.name.startswith(tuple(p))] for did, (p, _, _) in doors.items()}
+    base = {o.name: o.location.x for objs in moving.values() for o in objs}
+    for k, frac in enumerate(fracs):
+        raw = first or os.path.join(DEMO, 'out', f'{room}.png')
+        if k:
+            for did, objs in moving.items():
+                for o in objs:
+                    o.location.x = base[o.name] - doors[did][1] * frac
+            raw = os.path.join(DEMO, 'out', f'{room}-slide-{k}.png')
+            scene.render.filepath = raw
+            scene.render.image_settings.file_format = 'PNG'
+            scene.render.image_settings.color_mode = 'RGBA'
+            bpy.ops.render.render(write_still=True)
+        rgb = flat_array(raw, bg_hex)
+        for did, (_, _, rect) in doors.items():
+            save_rgb(crop_px(rgb, rect), os.path.join(door_dir, f'{room}-{did}-{k}.webp'), quality=92)
+    for o in (o for objs in moving.values() for o in objs):
+        o.location.x = base[o.name]
+
+
+def px_rect(scene, cam, pts, pad=2, W=1440, H=811):
+    b = screen_box(scene, cam, pts)
+    x0, y0, x1, y1 = int(b[0] * W) - pad, int(b[1] * H) - pad, int(b[2] * W) + pad, int(b[3] * H) + pad
+    return [x0, y0, x1 - x0, y1 - y0]
+
+
+def px(scene, cam, p, W=1440, H=811):
+    s = to_screen(scene, cam, p)
+    return [round(s[0] * W), round(s[1] * H)]
+
+
+def hull(pts):
+    """Convex hull of 2D points (monotone chain)."""
+    pts = sorted(set(map(tuple, pts)))
+    if len(pts) < 3:
+        return [list(p) for p in pts]
+
+    def half(seq):
+        out = []
+        for p in seq:
+            while len(out) >= 2 and (out[-1][0] - out[-2][0]) * (p[1] - out[-2][1]) - \
+                    (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0]) <= 0:
+                out.pop()
+            out.append(p)
+        return out
+    lo, hi = half(pts), half(pts[::-1])
+    return [list(p) for p in lo[:-1] + hi[:-1]]
+
+
+def box_outline(scene, cam, x0, y0, z0, x1, y1, z1):
+    return hull([[round(v, 4) for v in to_screen(scene, cam, (x, y, z))]
+                 for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)])
+
+
+def rail_occluders(scene, cam, spans, height, y=-0.3):
+    """The low front rails are the nearest thing in the room: repaint them over people.
+    spans: [(x0, x1)] of each rail piece. `below` 0 = always."""
+    return [{'below': 0, 'edge': box_outline(scene, cam, x0 - 0.2, y - 0.25, 0, x1 + 0.2, y + 0.46, height + 0.15)}
+            for x0, x1 in spans]
+
+
+def render_sprites(scene, room, bg_hex, groups, W=1440, H=811):
+    """Render objects as standalone sprites, lit and occluded exactly as in the room.
+
+    groups: {id: tuple of object-name prefixes}. Everything else becomes a holdout (still
+    casts shadows and hides what is behind it, but leaves no pixels). Saves cropped RGBA
+    public/art/sprites/<room>-<id>.webp and returns {id: [x, y, w, h]} in plate pixels.
+    """
+    import numpy as np
+    out_dir = os.path.join(DEMO, 'public', 'art', 'sprites')
+    os.makedirs(out_dir, exist_ok=True)
+    meshes = [o for o in scene.objects if o.type not in ('LIGHT', 'CAMERA', 'EMPTY')]
+    rects = {}
+    for gid, prefixes in groups.items():
+        for o in meshes:
+            o.is_holdout = not o.name.startswith(tuple(prefixes))
+        raw = os.path.join(DEMO, 'out', f'{room}-sprite-{gid}.png')
+        scene.render.filepath = raw
+        scene.render.image_settings.file_format = 'PNG'
+        scene.render.image_settings.color_mode = 'RGBA'
+        bpy.ops.render.render(write_still=True)
+        img = bpy.data.images.load(raw)
+        w, h = img.size
+        px = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        bpy.data.images.remove(img)
+        px = px.reshape(h, w, 4)
+        a = px[..., 3:4]
+        rgb = light_pass(px[..., :3], a, bloom=0.0)
+        ys, xs = np.nonzero(a[..., 0] > 0.02)
+        if not len(xs):
+            continue
+        x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1   # bottom-up rows
+        crop = np.concatenate([rgb, a], axis=2)[y0:y1, x0:x1]
+        ch, cw = crop.shape[:2]
+        im = bpy.data.images.new('sprite', cw, ch, alpha=True)
+        im.pixels.foreach_set(np.ascontiguousarray(crop).ravel())
+        scene.render.image_settings.file_format = 'WEBP'
+        scene.render.image_settings.color_mode = 'RGBA'
+        scene.render.image_settings.quality = 92
+        im.save_render(os.path.join(out_dir, f'{room}-{gid}.webp'), scene=scene)
+        bpy.data.images.remove(im)
+        sx, sy = W / w, H / h
+        rects[gid] = [round(x0 * sx), round((h - y1) * sy), round(cw * sx), round(ch * sy)]
+    for o in meshes:
+        o.is_holdout = False
+    return rects

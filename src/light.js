@@ -1,5 +1,6 @@
 // A paint-once lighting plate for each room and time. All texture and
 // silhouette detail stays aligned with the original map projection.
+import {blenderLight} from './blender-art.js';
 const ROOM_LIGHT={
  home:{window:[.374,.148,.623,.387],lights:[[.103,.348,.064],[.77,.322,.094],[.882,.332,.06]],reflections:[[.44,.548,.29],[.71,.568,.16]]},
  'bath-side':{lights:[[.15,.32,.08],[.55,.34,.075],[.9,.37,.10]],reflections:[[.28,.57,.23],[.74,.62,.21]]},
@@ -24,6 +25,7 @@ const ROOM_LIGHT={
  courtyard:{lights:[[.051,.317,.07],[.446,.306,.035],[.573,.36,.034],[.945,.317,.065]],reflections:[[.25,.58,.17],[.62,.51,.14],[.89,.54,.20]]},
  outdoor:{lights:[[.057,.338,.066],[.359,.329,.034],[.655,.347,.034],[.913,.343,.052],[.960,.393,.054]],reflections:[[.187,.477,.148],[.320,.529,.135],[.680,.632,.236],[.881,.601,.19]]}
 };
+Object.assign(ROOM_LIGHT,blenderLight); // Blender rooms: lamp/window positions from the scene
 const mix=(a,b,p)=>a+(b-a)*p;
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
 const ease=(a,b,n)=>{const t=clamp((n-a)/(b-a));return t*t*(3-2*t);};
@@ -54,7 +56,7 @@ function colorPoolDistance(x,y,items){let strength=0;for(const [u,v,r] of items)
 export function prepareLightPlate(image,slug,mode,W,H){
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
  g.drawImage(image,0,0,W,H);
- const img=g.getImageData(0,0,W,H),d=img.data,night=mode==='night',outside=slug==='outdoor'||slug==='courtyard'||slug==='town'||slug==='lanes';
+ const img=g.getImageData(0,0,W,H),d=img.data,night=mode==='night',outside=(slug==='outdoor'&&!blenderLight.outdoor)||slug==='courtyard'||slug==='town'||slug==='lanes';
  const notes=ROOM_LIGHT[slug]??ROOM_LIGHT.bath,sky=outside?skyFromTop(d,W,H,(slug==='town'||slug==='lanes')):null;
  const [wl,wt,wr,wb]=notes.window??[0,0,0,0],moon=[.729,.082];
  for(let yy=0,p=0;yy<H;yy++){

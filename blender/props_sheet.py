@@ -1,5 +1,5 @@
 """Render every prop: a contact sheet (out/props-sheet.png) and one cropped transparent
-webp per prop (game/public/art/props/<name>.webp), lit and angled like the rooms.
+webp per prop (public/art/props/<name>.webp), lit and angled like the rooms.
 
   blender --background --python blender/props_sheet.py
 """
@@ -18,10 +18,12 @@ PROPS = [  # name, builder, kwargs, camera distance
     ('basket', props.basket, {}, 3.0),
     ('plant', props.plant, {}, 3.4),
     ('vending', props.vending, {}, 5.5),
+    ('wash-station', props.wash_station, {}, 6.5),
+    ('stool', props.stool, {}, 2.4),
     ('mat', props.mat, {'w': 1.6, 'd': 0.7}, 4.0),
 ]
 ELEV = math.radians(22)   # similar to the room cameras
-out_dir = os.path.join(clay.DEMO, 'game', 'public', 'art', 'props')
+out_dir = os.path.join(clay.DEMO, 'public', 'art', 'props')
 os.makedirs(out_dir, exist_ok=True)
 
 for name, build, kw, dist in PROPS:
@@ -32,7 +34,7 @@ for name, build, kw, dist in PROPS:
     clay.sun('key', (math.radians(50), math.radians(-18), math.radians(-38)), 4.0, angle=8)
     clay.area_light('fill', (0, -4, 4), (math.radians(45), 0, 0), 6, 220, color=(1, 0.86, 0.72))
     clay.area_light('rim', (1.5, 3, 3), (math.radians(-50), math.radians(20), 0), 3, 120, color=(1, 0.8, 0.6))
-    target = (0, 0, 0.55 if name != 'mat' else 0.05)
+    target = (0, 0, {'mat': 0.05, 'wash-station': 1.2, 'stool': 0.22}.get(name, 0.55))
     clay.camera_look(scene, (0, -dist * math.cos(ELEV), target[2] + dist * math.sin(ELEV)), target, lens=50)
     raw = os.path.join(clay.DEMO, 'out', f'prop-{name}.png')
     scene.render.filepath = raw

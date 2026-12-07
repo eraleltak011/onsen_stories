@@ -1,4 +1,4 @@
-name: Build GLB and deploy Pages
+name: Test, build and deploy Pages
 on:
   push:
     branches: [main]
@@ -15,31 +15,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender and Japanese fonts
-        run: sudo apt-get update && sudo apt-get install -y blender fonts-noto-cjk python3-numpy python3-pil
-      - name: Generate GLB rooms without rendering
-        env:
-          PYTHONPATH: /usr/lib/python3/dist-packages
-        run: |
-          blender --background --python-exit-code 1 --python blender/entry.py -- --glb
-          blender --background --python-exit-code 1 --python blender/hallway.py -- --glb
-          blender --background --python-exit-code 1 --python blender/bath_rooms.py
-          test -s public/models/bath.glb
-          test -s public/models/changing.glb
-          test -s public/models/sauna.glb
-          test -s public/models/entry.glb
-          test -s public/models/hallway.glb
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm test
       - run: npm run build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: glb-models
-          path: public/models/
-          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

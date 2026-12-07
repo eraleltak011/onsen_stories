@@ -19,8 +19,8 @@ export const scaleProfiles=Object.freeze({
   postcards:{id:'postcards',label:'絵はがき棚',copy:'棚の上段を下げ、手前からはがきをめくれる高さに。'}
  }},
  changing:{title:'脱衣所の縮尺チェック',steps:{
-  basketRack:{id:'baskets',label:'籐かご棚',art:'./art/changing-scale-rack.webp',copy:'主人公が手を伸ばしやすい低い棚に。かごに札をかける遊びはそのまま。'},
-  sittingBench:{id:'scale-changing-bench',label:'檜の腰掛け',art:'./art/changing-scale-bench.webp',copy:'座面をひざに近い高さに。通路の幅と足元はそのまま。'},
+  basketRack:{id:'baskets',label:'籐かご棚',copy:'主人公が手を伸ばしやすい低い棚に。かごに札をかける遊びはそのまま。'},
+  sittingBench:{id:'scale-changing-bench',label:'檜の腰掛け',copy:'座面をひざに近い高さに。通路の幅と足元はそのまま。'},
   exit:{id:'entry',label:'のれん口',copy:'開口を確認。廊下へ戻る位置と、表から見えるのれんは変えていません。'}
  }},
  lounge:{title:'休憩所の縮尺チェック',steps:{
@@ -117,8 +117,8 @@ export const scaleProfiles=Object.freeze({
   entrance:{id:'entry',label:'売店の入口',copy:'敷居の幅と縁側廊下へ戻る位置を確認。'}
  }},
  sauna:{title:'サウナの縮尺チェック',steps:{
-  sideTier:{id:'side-bench',label:'右の二段ベンチ',art:'./art/sauna-scale-side.webp',copy:'手前の腰掛けを低くして、足をかけやすい高さに。通路の幅はそのまま。'},
-  rearTier:{id:'rear-bench',label:'奥の二段ベンチ',art:'./art/sauna-scale-rear.webp',copy:'上下の座面を低く。杉板と足元の灯りはそのまま。'},
+  sideTier:{id:'side-bench',label:'右の二段ベンチ',copy:'手前の腰掛けを低くして、足をかけやすい高さに。通路の幅はそのまま。'},
+  rearTier:{id:'rear-bench',label:'奥の二段ベンチ',copy:'上下の座面を低く。杉板と足元の灯りはそのまま。'},
   heater:{id:'stove',label:'石のストーブと木柵',copy:'石の高さと、柵の外を歩くときの距離を確認。'},
   instruments:{id:'timer',label:'砂時計と温度計',copy:'壁掛けの位置を確認。'},
   entrance:{id:'entry',label:'サウナの入口',copy:'柱の間を確認。廊下への戻り口は同じです。'}
@@ -127,11 +127,11 @@ export const scaleProfiles=Object.freeze({
   step:{id:'entry',label:'入口の石段',copy:'段差と左右の柱の間隔を、廊下につながる実際の入口で確認。'},
   tubRim:{id:'stone-bath',label:'岩の湯船の縁',copy:'岩の高さと横を通る幅を確認。岩と流れる湯はそのまま。'},
   gardenDoor:{id:'gate',label:'庭の木戸',copy:'取っ手と頭上の余白を確認。この木戸は景色の一部で、廊下へ戻るのは手前の石段。'},
-  gardenBench:{id:'bench',label:'手ぬぐいのある腰掛け',art:'./art/outdoor-scale-bench.webp',copy:'座面を低くして、手ぬぐいと手桶も取りやすく。石畳と通り道は同じです。'}
+  gardenBench:{id:'bench',label:'手ぬぐいのある腰掛け',copy:'座面を低くして、手ぬぐいと手桶も取りやすく。石畳と通り道は同じです。'}
  }},
  bath:{title:'大浴場の縮尺チェック',steps:{
-  stool:{id:'scale-stool',label:'洗い場の腰掛け',art:'./art/bath-scale-stool.webp',copy:'腰掛けを低くして、立ったときの膝との位置関係を見る。'},
-  mirror:{id:'wash',label:'洗い場の鏡',art:'./art/bath-scale-mirror.webp',copy:'縦長の鏡を、腰掛けて使う洗い場に合うコンパクトな形に。'},
+  stool:{id:'scale-stool',label:'洗い場の腰掛け',copy:'腰掛けを低くして、立ったときの膝との位置関係を見る。'},
+  mirror:{id:'wash',label:'洗い場の鏡',copy:'縦長の鏡を、腰掛けて使う洗い場に合うコンパクトな形に。'},
   pool:{id:'large',label:'主浴槽の縁',copy:'縁に並んで確認。今回、湯船の形と水面は変えていません。'}
  }}
 });
@@ -142,7 +142,7 @@ export function hallwayCurtainHit(spot,adjusted){
 }
 export const hallwayPostcardAnchor=adjusted=>adjusted?[710,408]:null;
 export const entryBellAnchor=()=>blenderAnchors.entryBell;
-export const changingTagAnchor=adjusted=>adjusted?[318,429]:[318,373];
+export const changingTagAnchor=()=>blenderAnchors.changingTag;
 export const loungeTeaAnchor=adjusted=>adjusted?[455,331]:[466,279];
 export const townVendAnchor=(adjusted,original)=>!original?null:adjusted?[original[0],original[1]+7]:original;
 export const reuseRadioAnchor=adjusted=>adjusted?[525,378]:null;

@@ -8,6 +8,12 @@ import './examine-marker.css';
 import './narrative.css';
 import {inspectableAt,overheadAnchor,markerPosition,mountExamineMarker} from './examine-marker.js';
 import {walkPortal} from './walk-portals.js';
+import {blenderRooms} from './blender-art.js';
+import {paintSteam} from './steam.js';
+import {seatsFor,seatAt,paintSeat,preloadSeats,sitFoot,propsFor,paintPropSprite} from './seats.js';
+import {packKey,drawPack,preloadPack} from './hero-pack.js';
+import {wornIn,enterRoom,wardrobeAt,wardrobeLabel,toggleWardrobe} from './wardrobe.js';
+import {hasSlidingDoor,slideDoor,paintDoors,doorMoving,clearDoors,preloadDoors} from './sliding-doors.js';
 import {mountDialogueArt} from './dialogue-art.js';
 import './dialogue-art.css';
 import {createLostStory,beats as lostBeats} from './lost-and-found.js';
@@ -87,7 +93,7 @@ const overviewButton=$('#overview-toggle');
 let overview=false;
 mountControlPresets($('#control-presets'),{body:document.body});
 const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1], lerp=(a,b,q)=>a+(b-a)*q;
-const heroMotion=createVisitorMotion(),propState=createPropState(),propButton=$('#prop-toggle');
+const heroMotion=createVisitorMotion(),propState=createPropState(),propButton=$('#prop-toggle'),wardrobeButton=$('#wardrobe');
 const funState=createFacilityState(),funButton=$('#facility-use'),journey=$('#bus-journey'),busButton=$('#bus-board');
 const stationCard=$('#station-card'),busStrip=$('#bus-strip');let riding=false;
 const initialBound=new URL(location.href).searchParams.get('bound');let busBound=initialBound==='town'?'town':'station',busRequested=false;
@@ -362,7 +368,7 @@ function chooseLayers(){
    ambient:['bath-top','bath-side'].includes(scene)?null:prepareAmbient(plate,scene,W,H),
    surface:prepareSurface(plate,m,W,H),
    panes:activeRoom==='bus'?prepareBusPanes(plate,m,W,H):[],
-   grove:activeRoom==='outdoor'?prepareGrove(plate,W,H,rawRoom):null
+   grove:activeRoom==='outdoor'&&!blenderRooms.has('outdoor')?prepareGrove(plate,W,H,rawRoom):null
   });
  }
  const layers=renderCache.get(key);
@@ -458,7 +464,9 @@ function getRoom(slug){
 }
 function image(src){return new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=src;});}
 function xy([x,y]){const p=P.screen((x+.5)/m.cols,(y+.5)/m.rows);return [p[0]*W,p[1]*H];}
+function seated(){return !segment&&!thresholdHero?seatAt(activeRoom,cell):null;}
 function playerFoot(){
+ const seat=seated();if(seat)return sitFoot(seat);
  const [x,y]=xy(cell);
  if(!segment)return [x,y];
  const [tx,ty]=xy(segment.to),q=Math.min(1,segment.t/STEP_MS);
@@ -684,7 +692,15 @@ function useProp(){
  reportInspection(text,propLabel(propState,p));
  document.body.dataset.prop=p.id;needsPaint=true;
 }
+function wardrobeHere(){return !loading&&!segment&&wardrobeAt(activeRoom,cell,m);}
+function useWardrobe(){
+ if(!wardrobeHere())return;
+ const text=toggleWardrobe();
+ reportInspection(text,'着替え');heroMotion.reset();needsPaint=true;
+}
 function refreshProps(){
+ const w=!!wardrobeHere();wardrobeButton.hidden=!w;
+ if(w&&wardrobeButton.textContent!==wardrobeLabel())wardrobeButton.textContent=wardrobeLabel();
  const p=propAt(),candidate=PROPS[activeRoom];
  propButton.hidden=!candidate;propButton.disabled=!p;
  const name=propLabel(propState,p??candidate);
@@ -727,7 +743,7 @@ function bind(){
 
  for(const b of timeButtons)b.addEventListener('click',()=>setTone(b.dataset.time));
  action.addEventListener('click',touchWater);
- propButton.addEventListener('click',useProp);
+ propButton.addEventListener('click',useProp);wardrobeButton.addEventListener('click',useWardrobe);
  doorButton.addEventListener('click',goDoor);marketButton.addEventListener('click',useMarket);roadButton.addEventListener('click',useRoad);
  $('#bus-close').addEventListener('click',()=>{closeBus();if(!roadButton.hidden)roadButton.focus({preventScroll:true});});
  busButton.addEventListener('click',()=>ride('station'));funButton.addEventListener('click',useFun);
@@ -804,7 +820,7 @@ function waterFX(ms){
   g.save();polygon(w.edge);g.clip();
   const main=w.id==='large'||activeRoom==='outdoor',cx=w.center[0]*W,cy=w.center[1]*H;
   const xs=w.edge.map(p=>p[0]),ys=w.edge.map(p=>p[1]);
-  const bath=sceneFor(activeRoom)==='bath';
+  const bath=sceneFor(activeRoom)==='bath'&&!blenderRooms.has(activeRoom); // painted-plate constants
   const span=bath?(main?330:137):Math.max(100,(Math.max(...xs)-Math.min(...xs))*W*.68);
   const depth=bath?(main?124:35):Math.max(35,(Math.max(...ys)-Math.min(...ys))*H*.72);
   for(let i=0;i<(main?32:14);i++){
@@ -839,13 +855,22 @@ function person(px,py,depth,ms){
  const centered=document.body.dataset.camera==='center';
  const size=inGameAtlasSize(depth);
  if(centered)depth=.5;
+ if(!seated()){ // no floor shadow while sitting on a stool
  const shadow=g.createRadialGradient(px,py+1,1,px,py+2,30+depth*9);
- shadow.addColorStop(0,'rgba(62,39,31,.5)');shadow.addColorStop(1,'rgba(65,44,36,0)');
- g.fillStyle=shadow;ellipse(px,py+2,31+depth*9,9+depth*3);g.fill();
+  shadow.addColorStop(0,'rgba(62,39,31,.5)');shadow.addColorStop(1,'rgba(65,44,36,0)');
+  g.fillStyle=shadow;ellipse(px,py+2,31+depth*9,9+depth*3);g.fill();
+ }
  const pose=thresholdHero?.pose??heroMotion.pose();
  if(document.body.dataset.gesture!==pose.state)document.body.dataset.gesture=pose.state;
- const opts={x:px,y:py,size,face,night:tone==='night'};
- if(outfitFor(activeRoom)==='bathwear'||!casualVisitor)drawVisitorPose(g,visitor,pose,opts);else drawCasual(g,(homeLife.coat==='teal'&&tealVisitor)||casualVisitor,pose,opts);
+ const seat=seated();
+ if((document.body.dataset.seated??'')!==(seat?.id??''))seat?document.body.dataset.seated=seat.id:delete document.body.dataset.seated;
+ const opts={x:px,y:py,size,face:seat?.face??face,night:tone==='night'};
+ const worn=wornIn(activeRoom,outfitFor(activeRoom)==='casual'&&casualVisitor?'casual':'work');
+ if(document.body.dataset.worn!==worn)document.body.dataset.worn=worn;
+ const key=packKey(worn,pose,opts.face,{seated:!!seat});
+ if(!(key&&drawPack(g,key,{...opts,pose}))){ // pack frames (sitting, towel) fall back to the atlas while loading
+  if(worn!=='casual')drawVisitorPose(g,visitor,pose,opts);else drawCasual(g,(homeLife.coat==='teal'&&tealVisitor)||casualVisitor,pose,opts);
+ }
  if(marketState.wrapped&&['market','town','entry'].includes(activeRoom))paintBag(px,py,size);
  else if(roadState.cider&&activeRoom==='town')paintRamune(g,px,py,size,face);
 }
@@ -868,7 +893,7 @@ function paintErrandFind(){
  g.strokeStyle='#bad9e3';g.beginPath();g.moveTo(-13,2);g.lineTo(4,-2);g.stroke();g.restore();
 }
 function foreground(y){
- if(sceneFor(activeRoom)!=='bath'){
+ if(sceneFor(activeRoom)!=='bath'||blenderRooms.has(activeRoom)){ // Blender rooms ship their own occluders
   for(const poly of (m.occluders??[])){
    if(y<poly.below*H)continue;
    g.save();polygon(poly.edge);g.clip();g.drawImage(room,0,0,W,H);g.restore();
@@ -953,6 +978,7 @@ function render(ms){
  }
  g.translate(c.left,c.top);g.scale(c.zoom,c.zoom);g.translate(-c.x,-c.y);
  g.drawImage(room,0,0,W,H);
+ paintDoors(g,activeRoom);
  const t=ambientClock/1000;
  const bellAnchor=activeRoom==='entry'?entryBellAnchor({adjusted:!!(furniture?.counter&&furniturePlates?.counter)}):null;
  if(activeRoom==='bus'&&ambientMotion&&!reduce.matches&&!busRequested)paintBusPanes(g,busPanes,t);
@@ -991,12 +1017,17 @@ function render(ms){
  }
  const painters=[];
  if(actor&&actorImage)painters.push([xy(actor.at)[1],()=>drawNpc(actor,actorImage,ms)]);
- painters.push([y,()=>person(x,y,z,ms)]);
+ const seatNow=seated();
+ for(const s of seatsFor(activeRoom))painters.push([s.foot[1]-.5,()=>paintSeat(g,activeRoom,s)]);
+ for(const s of propsFor(activeRoom))painters.push([s.foot[1]-.5,()=>paintPropSprite(g,activeRoom,s)]);
+ painters.push([seatNow?Math.max(y,seatNow.foot[1]):y,()=>person(x,y,z,ms)]);
  if(crowd&&folkArt)for(const guest of crowd.people){
   const [gx,gy]=folkFoot(guest);painters.push([gy,()=>paintFolk(guest,gx,gy,ms)]);
  }
  painters.sort((a,b)=>a[0]-b[0]);for(const [,draw] of painters)draw();
- foreground(painters.at(-1)[0]);g.restore();
+ foreground(painters.at(-1)[0]);
+ if(blenderRooms.has(activeRoom))paintSteam(g,activeRoom,m,W,H,ambientClock/1000,{night:tone==='night',still:!ambientMotion||reduce.matches});
+ g.restore();
 }
 function frame(ms){
  if(!m||loading){last=ms;requestAnimationFrame(frame);return;}
@@ -1039,7 +1070,7 @@ function frame(ms){
  const manualChanged=isManual||wasManualGesture;
  wasManualGesture=isManual;
  const propMoving=manualChanged||facilityMoving(funState,activeRoom,ms)||propsAnimating(propState,activeRoom,ms)||(ambientMotion&&!reduce.matches&&neighborhoodEventMoving(events,activeRoom,ms))||(activeRoom==='town'&&roadsideMoving(roadState,ms));
- if(needsPaint||didMove||crowdMoving||segment||camera.moving||cameraWasMoving||waterPulses.length||heroMotion.animating||propMoving||propWasAnimating||(ambientMotion&&ms-lastDraw>=32)){
+ if(needsPaint||doorMoving()||didMove||crowdMoving||segment||camera.moving||cameraWasMoving||waterPulses.length||heroMotion.animating||propMoving||propWasAnimating||(ambientMotion&&ms-lastDraw>=32)){
    render(ms);lastDraw=ms;needsPaint=false;
  }
  propWasAnimating=propMoving;requestAnimationFrame(frame);
@@ -1067,6 +1098,8 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
  const loader=$('#loading'),phoneOn=document.body.dataset.phoneMode==='on';
  const move=Boolean(activeRoom&&room&&!riding);
  const physical=move&&walkThrough&&!reduce.matches;
+ const door=move&&walkThrough&&m?.spots.find(s=>same(s.at,cell)&&hasSlidingDoor(activeRoom,s.id));
+ if(door){face='up';await slideDoor(activeRoom,door.id,{scene:sceneFor(activeRoom),tone,reduced:reduce.matches,onFrame:()=>render(performance.now())});if(ticket!==requestId)return;}
  const transition=move?threshold.transition(thresholdStyle(activeRoom,slug,walkThrough)):null;
  loader.hidden=Boolean(activeRoom);loader.textContent=wanted.label+'を準備中…';
  if(physical&&phoneOn&&window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
@@ -1077,7 +1110,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   if(ticket!==requestId)return;
   const nextProjector=projector(map.projection);
   actor=sprite?cast[sceneFor(slug)]??null:null;actorImage=sprite;greetingAt=-Infinity;
-  m=withCast(map,actor);P=nextProjector;rawRoom=art;activeRoom=slug;
+  m=withCast(map,actor);P=nextProjector;rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);preloadSeats(slug);enterRoom(slug);preloadPack('');
   furniturePlates=fixturesLoaded;furniture=null;
   if(scaleProfiles[slug]){
    if(!furnitureStates.has(slug))furnitureStates.set(slug,createScaleSettings(slug));
@@ -1123,6 +1156,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   history.replaceState(null,'',u);
   loader.hidden=true;
   if(phoneOn&&window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
+  if(move&&arrive&&hasSlidingDoor(slug,arrive))slideDoor(slug,arrive,{from:1,to:0,dur:420,scene:sceneFor(slug),tone,reduced:reduce.matches,onFrame:()=>{if(activeRoom===slug)render(performance.now());}});
   if(physical){face=landingDirection();paintThreshold('in',0,face);}
   else {thresholdHero=null;render(performance.now());}
   await transition?.in(physical?q=>paintThreshold('in',q,face):null);
