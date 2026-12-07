@@ -1,0 +1,6 @@
+node_modules/
+dist/
+out/
+__pycache__/
+public/models/
+.DS_Store
