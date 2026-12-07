@@ -2,6 +2,7 @@
 from pathlib import Path
 import math
 import bpy
+from palette import consolidate_materials
 ROOT=Path(__file__).resolve().parent
 SOURCES={
   'produce':'produce/produce.blend', 'display':'produce/produce-displays.blend',
@@ -12,13 +13,21 @@ _LOADED={}
 def load_asset(group, collection):
     path=(ROOT/SOURCES[group]).resolve()
     key=(path,collection)
-    if key in _LOADED and bpy.data.collections.get(_LOADED[key].name)==_LOADED[key]:
-        return _LOADED[key]
+    cached=_LOADED.get(key)
+    if cached is not None:
+        try:
+            if bpy.data.collections.get(cached.name)==cached:
+                return cached
+        except ReferenceError:
+            pass
+    existing=list(bpy.data.materials)
+    have={m.as_pointer() for m in existing}
     with bpy.data.libraries.load(str(path), link=False, assets_only=True) as (available,wanted):
         if collection not in available.collections:
             raise ValueError(f'{collection!r} not in {path.name}')
         wanted.collections=[collection]
     loaded=wanted.collections[0]
+    consolidate_materials([m for m in bpy.data.materials if m.as_pointer() not in have], preferred=existing)
     _LOADED[key]=loaded
     return loaded
 

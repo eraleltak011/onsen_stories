@@ -9,39 +9,21 @@ from pathlib import Path
 from mathutils import Vector, Euler
 
 P={}; ASSETS=[]; CURRENT=None
-def lin(h):
-    a=[int(h[i:i+2],16)/255 for i in (0,2,4)]
-    return tuple(t/12.92 if t<.04045 else ((t+.055)/1.055)**2.4 for t in a)
-def material(key,h,rough=.63,metal=0,wood=False):
-    m=bpy.data.materials.new('Records / '+key); m.diffuse_color=(*lin(h),1);m.use_nodes=True
-    n=m.node_tree.nodes; l=m.node_tree.links; p=n.get('Principled BSDF')
-    p.inputs['Base Color'].default_value=m.diffuse_color
-    p.inputs['Roughness'].default_value=rough; p.inputs['Metallic'].default_value=metal
-    coord=n.new('ShaderNodeTexCoord'); tex=n.new('ShaderNodeTexNoise')
-    tex.inputs['Scale'].default_value=9 if wood else 94
-    if wood:
-        v=n.new('ShaderNodeVectorMath');v.operation='MULTIPLY'
-        v.inputs[1].default_value=(.6,4,25);l.new(coord.outputs['Generated'],v.inputs[0]);l.new(v.outputs['Vector'],tex.inputs['Vector'])
-        cr=n.new('ShaderNodeValToRGB'); base=lin(h)
-        cr.color_ramp.elements[0].color=(*(i*.51 for i in base),1)
-        cr.color_ramp.elements[1].color=(*(i*1.28 for i in base),1)
-        l.new(tex.outputs['Fac'],cr.inputs[0]);l.new(cr.outputs[0],p.inputs['Base Color'])
-    else:l.new(coord.outputs['Generated'],tex.inputs['Vector'])
-    b=n.new('ShaderNodeBump');b.inputs['Strength'].default_value=.20 if wood else .14
-    b.inputs['Distance'].default_value=.0012 if wood else .00065
-    l.new(tex.outputs['Fac'],b.inputs['Height']);l.new(b.outputs[0],p.inputs['Normal'])
-    P[key]=m;return m
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from palette import surface
+
 def palette():
-    for k,h,r,m,w in [
-        ('ebony','35313a',.40,0,False),('groove','48434c',.34,.1,False),
-        ('cream','f0dbb7',.74,0,False),('parchment','c4a17c',.75,0,False),
-        ('rust','bc574d',.57,0,False),('mustard','db9b47',.59,0,False),
-        ('sea','528a84',.59,0,False),('blue','526789',.62,0,False),
-        ('lilac','956d89',.66,0,False),('dark_paper','534654',.75,0,False),
-        ('walnut','a67a59',.65,0,True),('chestnut','785236',.63,0,True),
-        ('silver','b7bec1',.33,.6,False),('brass','b98b57',.35,.52,False),
-        ('rubber','353837',.83,0,False),('foam','554d58',.84,0,False)]:
-        material(k,h,r,m,w)
+    common = {"cream":"paper.ivory","parchment":"paper.kraft","walnut":"wood.chestnut",
+              "chestnut":"wood.smoked","brass":"metal.brass","silver":"metal.silver"}
+    P.update({k:surface(key) for k,key in common.items()})
+    for k,h,kind in [
+        ("ebony","35313a","vinyl"),("groove","48434c","vinyl"),
+        ("rust","bc574d","satin_print"),("mustard","db9b47","satin_print"),
+        ("sea","528a84","satin_print"),("blue","526789","satin_print"),
+        ("lilac","956d89","satin_print"),("dark_paper","534654","paper"),
+        ("rubber","353837","rubber"),("foam","554d58","matte")]:
+        P[k]=surface("record."+k.replace("_","-"),h,finish=kind,noise=94.,bump=.13,depth=.00065)
+    P["glazed_sea"]=surface("enamel.teal")
 def target(name,mat=None):
     o=bpy.context.object; o.name=name
     for coll in list(o.users_collection):coll.objects.unlink(o)
@@ -224,9 +206,9 @@ def build_assets():
     asset('counter_sign','レコード店の卓上サイン',.256,.18,.305)
     box('wood feet',0,0,0,.25,.16,.021,'walnut')
     for x in (-.108,.108):line('sand cast sign stand',[(x,.059,.028),(x,.029,.151),(x,-.019,.251)],.008,'brass')
-    box('rounded enamel tin',0,-.025,.078,.25,.015,.217,'sea',.016)
+    box('rounded enamel tin',0,-.025,.078,.25,.015,.217,'glazed_sea',.016)
     box('cream keyline',0,-.034,.093,.219,.004,.189,'cream',.012)
-    box('colored enamel insert',0,-.037,.103,.200,.004,.170,'sea',.012)
+    box('colored enamel insert',0,-.037,.103,.200,.004,.170,'glazed_sea',.012)
     tor('enamel LP illustration',0,-.041,.215,.034,.003,'cream',True)
     cyl('enamel LP label',0,-.043,.215,.011,.003,'mustard',True)
     label('record store enamel', 'RECORDS',0,-.044,.155,.033,'cream')
@@ -237,15 +219,15 @@ def build_preview(out):
     global CURRENT
     sc=bpy.context.scene
     sc.unit_settings.system='METRIC';sc.unit_settings.length_unit='METERS'
-    sc.render.engine='CYCLES';sc.cycles.samples=22
+    sc.render.engine='CYCLES';sc.cycles.samples=16
     sc.cycles.use_denoising=False
     sc.cycles.max_bounces=5
     sc.render.resolution_x=1680;sc.render.resolution_y=1390;sc.render.resolution_percentage=100
     sc.view_settings.view_transform='AgX'
     group=bpy.data.collections.new('Preview / scaled display only');sc.collection.children.link(group);CURRENT=group
-    material('scene','d8c1a7',.86)
-    material('pad','efe0c7',.78)
-    material('catalog','503d3c',.79)
+    P['scene']=surface('studio.bisque')
+    P['pad']=surface('studio.porcelain','eadcc4',finish='enamel',coat=.23,rough=.55)
+    P['catalog']=surface('ink.graphite','503d3c',finish='matte')
     box('studio floor',0,0,-.18,200,200,.16,'scene',.01)
     for k,(key,title,w,d,h,c) in enumerate(ASSETS):
         x=(k%4-1.5)*1.12;y=(1.5-k//4)*1.16
@@ -269,6 +251,7 @@ def build_preview(out):
     sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGB'
     sc.render.filepath='//records-preview.png'
     sc['readme']='Append REC / collections or use Asset Browser. Preview collections contain display-only scaled instances.'
+    bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(out/'konetsuchi-records.blend'),compress=True)
     sc.render.filepath=str(out/'records-preview.png')
     bpy.ops.render.render(write_still=True)

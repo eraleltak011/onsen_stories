@@ -5,6 +5,7 @@ from pathlib import Path
 from math import sin, cos, pi, tau
 OUT=Path(__file__).resolve().parent
 bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.preferences.filepaths.save_version=0
 s=bpy.context.scene
 s.unit_settings.system='METRIC'
 s.render.engine='CYCLES'; s.cycles.samples=18; s.cycles.use_denoising=False; s.cycles.max_bounces=5
@@ -16,42 +17,49 @@ s.world.node_tree.nodes.get('Background').inputs[1].default_value=.25
 rng=random.Random(1557)
 current=s.collection
 assets=[]
-def col(hex):
-    u=[int(hex[i:i+2],16)/255 for i in (0,2,4)]
-    return tuple(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in u)
-def m(name,a,b=None,scale=19,rough=.68,bump=.12,sss=.034,axis=(1,1,1),distance=.0012):
-    mat=bpy.data.materials.new('こね土｜'+name);mat.diffuse_color=(*col(a),1);mat.use_nodes=True
-    n,l=mat.node_tree.nodes,mat.node_tree.links
-    p=n.get('Principled BSDF');p.inputs['Roughness'].default_value=rough;p.inputs['Subsurface Weight'].default_value=sss
-    o=n.new('ShaderNodeTexCoord');t=n.new('ShaderNodeVectorMath');t.operation='MULTIPLY';t.inputs[1].default_value=axis
-    l.new(o.outputs['Generated'],t.inputs[0]);noise=n.new('ShaderNodeTexNoise');noise.inputs['Scale'].default_value=scale
-    noise.inputs['Detail'].default_value=2.0;l.new(t.outputs['Vector'],noise.inputs['Vector'])
-    r=n.new('ShaderNodeValToRGB');r.color_ramp.elements[0].position=.17;r.color_ramp.elements[0].color=(*col(a),1)
-    r.color_ramp.elements[1].position=.82;r.color_ramp.elements[1].color=(*col(b or a),1)
-    l.new(noise.outputs['Fac'],r.inputs[0]);l.new(r.outputs[0],p.inputs['Base Color'])
-    bu=n.new('ShaderNodeBump');bu.inputs['Strength'].default_value=bump;bu.inputs['Distance'].default_value=distance
-    l.new(noise.outputs['Fac'],bu.inputs['Height']);l.new(bu.outputs[0],p.inputs['Normal'])
-    return mat
-green=m('葉・青菜','3b6933','79964c');kale=m('葉・表','578545','a0b765');lime=m('葉・芯','a7b971','d9df9f')
-vein=m('葉脈','97a971','b7c18c');darkgreen=m('深緑','254c38','599153',rough=.43)
-broc=m('ブロッコリー蕾','294d30','67865a',scale=32,distance=.00065)
-mint=m('白い葉脈','bbc5a0','e4e3bf');cream=m('大根','c8c8a9','fff2d7',rough=.51)
-ori=m('にんじん','c35a27','e6943a',scale=10,rough=.55,axis=(1,1,.28))
-oril=m('にんじんの小傷','9a4521','b7723a');egg=m('なすの皮','3f2659','6e477e',rough=.31)
-eggcap=m('なすのへた','3a4334','627a47');red=m('トマト','ae312d','e05c43',rough=.41)
-cherry=m('ミニトマト','c53826','f36535',rough=.38);pota=m('じゃがいもの皮','887052','c6a279',scale=15)
-soil=m('皮のくぼみ','63513f','887057');onion=m('玉ねぎの皮','9d6234','d8a563',axis=(2.6,2.6,.15),rough=.50)
-onions=m('玉ねぎの筋','b5824f','d4ad71',rough=.56);paprika=m('黄パプリカ','db8a32','f1c948',rough=.42)
-leek=m('長ねぎの青','517f63','8eaf71',axis=(3,3,.12));white=m('長ねぎの白','c5cdb1','eeeac8',axis=(2,2,.12))
-pump=m('かぼちゃの緑','2f5043','72865e',rough=.61);stripe=m('かぼちゃ縦筋','577353','899865')
-root=m('根と蔓','95734b','c39e68');mush=m('しめじ傘','7d6653','bda385',rough=.64)
-shime=m('しめじ軸','ccc3a3','f5ebd0');cedar=m('杉板・縦目','865d3e','c3966a',axis=(.17,8,6),bump=.15,distance=.002)
-cedar2=m('杉木口','bf9971','d2b086',axis=(5,.22,3));metal=m('古い金具','545653','7b837e',rough=.42)
-paper=m('段ボール','ad8a57','d9bd8c');ink=m('値札インク','874b39','874b39');chalk=m('値札紙','e8deb8','fff1ce')
-tray=m('青果ケース樹脂','3f6d6d','648f86',rough=.67)
-plinth=m('展示プレート','dfc9aa','ead8bc',bump=.02,sss=0)
-sweet=m('紫いもの皮','744051','aa5d72',scale=19,rough=.67);redapple=m('りんごの皮','9f292d','df6250',scale=8,rough=.38);applef=m('赤に残る黄色','c88438','edb459',scale=17,rough=.46)
-floor=m('背景','c9b9a4','d6c9b5',bump=.02,sss=0)
+sys.path.insert(0,str(OUT.parent))
+from palette import surface
+
+def vegetable(key, lo, hi, finish="produce", **kw):
+    return surface("produce."+key,lo,hi,finish=finish,**{"sss":.044,**kw})
+
+green=vegetable("stem-green","3b6933","79964c")
+kale=vegetable("leaf-green","578545","a0b765",rough=.54)
+lime=vegetable("leaf-lime","a7b971","d9df9f",rough=.52)
+vein=vegetable("leaf-vein","97a971","b7c18c",rough=.62,coat=.13)
+darkgreen=vegetable("deep-green","254c38","599153","waxed_skin")
+broc=vegetable("broccoli","294d30","67865a",rough=.64,coat=.10,noise=32,depth=.00065)
+mint=vegetable("leaf-white","bbc5a0","e4e3bf",rough=.58)
+cream=vegetable("daikon","c8c8a9","fff2d7",rough=.50)
+ori=vegetable("carrot","c35a27","e6943a",noise=10,rough=.51,axis=(1,1,.28))
+oril=vegetable("carrot-marks","9a4521","b7723a","matte")
+egg=vegetable("aubergine","3f2659","6e477e","waxed_skin",rough=.31,coat=.52)
+eggcap=green
+red=vegetable("tomato","ae312d","e05c43","waxed_skin")
+cherry=vegetable("cherry-tomato","c53826","f36535","waxed_skin")
+pota=vegetable("potato","887052","c6a279","matte",noise=15)
+soil=vegetable("root-dimple","63513f","887057","matte")
+onion=vegetable("onion","9d6234","d8a563",axis=(2.6,2.6,.15),rough=.52)
+onions=vegetable("onion-veins","b5824f","d4ad71",rough=.60,coat=.11)
+paprika=vegetable("yellow-pepper","db8a32","f1c948","waxed_skin")
+leek=vegetable("leek-green","517f63","8eaf71",axis=(3,3,.12))
+white=mint
+pump=vegetable("squash","2f5043","72865e",rough=.57)
+stripe=vegetable("squash-stripe","577353","899865",rough=.57)
+root=vegetable("roots","95734b","c39e68","matte")
+mush=vegetable("mushroom","7d6653","bda385","matte",rough=.64)
+shime=vegetable("mushroom-white","ccc3a3","f5ebd0","matte")
+cedar=surface("wood.chestnut")
+cedar2=surface("wood.cedar-end")
+metal=surface("metal.dark")
+ink=surface("ink.madder","874b39",finish="matte")
+chalk=surface("paper.ivory")
+tray=surface("plastic.produce-teal","3f6d6d","648f86",finish="plastic")
+plinth=surface("studio.porcelain","eadcc4",finish="enamel",coat=.23,rough=.55)
+sweet=vegetable("sweet-potato","744051","aa5d72","matte",noise=19)
+redapple=vegetable("apple","9f292d","df6250","waxed_skin",noise=8)
+applef=vegetable("apple-freckle","c88438","edb459",noise=17)
+floor=surface("studio.bisque")
 def obj(o,name,material):
     o.name=name
     for c in list(o.users_collection): c.objects.unlink(o)
@@ -80,8 +88,8 @@ def uv(name,p,r,ma,seg=14,ring=9,distort=0):
         for k in range(3):v.co[k]*=r[k]*d
     for poly in o.data.polygons:poly.use_smooth=True
     return o
-def line(name,points,r,ma):
-    c=bpy.data.curves.new(name,'CURVE');c.dimensions='3D';c.resolution_u=10;c.bevel_depth=r;c.bevel_resolution=2
+def line(name,points,r,ma,*,compact=False):
+    c=bpy.data.curves.new(name,'CURVE');c.dimensions='3D';c.resolution_u=5 if compact else 10;c.bevel_depth=r;c.bevel_resolution=1 if compact else 2
     sp=c.splines.new('BEZIER');sp.bezier_points.add(len(points)-1)
     for i,(a,p) in enumerate(zip(sp.bezier_points,points)):
         a.co=p;a.handle_left_type='AUTO';a.handle_right_type='AUTO';a.radius=max(.16,1-.75*i/(len(points)-1))
@@ -98,33 +106,37 @@ def form(name,rings,ma,lobes=0,amp=0,n=36):
     f += [tuple(range(len(v)-n,len(v)))]
     o=mesh(name,v,f,ma); sub=o.modifiers.new('粘土の丸み','SUBSURF');sub.levels=1;sub.render_levels=1
     return o
-def leaf(name,base,tip,width,ma,phase=0,arch=.012,veins=False):
+def leaf(name,base,tip,width,ma,phase=0,arch=.012,veins=False,*,compact=False,compact_veins=False):
     a,b=Vector(base),Vector(tip);d=b-a;side=d.cross(Vector((0,0,1))).normalized()
     if side.length<.01:side=Vector((1,0,0))
     v=[];mids=[];f=[]
+    # Small foliage keeps its longitudinal silhouette and cross-section without a dense subdivided solid.
+    bands=(-1,0,1) if compact else (-1,-.5,0,.5,1)
+    stride=len(bands)
     for j in range(10):
         t=j/9;mid=a+d*t;mid.z+=arch*sin(pi*t);mids.append(mid.copy())
         w=width*(.055+.945*sin(pi*t)**.87)*(1+.08*sin(j*2.8+phase))
-        for k in [-1,-.5,0,.5,1]:
+        for k in bands:
             q=mid+side*(k*w);q.z+=abs(k)**1.6*(.004*sin(j*1.95+phase)-w*.19)
             v.append(q)
         if j:
-            for k in range(4):
-                i=(j-1)*5+k;f.append((i,i+1,i+6,i+5))
+            for k in range(stride-1):
+                i=(j-1)*stride+k;f.append((i,i+1,i+stride+1,i+stride))
     o=mesh(name,v,f,ma);mo=o.modifiers.new('葉の厚み','SOLIDIFY');mo.thickness=.00065
-    mo=o.modifiers.new('手で丸める','SUBSURF');mo.levels=1;mo.render_levels=1
+    if not compact:
+        mo=o.modifiers.new('手で丸める','SUBSURF');mo.levels=1;mo.render_levels=1
     if veins:
-        line('葉の主脈',[p+Vector((0,0,.001)) for p in mids[::2]]+[mids[-1]],.0011,vein)
+        line('葉の主脈',[p+Vector((0,0,.001)) for p in mids[::2]]+[mids[-1]],.0011,vein,compact=compact_veins)
         for j in [2,4,6]:
             for sign in [-1,1]:
                 p=mids[j]+Vector((0,0,.001));q=mids[j+1]+side*width*.55*sign
-                line('葉脈の枝',[p,p.lerp(q,.49)+Vector((0,0,.001)),q],.00048,vein)
+                line('葉脈の枝',[p,p.lerp(q,.49)+Vector((0,0,.001)),q],.00048,vein,compact=compact_veins)
     return o
-def star(name,x,y,z,R,ma,N=5):
+def star(name,x,y,z,R,ma,N=5,*,compact=False,compact_stem=False):
     for j in range(N):
         a=j*tau/N+.38
-        leaf(name,(x,y,z),(x+R*cos(a),y+R*sin(a),z-.004),R*.20,ma,a,.003)
-    line('へたの軸',[(x,y,z-.002),(x+.001,y,z+.012),(x+.004,y+.002,z+.016)],R*.11,ma)
+        leaf(name,(x,y,z),(x+R*cos(a),y+R*sin(a),z-.004),R*.20,ma,a,.003,compact=compact)
+    line('へたの軸',[(x,y,z-.002),(x+.001,y,z+.012),(x+.004,y+.002,z+.016)],R*.11,ma,compact=compact or compact_stem)
 def patch(x,y,z,rings):
     return [(z+h,x+x2,y+y2,rx,ry) for h,x2,y2,rx,ry in rings]
 def asset(id,jp,common,build,group='野菜'):
@@ -152,39 +164,39 @@ def asset(id,jp,common,build,group='野菜'):
 def daikon():
     form('曲がりのある根',[(0,0,0,.005,.006),(.012,-.003,0,.010,.011),(.055,-.010,0,.022,.025),(.155,-.006,0,.032,.034),(.245,.013,0,.034,.035),(.288,.021,0,.026,.025),(.295,.022,0,.011,.013)],cream)
     for i in range(6):
-        a=i*tau/6;leaf('大根葉',(.022,0,.289),(.025+.093*cos(a),.086*sin(a),.363+rng.uniform(0,.035)),.014,kale,a,.026,True)
+        a=i*tau/6;leaf('大根葉',(.022,0,.289),(.025+.093*cos(a),.086*sin(a),.363+rng.uniform(0,.035)),.014,kale,a,.026,True,compact_veins=True)
     for j in range(7):
         a=j*2.1; z=.042+j*.027;r=.019+j*.002
         x=-.007+r*cos(a);y=r*sin(a)
-        line('細い根毛',[(x,y,z),(x+.006*cos(a),y+.007*sin(a),z-.009),(x+.009*cos(a),y+.010*sin(a),z-.014)],.00049,root)
+        line('細い根毛',[(x,y,z),(x+.006*cos(a),y+.007*sin(a),z-.009),(x+.009*cos(a),y+.010*sin(a),z-.014)],.00049,root,compact=True)
 def carrot():
     form('にんじん本体',[(0,-.024,0,.003,.004),(.018,-.020,0,.007,.006),(.075,-.011,0,.013,.015),(.124,0,0,.023,.023),(.173,.003,0,.025,.024),(.195,.006,0,.014,.015),(.198,.007,0,.007,.006)],ori)
     for k in range(10):
         a=k*2.33; z=.066+k*.011;r=.014+(z-.066)*.10;x=-.012+(z-.066)*.163
         points=[(x+r*cos(t+a),r*sin(t+a),z+t*.003) for t in [-.24,0,.28]]
-        line('皮の浅い横筋',points,.00043,oril)
+        line('皮の浅い横筋',points,.00043,oril,compact=True)
     for k in range(5):
         a=k*tau/5;A=Vector((.006,0,.191));B=Vector((.007+.051*cos(a),.049*sin(a),.253+rng.random()*.024))
-        line('人参の細い軸',[A,A.lerp(B,.5)+Vector((0,0,.012)),B],.00175,green)
+        line('人参の細い軸',[A,A.lerp(B,.5)+Vector((0,0,.012)),B],.00175,green,compact=True)
         for j in [.39,.56,.70,.86]:
             p=A.lerp(B,j);p.z+=.006
-            for e in [-1,1]:leaf('切れ込み葉',p,p+Vector((.018*cos(a+e*.78),.018*sin(a+e*.78),.012)),.004,kale,a,.005)
+            for e in [-1,1]:leaf('切れ込み葉',p,p+Vector((.018*cos(a+e*.78),.018*sin(a+e*.78),.012)),.004,kale,a,.005,compact=True)
 def eggplant():
     form('なす・先太り',[(0,-.009,0,.014,.015),(.009,-.008,0,.026,.028),(.032,-.006,0,.036,.037),(.071,.001,0,.038,.041),(.111,.013,0,.031,.030),(.155,.020,0,.023,.024),(.182,.023,0,.017,.017),(.187,.022,0,.007,.007)],egg)
     star('紫なすのへた',.022,0,.181,.022,eggcap)
-def tomato(ma=red,cx=0,cy=0,S=1):
-    form('ふっくらした房',[(z*S,cx,cy,a*S,b*S) for z,a,b in [(0,.016,.016),(.007,.029,.029),(.024,.044,.043),(.052,.046,.041),(.069,.031,.030),(.070,.014,.014),(.064,.005,.005)]],ma,5,.051)
-    star('トマトの星形へた',cx,cy,.069*S,.023*S,darkgreen)
+def tomato(ma=red,cx=0,cy=0,S=1,*,compact=False):
+    form('ふっくらした房',[(z*S,cx,cy,a*S,b*S) for z,a,b in [(0,.016,.016),(.007,.029,.029),(.024,.044,.043),(.052,.046,.041),(.069,.031,.030),(.070,.014,.014),(.064,.005,.005)]],ma,5,.051,n=20 if compact else 28)
+    star('トマトの星形へた',cx,cy,.069*S,.023*S,darkgreen,compact=compact,compact_stem=True)
 def cherry_pack():
     for x,y,sc in [(-.041,-.020,.54),(0,-.012,.48),(.039,-.01,.53),(-.020,.024,.46),(.021,.028,.50)]:
-        tomato(cherry,x,y,sc)
-    line('房の曲がった蔓',[(-.032,-.018,.049),(-.018,.011,.061),(.017,.019,.059),(.038,-.011,.049)],.003,green)
+        tomato(cherry,x,y,sc,compact=True)
+    line('房の曲がった蔓',[(-.032,-.018,.049),(-.018,.011,.061),(.017,.019,.059),(.038,-.011,.049)],.003,green,compact=True)
 def potato():
     for k,(x,y,z,r) in enumerate([(-.046,-.014,.035,.044),(.032,-.018,.035,.043),(.005,.040,.034,.037)]):
         o=uv('芋のいびつな形',(x,y,z),(r,r*.78,r*.74),pota,22,13,.13);o.rotation_euler.z=k*1.28
         for i in range(7):
             a=i*tau/7+k;f=.52+rng.random()*.38
-            uv('芋の芽跡',(x+cos(a)*r*f,y+sin(a)*r*.72*f,z+r*.68*math.sqrt(1-f*f)),(.0037,.0028,.0018),soil,8,6,.16)
+            uv('芋の芽跡',(x+cos(a)*r*f,y+sin(a)*r*.72*f,z+r*.68*math.sqrt(1-f*f)),(.0037,.0028,.0018),soil,7,4,.16)
 def bulb(x=0,y=0,S=1):
     form('玉ねぎの丸い鱗茎',[(z*S,x,y,a*S,b*S) for z,a,b in [(0,.011,.012),(.005,.024,.025),(.024,.041,.039),(.052,.046,.043),(.074,.036,.035),(.085,.019,.017),(.096,.009,.009),(.104,.006,.007)]],onion,7,.030)
     for i in range(12):
@@ -200,7 +212,7 @@ def cabbage():
             a=j*tau/N+ring*.58
             start=(.013*cos(a),.013*sin(a),.015+ring*.037)
             end=(cos(a)*(.086-ring*.024),sin(a)*(.084-ring*.022),.090+ring*.041+rng.uniform(-.009,.010))
-            leaf('外葉の重なり',start,end,.053-ring*.007,[green,kale,lime][ring],a,.001,True)
+            leaf('外葉の重なり',start,end,.053-ring*.007,[green,kale,lime][ring],a,.001,True,compact_veins=True)
     for j in range(5):
         a=j*tau/5
         leaf('淡い頂葉',(.024*cos(a),.024*sin(a),.141),(-.030*cos(a),-.029*sin(a),.148),.024,mint,a,.016)
@@ -208,13 +220,13 @@ def broccoli():
     form('ブロッコリー太い軸',[(0,0,0,.020,.019),(.029,0,0,.022,.019),(.074,0,0,.025,.022),(.112,0,0,.031,.031)],vein,n=24)
     for j in range(9):
         a=j*2.399;d=.018+.044*(j/9)**.7;x=d*cos(a);y=d*sin(a);z=.135-.032*j/9
-        line('分岐した花茎',[(0,0,.055),(x*.67,y*.66,.086),(x,y,z)],.009,vein)
+        line('分岐した花茎',[(0,0,.055),(x*.67,y*.66,.086),(x,y,z)],.009,vein,compact=True)
         blob=uv('濃い花蕾のかたまり',(x,y,z),(.032,.029,.027),broc,16,10,.14)
         for i in range(16):
             t=i*2.399 ;l=(i/15)**.64;H=math.sqrt(max(0,1-l*l))
             r=rng.uniform(.0039,.0072)
-            uv('小さい蕾',(x+.030*l*cos(t),y+.027*l*sin(t),z+.025*H),(r,r*.90,r*.80),broc,8,6,.19)
-    for a in [1,3,5]:leaf('ブロッコリーの小さな葉',(.007,0,.039),(.071*cos(a),.071*sin(a),.067),.017,green,a,.011,True)
+            uv('小さい蕾',(x+.030*l*cos(t),y+.027*l*sin(t),z+.025*H),(r,r*.90,r*.80),broc,7,4,.19)
+    for a in [1,3,5]:leaf('ブロッコリーの小さな葉',(.007,0,.039),(.071*cos(a),.071*sin(a),.067),.017,green,a,.011,True,compact_veins=True)
 def cucumber():
     form('微妙に曲がったきゅうり',[(z,x,0,a,b) for z,x,a,b in [(0,-.024,.006,.007),(.018,-.017,.014,.014),(.060,-.001,.015,.015),(.110,.010,.015,.015),(.165,.008,.014,.013),(.203,-.002,.011,.011),(.214,-.006,.006,.007)]],darkgreen,8,.04)
     for i in range(35):
@@ -223,8 +235,8 @@ def cucumber():
         uv('細かなきゅうり突起',(x+.0136*cos(a),.0134*sin(a),z),(.0015,.0016,.0018),kale,8,6,.1)
     line('短いきゅうり軸',[(-.006,0,.213),(-.007,0,.222),(-.010,0,.228)],.0028,green)
 def pepper():
-    form('パプリカの黄いろい肩',[(z,0,0,a,b) for z,a,b in [(0,.017,.015),(.011,.032,.028),(.045,.036,.031),(.077,.039,.037),(.093,.029,.028),(.087,.016,.015),(.088,.005,.005)]],paprika,4,.118)
-    line('折れ曲がる太いへた',[(0,0,.085),(.001,0,.100),(.008,-.004,.116),(.016,-.015,.121)],.007,green)
+    form('パプリカの黄いろい肩',[(z,0,0,a,b) for z,a,b in [(0,.017,.015),(.011,.032,.028),(.045,.036,.031),(.077,.039,.037),(.093,.029,.028),(.087,.016,.015),(.088,.005,.005)]],paprika,4,.118,n=24)
+    line('折れ曲がる太いへた',[(0,0,.085),(.001,0,.100),(.008,-.004,.116),(.016,-.015,.121)],.007,green,compact=True)
 def squash():
     form('筋のある小かぼちゃ',[(z,0,0,a,b) for z,a,b in [(0,.039,.038),(.018,.073,.068),(.046,.100,.092),(.096,.103,.101),(.134,.084,.078),(.143,.055,.054),(.136,.024,.024),(.135,.009,.011)]],pump,9,.105)
     for j in range(9):
@@ -350,5 +362,5 @@ s['using_assets']='File > Append > produce.blend > Collection > Produce | ... ; 
 s.render.image_settings.file_format='PNG'
 s.render.filepath='//produce-catalog.png'
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'produce.blend'),compress=True)
-(OUT/'produce.json').write_text(json.dumps(dict(edition='1.0',units='meter',asset_file='produce.blend',assets=assets),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+(OUT/'produce.json').write_text(json.dumps(dict(edition='1.1',units='meter',asset_file='produce.blend',assets=assets),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 if '--render' in sys.argv: bpy.ops.render.render(write_still=True)

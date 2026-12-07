@@ -7,12 +7,13 @@ bpy.ops.wm.open_mainfile(filepath=str(p/'produce.blend'))
 s=bpy.context.scene
 bpy.data.collections.remove(bpy.data.collections['SHOWROOM | single props'])
 rng=random.Random(62012)
+bpy.context.preferences.filepaths.save_version=0
 palette=bpy.data.materials
 def light_box(name,at,dims,mat,col,bv=.008):
     bpy.ops.mesh.primitive_cube_add(size=1,location=at);o=bpy.context.object;o.name=name;o.dimensions=dims
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
     for c in list(o.users_collection):c.objects.unlink(o)
-    col.objects.link(o);o.data.materials.append(palette['こね土｜'+mat])
+    col.objects.link(o);o.data.materials.append(palette['KN | '+mat])
     b=o.modifiers.new('手前の丸み','BEVEL');b.width=bv;b.segments=4
     o.modifiers.new('面法線','WEIGHTED_NORMAL')
     return o
@@ -27,7 +28,7 @@ def case(c,key,x,y,z,k=1):
 def rootveg(c,key,x,y,z,k=1,a=0):
     return prop(c,key,x,y,z,-1.46,k,a)
 def counter(c):
-    name='杉板・縦目'
+    name='wood.chestnut'
     for x in (-.52,.52):
         for y in (-.235,.235):
             light_box('杉のたな脚',(x,y,.313),(.059,.064,.626),name,c)
@@ -86,7 +87,7 @@ def display(id,n,fn):
 bins=[display('long-vegetable-crate','大根・長ねぎ・人参の木箱',longbox),display('greens-crate','青菜の木箱',greens),display('vegetable-counter','スーパーの二段青果台',counter)]
 show=bpy.data.collections.new('SHOWROOM | displays');s.collection.children.link(show)
 for c,at in zip(bins,[(-.55,-.60,0),(.36,-.65,0),(0,.23,0)]):make_instance(show,c.name,at,(0,0,0),1)
-light_box('展示の床',(0,0,-.032),(16,16,.055),'背景',show)
+light_box('展示の床',(0,0,-.032),(16,16,.055),'studio.bisque',show)
 cam=s.camera;cam.location=(1.65,-3.9,3.1);cam.rotation_euler=(Vector((0,-.05,.27))-cam.location).to_track_quat('-Z','Y').to_euler()
 cam.data.ortho_scale=2.56
 s.render.resolution_x=1440;s.render.resolution_y=1100;s.cycles.samples=20

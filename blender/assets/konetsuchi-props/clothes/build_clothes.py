@@ -10,21 +10,19 @@ S=bpy.context.scene
 S.name='KONETSUCHI • Clothes showroom'
 S.unit_settings.system='METRIC'
 bpy.context.preferences.filepaths.save_version=0
-def mat(n,h,grain=False):
-    m=bpy.data.materials.new(n); m.use_nodes=True
-    c=tuple((int(h[i:i+2],16)/255)**2.2 for i in [0,2,4]);m.diffuse_color=(*c,1)
-    t=m.node_tree;p=t.nodes.get('Principled BSDF');p.inputs['Base Color'].default_value=(*c,1)
-    p.inputs['Roughness'].default_value=.45 if n=='Brass' else .72
-    if n=='Brass':
-        p.inputs['Metallic'].default_value=.65
-    else:
-        v=t.nodes.new('ShaderNodeTexCoord')
-        x=t.nodes.new('ShaderNodeVectorMath');x.operation='MULTIPLY';x.inputs[1].default_value=(5,6,.28) if grain else (1,1,1)
-        f=t.nodes.new('ShaderNodeTexNoise');f.inputs['Scale'].default_value=34 if grain else 110
-        d=t.nodes.new('ShaderNodeBump');d.inputs['Distance'].default_value=.0018;d.inputs['Strength'].default_value=.27
-        t.links.new(v.outputs['Object'],x.inputs[0]);t.links.new(x.outputs[0],f.inputs['Vector']);t.links.new(f.outputs['Fac'],d.inputs['Height']);t.links.new(d.outputs[0],p.inputs['Normal'])
-    return m
-oat=mat('Oat linen','e7d4b2');blue=mat('Indigo denim','466b83');gold=mat('Mustard canvas','bf913f');sage=mat('Sage cotton','8fa786');rust=mat('Brick wool','b56961');dark=mat('Warm charcoal','494448');brass=mat('Brass','b18a52');thread=mat('Stitching','fae9ca');wood=mat('Oiled chestnut','9f7756',True);ivory=mat('Ivory rubber','ede2d6');teal=mat('Aged painted steel','607c77')
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from palette import surface
+oat=surface("cloth.oat","e7d4b2",finish="linen",noise=88.,depth=.0011)
+blue=surface("cloth.indigo","466b83",finish="cloth",noise=105.,depth=.0011)
+gold=surface("cloth.mustard","bf913f",finish="linen",noise=92.,depth=.0010)
+sage=surface("cloth.sage","8fa786",finish="cloth",noise=99.,depth=.0010)
+rust=surface("cloth.brick","b56961",finish="wool",noise=91.,depth=.0014)
+dark=surface("cloth.charcoal","494448",finish="matte",noise=100.)
+brass=surface("metal.brass")
+thread=surface("cloth.thread","fae9ca",finish="cloth",noise=115.,depth=.0007)
+wood=surface("wood.chestnut")
+ivory=surface("rubber.ivory","ede2d6",finish="rubber")
+teal=surface("enamel.teal")
 def put(o,n,m):
     o.name=n;o.data.materials.append(m);return o
 def bevel(o,r):
@@ -162,7 +160,7 @@ for k,j,fn in spec:
     S.collection.objects.link(inst);assets.append(inst)
     entries.append(dict(id=k,label_ja=j,collection=c.name,dimensions_m=[round(v,3) for v in dims],parts=len(obj),origin='center-base',front='-Y'))
 for i,o in enumerate(assets):o.location=((i%4-1.5)*1.42,(1-i//4)*1.45,0)
-background=mat('Studio bisque','cab8ad');floor=box('Preview floor',(0,0,-.045),(200,200,.08),background)
+background=surface('studio.bisque');floor=box('Preview floor',(0,0,-.045),(200,200,.08),background)
 S.world=bpy.data.worlds.new('Studio ambient');S.world.use_nodes=True;S.world.node_tree.nodes.get('Background').inputs[1].default_value=.42
 def point(o,xyz):o.rotation_euler=(Vector(xyz)-o.location).to_track_quat('-Z','Y').to_euler()
 for n,xyz,p,size,color in [('Key',(-2,-3,5),480,5,(1,.81,.67)),('Fill',(4,-1,3),280,4,(.73,.85,1)),('Rim',(0,4,5),400,3,(1,.94,.8))]:
@@ -175,7 +173,7 @@ S.view_settings.view_transform='AgX';S.render.filepath='//clothing-overview.png'
 bpy.ops.wm.save_as_mainfile(filepath=str(O/'clothing.blend'),compress=True)
 (O/'manifest.json').write_text(json.dumps(dict(schema=1,category='clothes',blend='clothing.blend',assets=entries),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 if 'preview' in A:
-    (O/'thumbs').mkdir(exist_ok=True);S.render.resolution_x=400;S.render.resolution_y=400;S.cycles.samples=24
+    (O/'thumbs').mkdir(exist_ok=True);S.render.resolution_x=400;S.render.resolution_y=400;S.cycles.samples=16
     for i,(o,e) in enumerate(zip(assets,entries)):
         for a in assets:a.hide_render=a!=o
         o.location=(0,0,0);w,d,h=e['dimensions_m'];s=max(w,d,h);cam.location=(s*.38,-s*2.1,h*.58+s*.74)

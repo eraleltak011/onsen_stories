@@ -44,3 +44,36 @@ for kind,path in sets:
     assert not [(i.name,i.filepath) for i in bpy.data.images if i.source=='FILE' and i.filepath and not i.packed_file]
     print('OK',kind,len(checks['assets']))
 print('VERIFIED_COLLECTIONS',n)
+
+# Cross-file append in one scene, both repeating a collection and mixing categories.
+from palette import MATERIAL_TAG, SIGNATURE_TAG, consolidate_materials, surface
+bpy.ops.wm.read_factory_settings(use_empty=True)
+seen={}
+for kind,path in sets:
+    for a in json.loads((P/path).read_text())["assets"]:
+        row=place(kind,a["collection"],(0,0,0))
+        if kind=="display":
+            items=[x for x in row.instance_collection.objects if x.instance_collection]
+            assert items and len({x.instance_collection for x in items})<len(items),(a,"expected nested shared assets")
+        seen[(kind,a["collection"])]=row.instance_collection
+materials=[m for m in bpy.data.materials if m.get(MATERIAL_TAG)]
+ids=[m[MATERIAL_TAG] for m in materials]
+assert len(ids)==len(set(ids)),[(m.name,m[MATERIAL_TAG]) for m in materials]
+assert len(ids)<=64, len(ids)
+assert all(m.get(SIGNATURE_TAG) for m in materials)
+for tag,channel,floor in [
+    ("wood.chestnut","Coat Weight",.45),("enamel.teal","Coat Weight",.55),
+    ("cloth.indigo","Sheen Weight",.40),("cloth.brick","Sheen Weight",.55),
+    ("record.ebony","Coat Weight",.40),
+]:
+    m=next(m for m in materials if m[MATERIAL_TAG]==tag)
+    assert m.node_tree.nodes["Principled BSDF"].inputs[channel].default_value>=floor,(tag,channel)
+for (kind,name),old in seen.items():
+    v=place(kind,name,(2,0,0));assert v.instance_collection==old
+assert len([m for m in bpy.data.materials if m.get(MATERIAL_TAG)])==len(ids)
+wood=surface('wood.chestnut'); duplicate=wood.copy()
+assert consolidate_materials([duplicate],preferred=[wood])==1
+edit=wood.copy(); edit.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=.92
+assert consolidate_materials([edit],preferred=[wood])==0
+assert bpy.data.materials.get(edit.name)==edit
+print("VERIFIED_SHARED_MATERIALS",len(ids))
