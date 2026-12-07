@@ -1,0 +1,245 @@
+{
+  "category": "records",
+  "art_style": "Clay rounded forms and directional walnut texture",
+  "asset_count": 14,
+  "assets": [
+    {
+      "id": "vinyl_12in",
+      "name_ja": "12インチ盤 / 朱ラベル",
+      "collection": "REC / vinyl_12in",
+      "nominal_size_m": [
+        0.3,
+        0.3,
+        0.006
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 12
+    },
+    {
+      "id": "sleeve_blue_hour",
+      "name_ja": "紙ジャケット / ブルーアワー",
+      "collection": "REC / sleeve_blue_hour",
+      "nominal_size_m": [
+        0.315,
+        0.017,
+        0.315
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 10
+    },
+    {
+      "id": "sleeve_clay_beat",
+      "name_ja": "紙ジャケット / クレイ・ビート",
+      "collection": "REC / sleeve_clay_beat",
+      "nominal_size_m": [
+        0.315,
+        0.017,
+        0.315
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 9
+    },
+    {
+      "id": "sleeve_evening_line",
+      "name_ja": "紙ジャケット / 夕暮れ線",
+      "collection": "REC / sleeve_evening_line",
+      "nominal_size_m": [
+        0.315,
+        0.017,
+        0.315
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 8
+    },
+    {
+      "id": "display_now_playing",
+      "name_ja": "試聴中のLPと木製スタンド",
+      "collection": "REC / display_now_playing",
+      "nominal_size_m": [
+        0.39,
+        0.25,
+        0.37
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 25
+    },
+    {
+      "id": "bin_empty",
+      "name_ja": "木箱 / 空",
+      "collection": "REC / bin_empty",
+      "nominal_size_m": [
+        0.43,
+        0.44,
+        0.29
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 19
+    },
+    {
+      "id": "bin_full",
+      "name_ja": "中古レコード木箱 / 12枚入り",
+      "collection": "REC / bin_full",
+      "nominal_size_m": [
+        0.44,
+        0.49,
+        0.36
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 49
+    },
+    {
+      "id": "turntable",
+      "name_ja": "木台のレコードプレーヤー",
+      "collection": "REC / turntable",
+      "nominal_size_m": [
+        0.465,
+        0.37,
+        0.127
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 26
+    },
+    {
+      "id": "speaker_pair",
+      "name_ja": "ウォールナットのスピーカー / 2本",
+      "collection": "REC / speaker_pair",
+      "nominal_size_m": [
+        0.53,
+        0.21,
+        0.37
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 22
+    },
+    {
+      "id": "amp",
+      "name_ja": "ステレオアンプ / アナログ針",
+      "collection": "REC / amp",
+      "nominal_size_m": [
+        0.405,
+        0.27,
+        0.125
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 26
+    },
+    {
+      "id": "headphones",
+      "name_ja": "試聴用ヘッドフォンと木製台",
+      "collection": "REC / headphones",
+      "nominal_size_m": [
+        0.235,
+        0.21,
+        0.34
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 10
+    },
+    {
+      "id": "cleaning_kit",
+      "name_ja": "盤クリーナーとブラシ",
+      "collection": "REC / cleaning_kit",
+      "nominal_size_m": [
+        0.29,
+        0.15,
+        0.14
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 7
+    },
+    {
+      "id": "genre_tabs",
+      "name_ja": "仕切り札 / JAZZ・SOUL・CITY POP",
+      "collection": "REC / genre_tabs",
+      "nominal_size_m": [
+        0.322,
+        0.1,
+        0.357
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 9
+    },
+    {
+      "id": "counter_sign",
+      "name_ja": "レコード店の卓上サイン",
+      "collection": "REC / counter_sign",
+      "nominal_size_m": [
+        0.256,
+        0.18,
+        0.305
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "front": "-Y",
+      "mesh_and_curve_parts": 10
+    }
+  ]
+}

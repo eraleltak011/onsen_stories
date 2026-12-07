@@ -1,0 +1,36 @@
+{
+  "units": "meter",
+  "asset_file": "produce-displays.blend",
+  "assets": [
+    {
+      "id": "long-vegetable-crate",
+      "collection": "Display | long-vegetable-crate",
+      "label": "大根・長ねぎ・人参の木箱",
+      "meters": [
+        0.652,
+        0.474,
+        0.237
+      ]
+    },
+    {
+      "id": "greens-crate",
+      "collection": "Display | greens-crate",
+      "label": "青菜の木箱",
+      "meters": [
+        0.625,
+        0.454,
+        0.246
+      ]
+    },
+    {
+      "id": "vegetable-counter",
+      "collection": "Display | vegetable-counter",
+      "label": "スーパーの二段青果台",
+      "meters": [
+        1.18,
+        0.618,
+        0.842
+      ]
+    }
+  ]
+}

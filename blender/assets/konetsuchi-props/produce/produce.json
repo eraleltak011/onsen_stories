@@ -1,0 +1,259 @@
+{
+  "edition": "1.0",
+  "units": "meter",
+  "asset_file": "produce.blend",
+  "assets": [
+    {
+      "id": "daikon",
+      "label": "葉つき大根",
+      "english": "Daikon",
+      "collection": "Produce | daikon",
+      "category": "野菜",
+      "dimensions_cm": [
+        18.6,
+        14.9,
+        39.1
+      ]
+    },
+    {
+      "id": "carrot",
+      "label": "葉つき人参",
+      "english": "Carrot",
+      "collection": "Produce | carrot",
+      "category": "野菜",
+      "dimensions_cm": [
+        11.0,
+        11.2,
+        28.1
+      ]
+    },
+    {
+      "id": "eggplant",
+      "label": "なす",
+      "english": "Eggplant",
+      "collection": "Produce | eggplant",
+      "category": "野菜",
+      "dimensions_cm": [
+        8.3,
+        7.7,
+        19.7
+      ]
+    },
+    {
+      "id": "tomato",
+      "label": "完熟トマト",
+      "english": "Tomato",
+      "collection": "Produce | tomato",
+      "category": "野菜",
+      "dimensions_cm": [
+        8.8,
+        8.4,
+        8.5
+      ]
+    },
+    {
+      "id": "cherry-tomatoes",
+      "label": "房つきミニトマト",
+      "english": "Cherry tomatoes",
+      "collection": "Produce | cherry-tomatoes",
+      "category": "野菜",
+      "dimensions_cm": [
+        12.7,
+        9.1,
+        6.4
+      ]
+    },
+    {
+      "id": "potatoes",
+      "label": "じゃがいも3個",
+      "english": "Potatoes",
+      "collection": "Produce | potatoes",
+      "category": "野菜",
+      "dimensions_cm": [
+        16.4,
+        13.7,
+        7.1
+      ]
+    },
+    {
+      "id": "onion",
+      "label": "玉ねぎ",
+      "english": "Onion",
+      "collection": "Produce | onion",
+      "category": "野菜",
+      "dimensions_cm": [
+        8.9,
+        8.5,
+        10.4
+      ]
+    },
+    {
+      "id": "cabbage",
+      "label": "キャベツ",
+      "english": "Cabbage",
+      "collection": "Produce | cabbage",
+      "category": "野菜",
+      "dimensions_cm": [
+        17.2,
+        16.6,
+        17.3
+      ]
+    },
+    {
+      "id": "broccoli",
+      "label": "ブロッコリー",
+      "english": "Broccoli",
+      "collection": "Produce | broccoli",
+      "category": "野菜",
+      "dimensions_cm": [
+        16.6,
+        15.8,
+        16.5
+      ]
+    },
+    {
+      "id": "cucumber",
+      "label": "きゅうり",
+      "english": "Cucumber",
+      "collection": "Produce | cucumber",
+      "category": "野菜",
+      "dimensions_cm": [
+        5.6,
+        3.1,
+        22.8
+      ]
+    },
+    {
+      "id": "yellow-pepper",
+      "label": "黄パプリカ",
+      "english": "Yellow pepper",
+      "collection": "Produce | yellow-pepper",
+      "category": "野菜",
+      "dimensions_cm": [
+        8.2,
+        7.6,
+        12.2
+      ]
+    },
+    {
+      "id": "kabocha",
+      "label": "かぼちゃ",
+      "english": "Kabocha",
+      "collection": "Produce | kabocha",
+      "category": "野菜",
+      "dimensions_cm": [
+        20.9,
+        20.0,
+        16.8
+      ]
+    },
+    {
+      "id": "scallions",
+      "label": "長ねぎの束",
+      "english": "Scallions",
+      "collection": "Produce | scallions",
+      "category": "野菜",
+      "dimensions_cm": [
+        10.4,
+        5.4,
+        33.3
+      ]
+    },
+    {
+      "id": "shimeji",
+      "label": "ぶなしめじ",
+      "english": "Shimeji",
+      "collection": "Produce | shimeji",
+      "category": "野菜",
+      "dimensions_cm": [
+        15.4,
+        11.5,
+        12.0
+      ]
+    },
+    {
+      "id": "radish",
+      "label": "ラディッシュの束",
+      "english": "Radishes",
+      "collection": "Produce | radish",
+      "category": "野菜",
+      "dimensions_cm": [
+        13.1,
+        10.6,
+        11.0
+      ]
+    },
+    {
+      "id": "apple",
+      "label": "りんご",
+      "english": "Apple",
+      "collection": "Produce | apple",
+      "category": "野菜",
+      "dimensions_cm": [
+        9.2,
+        8.9,
+        10.0
+      ]
+    },
+    {
+      "id": "sweet-potato",
+      "label": "さつまいも",
+      "english": "Sweet potatoes",
+      "collection": "Produce | sweet-potato",
+      "category": "野菜",
+      "dimensions_cm": [
+        16.3,
+        17.9,
+        10.5
+      ]
+    },
+    {
+      "id": "lettuce",
+      "label": "レタス",
+      "english": "Lettuce",
+      "collection": "Produce | lettuce",
+      "category": "野菜",
+      "dimensions_cm": [
+        21.9,
+        19.0,
+        13.9
+      ]
+    },
+    {
+      "id": "cedar-crate",
+      "label": "杉の青果木箱",
+      "english": "Cedar crate",
+      "collection": "Produce | cedar-crate",
+      "category": "売り場",
+      "dimensions_cm": [
+        53.0,
+        38.5,
+        17.4
+      ]
+    },
+    {
+      "id": "plastic-tray",
+      "label": "青果トレイ",
+      "english": "Produce tray",
+      "collection": "Produce | plastic-tray",
+      "category": "売り場",
+      "dimensions_cm": [
+        40.2,
+        30.8,
+        10.2
+      ]
+    },
+    {
+      "id": "price-cards",
+      "label": "差し替え式値札",
+      "english": "Price cards",
+      "collection": "Produce | price-cards",
+      "category": "売り場",
+      "dimensions_cm": [
+        28.1,
+        4.6,
+        5.8
+      ]
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "category": "clothes",
+  "blend": "clothing.blend",
+  "assets": [
+    {
+      "id": "denim-jacket",
+      "label_ja": "デニムジャケット",
+      "collection": "Clothes denim-jacket",
+      "dimensions_m": [
+        0.615,
+        0.081,
+        0.75
+      ],
+      "parts": 18,
+      "origin": "center-base",
+      "front": "-Y"
+    },
+    {
+      "id": "crew-shirt",
+      "label_ja": "セージ色のTシャツ",
+      "collection": "Clothes crew-shirt",
+      "dimensions_m": [
+        0.611,
+        0.076,
+        0.57
+      ],
+      "parts": 8,
+      "origin": "center-base",
+      "front": "-Y"
+    },
+    {
+      "id": "linen-dress",
+      "label_ja": "腰ひも付きワンピース",
+      "collection": "Clothes linen-dress",
+      "dimensions_m": [
+        0.48,
+        0.089,
+        0.976
+      ],
+      "parts": 8,
+      "origin": "center-base",
+      "front": "-Y"
+    },
+    {
+      "id": "jeans",
+      "label_ja": "ストレートデニム",
+      "collection": "Clothes jeans",
+      "dimensions_m": [
+        0.402,
+        0.094,
+        1.042
+      ],
+      "parts": 14,
+      "origin": "center-base",
+      "front": "-Y"
+    },
+    {
+      "id": "folded-knit-stack",
+      "label_ja": "畳んだ服4枚",
+      "collection": "Clothes folded-knit-stack",
+      "dimensions_m": [
+        0.399,
+        0.295,
+        0.236
+      ],
+      "parts": 13,
+      "origin": "center-base",
+      "front": "-Y"
+    },
+    {
+      "id": "canvas-tote",
+      "label_ja": "帆布トート",
+      "collection": "Clothes canvas-tote",
+      "dimensions_m": [
+        0.381,
+        0.143,
+        0.481
+      ],
+      "parts": 10,
+      "origin": "center-base",
+      "front": "-Y"
+    },
+    {
+      "id": "felt-hat",
+      "label_ja": "フェルト帽",
+      "collection": "Clothes felt-hat",
+      "dimensions_m": [
+        0.402,
+        0.342,
+        0.194
+      ],
+      "parts": 4,
+      "origin": "center-base",
+      "front": "-Y"
+    },
+    {
+      "id": "canvas-sneakers",
+      "label_ja": "帆布スニーカー",
+      "collection": "Clothes canvas-sneakers",
+      "dimensions_m": [
+        0.306,
+        0.346,
+        0.137
+      ],
+      "parts": 18,
+      "origin": "center-base",
+      "front": "-Y"
+    },
+    {
+      "id": "clothes-rack",
+      "label_ja": "ハンガーラック",
+      "collection": "Clothes clothes-rack",
+      "dimensions_m": [
+        1.248,
+        0.445,
+        1.568
+      ],
+      "parts": 12,
+      "origin": "center-base",
+      "front": "-Y"
+    },
+    {
+      "id": "fitting-bench",
+      "label_ja": "試着用の木製ベンチ",
+      "collection": "Clothes fitting-bench",
+      "dimensions_m": [
+        0.91,
+        0.428,
+        0.449
+      ],
+      "parts": 12,
+      "origin": "center-base",
+      "front": "-Y"
+    },
+    {
+      "id": "wool-scarf",
+      "label_ja": "ウールマフラー",
+      "collection": "Clothes wool-scarf",
+      "dimensions_m": [
+        0.276,
+        0.064,
+        0.809
+      ],
+      "parts": 22,
+      "origin": "center-base",
+      "front": "-Y"
+    }
+  ]
+}
