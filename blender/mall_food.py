@@ -37,6 +37,22 @@ R.back_wall(mat=mm['stone_wall'], beams=False, gaps=[(AX0, AX1, 0.0, 3.6), (EX0,
 R.side_walls(mat=mm['stone_wall'], posts=False)
 R.roof()
 modern.ceiling_cove(R, mm, -0.3, C + 0.3, 0.0, D, 4.6)
+# This floor is all white stone, glass and lit cases: pull exposure down so whites stop clipping.
+R.scene.view_settings.exposure = -1.0
+mm['cove'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 1.4
+# brass inlay in the terrazzo: a border band and a compass star in the open middle of the floor
+inlay = mm.get('gold') or R.M['brass']
+for (a, b, c, d) in ((2.6, 13.4, 1.6, 1.66), (2.6, 13.4, 6.9, 6.96), (2.6, 2.66, 1.6, 6.96), (13.34, 13.4, 1.6, 6.96)):
+    rbox(f'inlay_border_{a}_{c}', a, c, 0.05, b, d, 0.068, inlay, r=0.005)
+for (a, b, c, d) in ((2.8, 13.2, 1.8, 1.83), (2.8, 13.2, 6.73, 6.76)):
+    rbox(f'inlay_inner_{a}_{c}', a, c, 0.05, b, d, 0.067, inlay, r=0.005)
+for k in range(8):
+    ang = k * math.pi / 4
+    ln = 1.1 if k % 2 == 0 else 0.6
+    ray = rbox(f'inlay_ray_{k}', -0.025, 0, 0.05, 0.025, ln, 0.068, inlay, r=0.005)
+    ray.location, ray.rotation_euler = (8.0, 4.28, 0.0), (0, 0, ang)
+cyl('inlay_ring', 8.0, 4.28, 0.05, 0.066, 0.75, inlay, verts=48)
+cyl('inlay_ring_in', 8.0, 4.28, 0.05, 0.067, 0.7, mm['terrazzo'], verts=48)
 modern.wall_panels(R, mm, skip=((AX0, AX1, 0, 3.6), (EX0, EX1, 0, 5.4)), z1=4.55)
 for x in (AX0 - 0.15, AX1 + 0.15):                           # stone pilasters framing the arcade
     rbox(f'arcade_pilaster_{x:.1f}', x - 0.3, D - 0.2, 0, x + 0.3, D + 0.05, 4.6, mm['stone_wall'], r=0.04)

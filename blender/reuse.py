@@ -22,6 +22,8 @@ from room_kit import Room  # noqa: E402
 R = Room('reuse', '路地のリユース店', '', cols=16, rows=11)
 M, P, C, D = R.M, R.P, R.cols, R.rows
 X = rp.mats(R)
+import kit  # noqa: E402
+kit.preload('records', 'bin_full', 'genre_tabs', 'display_now_playing', 'speaker_pair')
 green = R.mat('valance_green', '#5f8a4a', rough=0.8, bump=0.4, scale=16, sheen=0.6)
 cream = R.mat('valance_cream', '#f4e6c8', rough=0.8, bump=0.4, scale=16, sheen=0.6)
 plaster_b = R.mat('plaster_blue', '#b2c6bc', rough=0.95, bump=0.8, scale=3.5)
@@ -88,7 +90,11 @@ for i in range(2):
     rp.cup(R, f'cup_r_{i}', HX1 + 0.3 + i * 0.35, HY0 + 0.3, 0.19, s=1.1, mat=M['celadon'] if i else None)
 rp.fan(R, 'fan', HX1 + 0.48, HY0 + 0.32, 1.62, s=1.35, turn=0.3)
 rp.racket(R, 'racket', 11.75, D - 0.4, 0.0, lean=0.15, turn=0.1)
-rp.slat_crate(R, 'crate', 12.25, D - 0.95, 13.35, D - 0.25, h=0.6, filler=X['blue'])
+# used-record crates from the prop library (1.6 scene units per metre ~ the shop's furniture scale)
+for k, x in enumerate((12.15, 13.02)):
+    kit.put('records', 'bin_full', (x, D - 0.6, 0.0), scale=1.9, name=f'record_bin_{k}')
+kit.put('records', 'genre_tabs', (12.6, D - 0.66, 0.69), scale=1.7, name='record_tabs')
+kit.put('records', 'display_now_playing', (12.6, D - 0.32, 0.69), scale=1.8, heading=0.1, name='record_now_playing')
 
 # ---------------------------------------------------------------- left: bookcase with cameras, LP bins, cassettes
 BY0, BY1 = 6.3, D - 0.6
