@@ -44,7 +44,8 @@ DOORS = [
     ('bath-door', 10.6, 13.4, 'bath', ('vermilion', '女')),
     ('lounge-door', 15.3, 17.9, 'lounge', ('moss_cloth', '休憩')),
 ]
-SLIDING = ['bath-door']           # 女湯 only: 男湯 is closed for now
+SLIDING = ['bath-door', 'courtyard-door']   # 女湯 and the garden sash; 男湯 is closed for now
+LATTICE = ['bath-door']           # lattice doors among SLIDING (the rest are glass sashes)
 RIGHT_OPEN = (2 * RD, 4 * RD)    # shop passage (rows 4-5)
 FRONT_OPEN = (9.0, 11.0)         # back to the 番台: 2 cells, like a real doorway
 
@@ -191,8 +192,8 @@ for did, x0, x1, kind, cloth in DOORS:
     elif kind == 'bath':
         changing_room(did, x0, x1)
         clay.lattice_door(f'{did}_door', x0, x1, BY0 + 0.05, DOOR_H, M['wood'],
-                          M['paper_glow'] if did in SLIDING else M['paper'], bars=7)
-        if did not in SLIDING:     # 男湯: closed for now
+                          M['paper_glow'] if did in LATTICE else M['paper'], bars=7)
+        if did not in LATTICE:     # 男湯: closed for now
             clay.sign(f'{did}_closed', (x0 + x1) / 2, BY0 - 0.05, 1.7, 1.1, 0.5, M['wood_light'], '準備中',
                       M['wood_dark'], size=0.3)
     else:
@@ -346,9 +347,13 @@ if not PREVIEW:
     panel = {}
     for did in SLIDING:
         x0, x1 = next((d[1], d[2]) for d in DOORS if d[0] == did)
-        pre = f'{did}_door_'
-        panel[did] = ([o for o in scene.objects if o.name.startswith((pre + 'frame_1_', pre + 'bar_1_', pre + 'paper_1'))],
-                      (x1 - x0) / 2)
+        if did in LATTICE:
+            pre = f'{did}_door_'
+            pfx = (pre + 'frame_1_', pre + 'bar_1_', pre + 'paper_1')
+        else:
+            pre = f'{did}_sash_'
+            pfx = (pre + 'frame_1_', pre + 'kick_1', pre + 'glass_1')
+        panel[did] = ([o for o in scene.objects if o.name.startswith(pfx)], (x1 - x0) / 2)
     base_x = {o.name: o.location.x for objs, _ in panel.values() for o in objs}
     for k, frac in enumerate(SLIDE_FRAMES):
         if k == 0:

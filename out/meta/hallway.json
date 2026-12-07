@@ -28,6 +28,15 @@
  "anchors": {},
  "doors": {
   "hallway": {
+   "courtyard-door": {
+    "rect": [
+     244,
+     218,
+     158,
+     230
+    ],
+    "frames": 5
+   },
    "bath-door": {
     "rect": [
      746,
