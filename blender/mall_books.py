@@ -76,6 +76,18 @@ for i, y in enumerate((D - 1.5, 8.0)):
 modern.flowers('left_blossom', R, 0.6, 5.2, 1.5, size=1.6)
 props.plant('left_ivy', 0.5, 6.8, z=1.5, size=0.9)
 cyl('left_lamp', 0.6, 10.8, 1.5, 1.9, 0.28, mm['cove'], verts=16)
+# tall corner bookcases filling the back-left wall, with a library ladder
+shelf_run('corner_books', 0.3, D - 0.75, 4.0, D - 0.1, 3.6, rows=5)
+rbox('corner_books_crown', 0.2, D - 0.85, 3.6, 4.1, D - 0.05, 3.78, M['wood_dark'], r=0.03)
+rbox('ladder_rail', 0.3, D - 0.88, 3.3, 4.0, D - 0.82, 3.36, mm['gold'], r=0.01)
+for k, x in enumerate((2.55, 3.05)):
+    lad = rbox(f'ladder_side_{k}', -0.03, -0.03, 0.0, 0.03, 0.03, 3.45, M['wood_light'], r=0.01)
+    lad.location, lad.rotation_euler = (x, D - 1.55, 0.06), (math.radians(-11), 0, 0)
+for k in range(9):
+    z = 0.35 + k * 0.36
+    rung = rbox(f'ladder_rung_{k}', 2.55, -0.02, -0.02, 3.05, 0.02, 0.02, M['wood_light'], r=0.008)
+    rung.location = (0.0, D - 1.55 + z * math.tan(math.radians(11)), 0.06 + z)
+rbox('reading_rug', 1.2, D - 3.9, 0.06, 3.9, D - 2.1, 0.068, R.mat('rug_plum', '#8a4a58', rough=0.9, bump=0.6, scale=30), r=0.05)
 R.block('long-bookshelves-back', 0.0, D - 2.0, 4.0, D)
 R.block('long-bookshelves-middle', 0.0, D - 4.0, 1.05, D - 2.0)
 R.block('long-bookshelves-front', 0.0, 4.0, 1.05, D - 4.0)
@@ -118,7 +130,26 @@ rbox('cafe_wall', KX0 - 0.2, D - 0.08, 1.3, C, D, 4.2, plum, r=0.02)
 rbox('espresso', 18.6, D - 0.65, 1.3, 19.6, D - 0.15, 2.1, mm['steel'], r=0.08)
 for i in range(4):
     cyl(f'cafe_cup_{i}', 17.0 + i * 0.35, KY0 + 0.4, 1.3, 1.48, 0.12, M['white'], verts=14)
-rbox('coffee_sign', 17.0, D - 0.11, 2.6, 18.4, D - 0.06, 3.8, M['card_a'], r=0.02)
+chalk = R.mat('chalkboard', '#2f3a34', rough=0.85, bump=0.3, scale=20)
+rbox('coffee_sign_frame', 16.9, D - 0.12, 2.5, 18.5, D - 0.07, 3.9, M['wood'], r=0.02)
+rbox('coffee_sign', 17.0, D - 0.13, 2.6, 18.4, D - 0.09, 3.8, chalk, r=0.01)
+clay.text('coffee_sign_title', 'COFFEE', 17.7, D - 0.14, 3.45, 0.22, M['white'])
+for k in range(4):
+    rbox(f'coffee_sign_line_{k}', 17.15, D - 0.15, 3.05 - k * 0.15, 17.95 - 0.1 * (k % 2), D - 0.14, 3.08 - k * 0.15, M['white'], r=0.004)
+    rbox(f'coffee_sign_price_{k}', 18.05, D - 0.15, 3.05 - k * 0.15, 18.25, D - 0.14, 3.08 - k * 0.15, M['card_a'], r=0.004)
+# mug shelf on the plum wall
+rbox('mug_shelf', 18.7, D - 0.32, 2.55, 20.7, D - 0.08, 2.62, M['wood_light'], r=0.02)
+for k in range(5):
+    cyl(f'mug_{k}', 18.95 + k * 0.42, D - 0.2, 2.62, 2.84, 0.1, (M['white'], mm['sage_panel'], plum)[k % 3], verts=14)
+# coffee-bean jars on the back counter, a cake dome on the front counter
+for k in range(4):
+    x = 16.6 + k * 0.45
+    cyl(f'bean_jar_{k}', x, D - 0.4, 1.3, 1.62, 0.14, modern.case_glass(), verts=16)
+    cyl(f'bean_jar_beans_{k}', x, D - 0.4, 1.32, 1.5 - 0.04 * (k % 2), 0.12, R.mat('beans', '#4a2c1c', rough=0.5, bump=0.8, scale=60), verts=16)
+    cyl(f'bean_jar_lid_{k}', x, D - 0.4, 1.62, 1.68, 0.15, M['wood_light'], verts=16)
+modern.cake_stand('cafe_cakes', mm, 18.9, KY0 + 0.4, 1.3)
+modern.cloche('cafe_cloche', mm, 18.9, KY0 + 0.4, 1.62)
+modern.cake('cafe_cake_slice', mm, 'round', 20.0, KY0 + 0.4, 1.3, s=0.9)
 for i, x in enumerate((17.4, 19.2)):
     modern.pendant(f'cafe_pendant_{i}', mm, x, KY0 + 0.4, 3.0, R)
 R.block('cafe-counter', KX0 - 0.1, KY0 - 0.1, C, D)
@@ -156,6 +187,27 @@ for x0, x1 in ((0.0, 7.0), (14.0, C)):                         # low planters ma
     rbox(f'front_planter_{x0}', x0 + 0.2, 5.3, 0.06, x1 - 0.2, 5.9, 0.7, mm['sage_panel'], r=0.06)
     for i in range(int((x1 - x0) / 0.8)):
         blob(f'front_planter_{x0}_{i}', x0 + 0.6 + i * 0.8, 5.6, 0.85, 0.55, 0.4, 0.35, M['moss'])
+
+# closed-off front corners: low picture-book nook (left) and magazine rack + bench (right), nothing tall
+cyl('kids_rug', 3.4, 2.9, 0.06, 0.075, 1.5, R.mat('kids_rug', '#d9a85a', rough=0.9, bump=0.6, scale=30), verts=40)
+cyl('kids_rug_ring', 3.4, 2.9, 0.06, 0.08, 1.15, R.mat('kids_rug_ring', '#c8604a', rough=0.9, bump=0.6, scale=30), verts=40)
+cyl('kids_rug_in', 3.4, 2.9, 0.06, 0.085, 1.05, R.mat('kids_rug', '#d9a85a'), verts=40)
+shelf_run('picture_books', 1.0, 4.4, 5.8, 4.95, 0.75, rows=1)
+for k, (x, y, mat) in enumerate(((2.4, 2.3, covers[1]), (3.7, 1.9, covers[3]), (4.5, 3.2, covers[0]))):
+    cyl(f'kids_stool_{k}', x, y, 0.06, 0.38, 0.28, mat, verts=18)
+    cyl(f'kids_stool_top_{k}', x, y, 0.38, 0.44, 0.3, M['wood_light'], verts=18)
+for k in range(3):
+    b = rbox(f'floor_picture_book_{k}', -0.22, -0.16, 0.0, 0.22, 0.16, 0.04, covers[(k * 2) % 7], r=0.01)
+    b.location, b.rotation_euler = (2.9 + k * 0.5, 3.4 - k * 0.3, 0.08), (0, 0, 0.4 * k - 0.3)
+rbox('mag_rack_base', 15.0, 4.3, 0.06, 19.8, 4.9, 0.35, M['wood'], r=0.04)
+for k in range(10):
+    x = 15.2 + k * 0.45
+    mg = rbox(f'magazine_{k}', -0.18, -0.02, 0.0, 0.18, 0.02, 0.5, covers[(k * 3) % 7], r=0.01)
+    mg.location, mg.rotation_euler = (x + 0.18, 4.55 - 0.1 * (k % 2), 0.35), (math.radians(-22), 0, 0)
+rbox('mag_rack_back', 15.0, 4.8, 0.35, 19.8, 4.9, 0.85, M['wood'], r=0.03)
+props.bench('reading_bench', 17.4, 2.5, length=3.0)
+props.plant('front_fig_l', 6.4, 4.3, z=0.0, size=0.9)
+props.plant('front_fig_r', 14.6, 4.3, z=0.0, size=0.9)
 
 for y in (12.5, 8.0):
     R.lamp(0.0, y, sgn=1, z=3.8)
