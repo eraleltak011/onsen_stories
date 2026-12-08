@@ -196,6 +196,42 @@ blocking.append(('fan', FX - 0.4, FY - 0.4, FX + 0.4, D))
 props.plant('corner_plant', COLS - 0.6, D - 0.55, size=1.0)
 blocking.append(('plant', COLS - 1.05, D - 1.0, COLS, D))
 
+# ---------------------------------------------------------------- small dressing: dryer, clock, notices, bench things
+ink = C('ch_ink', '#3a2a22', bump=0.05)
+paper = C('ch_paper', '#f3e8d0', rough=0.7, bump=0.15)
+# coin-op hair dryer between the mirrors, its hose looping down to the counter
+rbox('dryer_box', VX - 0.28, 5.45, 1.5, VX, 6.15, 2.05, M['cream'], r=0.05)
+rbox('dryer_coin', VX - 0.3, 5.65, 1.7, VX - 0.27, 5.95, 1.9, M['brass'], r=0.01)
+rbox('dryer_label', VX - 0.3, 5.55, 1.92, VX - 0.27, 6.05, 2.0, M['vermilion'], r=0.01)
+for i in range(6):
+    t = i / 5
+    blob(f'dryer_hose_{i}', VX - 0.3 - 0.15 * math.sin(t * math.pi), 5.8 + 0.05 * t, 1.5 - 0.25 * math.sin(t * math.pi * 0.9),
+         0.09, 0.09, 0.09, M['charcoal'])
+dn = cyl('dryer_nozzle', 0, 0, 0, 0.3, 0.07, M['cream'], verts=12, r_top=0.05)
+dn.location, dn.rotation_euler = (VX - 0.45, 6.0, 1.27), (0, math.pi / 2, 0.3)
+# cotton swabs, comb and a pump bottle on the vanity
+cyl('swab_jar', VX - 0.5, 4.6, 1.22, 1.42, 0.08, M['mirror'], verts=14)
+for i in range(5):
+    cyl(f'swab_{i}', VX - 0.5 + 0.02 * math.cos(i), 4.6 + 0.02 * math.sin(i), 1.3, 1.52, 0.008, M['white'], verts=6)
+rbox('comb', VX - 0.62, 6.5, 1.22, VX - 0.3, 6.56, 1.26, M['vermilion'], r=0.01)
+cyl('pump_bottle', VX - 0.5, 7.0, 1.22, 1.5, 0.07, M['white'], verts=14)
+cyl('pump_head', VX - 0.5, 7.0, 1.5, 1.58, 0.025, M['charcoal'], verts=8)
+# wall clock over the bath door
+cyl('ch_clock', 0, 0, -0.04, 0.04, 0.34, paper, verts=32, rot=(math.pi / 2, 0, 0)).location = (7.5, BY0 - 0.1, 4.5)
+torus('ch_clock_rim', 7.5, BY0 - 0.12, 4.5, 0.36, 0.045, M['wood_dark'])
+for ang, ln in ((0.4, 0.18), (2.6, 0.26)):
+    h = rbox(f'ch_clock_hand_{ang}', -0.015, -0.01, 0.0, 0.015, 0.01, ln, ink, r=0.004)
+    h.location, h.rotation_euler = (7.5, BY0 - 0.17, 4.5), (0, ang, 0)
+# left wall notice above the basket shelves
+board = rbox('valuables_board', 0.0, 4.6, 3.55, 0.08, 6.8, 4.15, M['wood_dark'], r=0.03)
+t = clay.text('valuables_txt', '貴重品は番台へ', 0.1, 5.7, 3.85, 0.22, paper)
+t.rotation_euler = (math.pi / 2, 0, math.pi / 2)
+# on the bench: a folded towel and two empty milk bottles
+rbox('bench_towel', 2.3, 1.95, 0.5, 2.8, 2.5, 0.62, P['terry'], r=0.05)
+for i, y in enumerate((2.85, 3.05)):
+    cyl(f'bench_bottle_{i}', 2.55, y, 0.48, 0.78, 0.07, M['mirror'], verts=14, r_top=0.05)
+    cyl(f'bench_bottle_cap_{i}', 2.55, y, 0.78, 0.8, 0.055, M['paper'] if 'paper' in M else paper, verts=14)
+
 # lanterns on the side walls
 for i, (wx, y, sgn) in enumerate(((0.0, 9.6, 1), (COLS, 2.6, -1), (COLS, 9.0, -1))):
     x0, x1 = sorted((wx, wx + 0.32 * sgn))
