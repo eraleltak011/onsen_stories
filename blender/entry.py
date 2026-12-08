@@ -171,6 +171,58 @@ for i, (dx, tilt, col) in enumerate(((-0.06, 0.12, 'indigo'), (0.07, -0.1, 'verm
     cyl(f'umbrella_handle_{i}', 0.65 + dx, 3.3, 1.2, 1.38, 0.025, M['wood_dark']).rotation_euler = (tilt, -tilt, 0)
 blocking.append(('umbrellas', 0.3, 2.95, 1.0, 3.65))
 
+# ---------------------------------------------------------------- wall dressing, kamidana, shoes on the doma
+def side_text(name, body, x, y, z, size, mat, sgn):
+    t = clay.text(name, body, x, y, z, size, mat)
+    t.rotation_euler = (math.pi / 2, 0, sgn * math.pi / 2)
+    return t
+
+
+PAPER2 = clay.clay('notice_paper', hexrgb('#f3e8d0'), rough=0.7, bump=0.15)
+# left wall: framed "効能" board and a cork notice board with flyers
+rbox('kounou_frame', 0.0, 5.2, 1.9, 0.1, 7.2, 3.6, M['wood_dark'], r=0.03)
+rbox('kounou_paper', 0.0, 5.32, 2.02, 0.12, 7.08, 3.48, PAPER2, r=0.01)
+side_text('kounou_title', '効能', 0.14, 6.2, 3.15, 0.3, M['ink'], 1)
+for i in range(5):
+    rbox(f'kounou_line_{i}', 0.0, 5.55, 2.85 - i * 0.15, 0.13, 6.85 - 0.3 * (i % 2), 2.88 - i * 0.15, M['ink'], r=0.005)
+rbox('cork_board', 0.0, 1.0, 1.8, 0.1, 3.2, 3.2, clay.clay('cork', hexrgb('#b98a5a'), rough=0.9, bump=0.8, scale=40), r=0.03)
+for i, (y, z, col) in enumerate(((1.4, 2.6, 'vermilion'), (2.1, 2.75, 'paper'), (2.75, 2.5, 'moss_cloth'), (1.7, 2.05, 'paper'),
+                                 (2.5, 2.0, 'indigo'))):
+    rbox(f'flyer_{i}', 0.0, y - 0.25, z - 0.3, 0.13, y + 0.25, z + 0.3, M[col] if col != 'paper' else PAPER2, r=0.01)
+    blob(f'flyer_pin_{i}', 0.15, y, z + 0.24, 0.05, 0.05, 0.05, M['vermilion'] if i % 2 else M['brass'])
+# right wall: rental towels hanging on a rail, and a kamidana high over the 番台
+rbox('towel_rail', COLS - 0.2, 4.6, 2.9, COLS - 0.14, 7.2, 2.96, M['wood_dark'], r=0.02)
+for i in range(5):
+    y = 4.85 + i * 0.5
+    rbox(f'rental_towel_{i}', COLS - 0.2, y - 0.2, 1.95, COLS - 0.16, y + 0.2, 2.95,
+         (M['white'], M['indigo'], M['white'], M['vermilion'], M['white'])[i], r=0.03)
+rbox('towel_price', COLS - 0.06, 5.4, 3.15, COLS - 0.02, 6.6, 3.65, M['wood_dark'], r=0.02)
+side_text('towel_price_txt', '手ぬぐい 百円', COLS - 0.07, 6.0, 3.38, 0.17, M['paper'], -1)
+rbox('kamidana_shelf', COLS - 0.75, 9.0, 4.25, COLS - 0.02, 10.6, 4.33, M['wood_light'], r=0.02)
+for y in (9.2, 10.4):
+    rbox(f'kamidana_bracket_{y}', COLS - 0.6, y - 0.04, 3.95, COLS - 0.02, y + 0.04, 4.25, M['wood_dark'], r=0.02)
+rbox('kamidana_shrine', COLS - 0.6, 9.45, 4.33, COLS - 0.15, 10.15, 4.85, M['wood_light'], r=0.03)
+rbox('kamidana_roof', COLS - 0.68, 9.35, 4.82, COLS - 0.08, 10.25, 4.95, M['wood_dark'], r=0.03)
+for y in (9.2, 10.4):
+    cyl(f'sakaki_{y}', COLS - 0.35, y, 4.33, 4.6, 0.06, M['celadon'])
+    blob(f'sakaki_leaf_{y}', COLS - 0.35, y, 4.68, 0.16, 0.16, 0.2, M['moss'])
+rbox('shimenawa', COLS - 0.8, 9.0, 4.1, COLS - 0.72, 10.6, 4.18, M['straw'] if 'straw' in M else M['wood_light'], r=0.04)
+# maneki-neko on the 番台 counter
+NX, NY = BX1 - 0.5, BYB0 + 0.2
+blob('neko_body', NX, NY, TOP + 0.2, 0.3, 0.26, 0.36, M['white'])
+blob('neko_head', NX, NY - 0.02, TOP + 0.48, 0.3, 0.26, 0.26, M['white'])
+for dx in (-0.09, 0.09):
+    blob(f'neko_ear_{dx}', NX + dx, NY, TOP + 0.62, 0.08, 0.06, 0.09, M['white'])
+blob('neko_paw', NX + 0.14, NY - 0.06, TOP + 0.55, 0.09, 0.08, 0.13, M['white'])
+blob('neko_bib', NX, NY - 0.13, TOP + 0.32, 0.18, 0.04, 0.06, M['vermilion'])
+blob('neko_bell', NX, NY - 0.15, TOP + 0.28, 0.06, 0.04, 0.06, M['brass'])
+# shoes left on the doma beside the stepping stone
+for i, (x, y, col, rot) in enumerate(((5.1, 3.45, 'wood_light', 0.15), (5.32, 3.45, 'wood_light', 0.1),
+                                       (8.7, 3.3, 'indigo', -0.2), (8.95, 3.35, 'indigo', -0.25))):
+    sh = rbox(f'doma_shoe_{i}', -0.09, -0.2, 0.0, 0.09, 0.2, 0.08, M[col], r=0.04)
+    sh.location, sh.rotation_euler = (x, y, 0.05), (0, 0, rot)
+    rbox(f'doma_shoe_strap_{i}', x - 0.06, y + 0.02, 0.13, x + 0.06, y + 0.08, 0.16, M['vermilion'] if col == 'wood_light' else M['white'], r=0.02)
+
 # ---------------------------------------------------------------- front: low walls either side of the street door
 FRONT_H = 0.8
 for side, (x0, x1) in (('l', (-0.3, 4.6)), ('r', (9.4, COLS + 0.3))):
