@@ -136,5 +136,6 @@ R.hit('bed', 0.2, 2.25, 0.1, 2.15, 6.3, 0.65)
 R.hit('window', WX0, D - 0.2, WZ0, WX1, D, WZ1)
 R.hit('cabinet', KX0, D - 1.0, 0.15, KX1, D - 0.15, 2.4)
 R.hit('desk', DX0, DY0, 0.0, DX1, DY1, 1.6)
+R.dust(4.8, D - 5.4, 0.3, 10.2, D - 0.4, 3.4, n=22, scale=0.85)   # motes in the window's sunbeam
 R.camera(target=[[0.208, 0.482], [0.795, 0.482], [0.948, 0.801], [0.053, 0.801]])
 R.finish(spots, spawn=[7, 8])
