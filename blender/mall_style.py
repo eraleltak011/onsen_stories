@@ -271,8 +271,26 @@ def rack(name, x, y0, y1, n, palette, start=0):
                 length=0.95 + 0.15 * ((i * 5) % 3) / 2, width=0.5)
 
 
-rack('rack_back', 0.85, 7.6, 10.0, 9, cloth, start=0)
-rack('rack_front', 1.05, 5.0, 7.0, 7, cloth, start=3)
+# Library hanger racks set square to the camera so the garments read face-on (the old rails ran
+# along y and showed every garment edge-on).
+import kit  # noqa: E402
+KS = 1.45                                                     # scene units per metre (rail top ~2.2)
+RAIL_Z = 1.5 * KS
+for k, (ry, items) in enumerate(((8.7, ('denim-jacket', 'linen-dress', 'crew-shirt')),
+                                 (6.3, ('crew-shirt', 'jeans', 'denim-jacket')))):
+    kit.put('clothes', 'clothes-rack', (0.98, ry, 0.06), scale=KS, name=f'lib_rack_{k}')
+    for i, aid in enumerate(items):
+        h = kit.size_m(kit._manifest(kit.MANIFESTS['clothes'])[aid])[2] * KS
+        kit.put('clothes', aid, (0.45 + i * 0.52, ry - 0.04 - 0.05 * (i % 2), RAIL_Z - h + 0.02), scale=KS * 0.92,
+                name=f'lib_rack_{k}_{aid}_{i}')
+kit.put('clothes', 'canvas-sneakers', (0.7, 7.5, 0.06), scale=KS, heading=0.3, name='lib_sneakers_a')
+kit.put('clothes', 'canvas-sneakers', (1.3, 7.45, 0.06), scale=KS, heading=-0.2, name='lib_sneakers_b')
+kit.put('clothes', 'fitting-bench', (1.0, 5.0, 0.06), scale=KS, name='lib_fitting_bench')
+kit.put('clothes', 'canvas-tote', (0.75, 5.0, 0.06 + 0.449 * KS), scale=KS, heading=0.2, name='lib_bench_tote')
+kit.put('clothes', 'wool-scarf', (1.3, 4.95, 0.06 + 0.449 * KS), scale=KS * 0.8, heading=1.5, name='lib_bench_scarf')
+# a big round woven rug in the open middle of the floor (flat: the walk grid stays as it is)
+for k, (r, hexc) in enumerate(((2.3, '#c9a27a'), (2.05, '#9a6a5a'), (1.95, '#d9bf9a'), (1.0, '#8fae9a'), (0.9, '#d9bf9a'))):
+    cyl(f'centre_rug_{k}', 8.0, 4.6, 0.06, 0.075 + 0.003 * k, r, R.mat(f'centre_rug_{k}', hexc, rough=0.9, bump=0.7, scale=30), verts=56)
 # hat stand: round base, pole, two pegs with a straw hat and a felt hat
 HX, HY = 1.45, 4.3
 cyl('hat_base', HX, HY, 0.06, 0.12, 0.26, M['wood'], verts=24)
