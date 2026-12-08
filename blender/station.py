@@ -147,8 +147,24 @@ for i in range(9):
     blob(f'hydrangea_{i}', C - 0.9 + 0.25 * ((i % 3) - 1), D - 7.5 + 0.2 * (i // 3), 1.0 + 0.12 * (i % 2), 0.35, 0.35, 0.3,
          hydr if i % 2 else M['blossom_white'])
 cyl('hydrangea_pot', C - 0.9, D - 7.4, 0.06, 0.85, 0.42, M['white'], verts=16, r_top=0.34)
-props.plant('corner_plant', 17.0, D - 0.8, size=1.3)
-modern.flowers('corner_blossom', R, 18.6, D - 0.6, 0.06, size=1.4)
+props.plant('corner_plant', 20.3, D - 0.9, size=1.3)
+# ticket machines under a route map on the back wall
+screen = R.mat('ticket_screen', '#bfe0f0', emit=clay.hexrgb('#a8d8f0'), emit_strength=1.6)
+for k in range(3):
+    x0 = 16.4 + k * 1.15
+    rbox(f'ticket_machine_{k}', x0, D - 0.75, 0.06, x0 + 1.0, D - 0.08, 1.9, mm['steel'], r=0.06)
+    rbox(f'ticket_machine_face_{k}', x0 + 0.08, D - 0.79, 0.95, x0 + 0.92, D - 0.74, 1.75, gate, r=0.03)
+    rbox(f'ticket_screen_{k}', x0 + 0.2, D - 0.82, 1.15, x0 + 0.8, D - 0.78, 1.6, screen, r=0.02)
+    rbox(f'ticket_slot_{k}', x0 + 0.3, D - 0.8, 0.7, x0 + 0.7, D - 0.74, 0.78, M['charcoal'], r=0.01)
+    rbox(f'ticket_tray_{k}', x0 + 0.25, D - 0.85, 0.35, x0 + 0.75, D - 0.74, 0.45, M['charcoal'], r=0.02)
+rbox('route_map_frame', 16.3, D - 0.1, 2.3, 19.9, D - 0.04, 3.9, M['wood'], r=0.03)
+rbox('route_map', 16.4, D - 0.12, 2.4, 19.8, D - 0.09, 3.8, R.mat('route_paper', '#f6f0e2', emit=clay.hexrgb('#fff4e0'), emit_strength=0.5), r=0.01)
+for k, (z, mat) in enumerate(((3.4, M['vermilion']), (3.0, gate), (2.7, R.mat('line_blue', '#4f7aa8')))):
+    rbox(f'route_line_{k}', 16.6, D - 0.16, z - 0.03, 19.6, D - 0.11, z + 0.09, mat, r=0.015)
+    for i in range(6):
+        cyl(f'route_stop_{k}_{i}', 0, 0, 0, 0.04, 0.09, M['white'], verts=12,
+            rot=(math.pi / 2, 0, 0)).location = (16.8 + i * 0.55, D - 0.15, z + 0.03)
+clay.text('route_title', '路線図', 18.1, D - 0.14, 3.62, 0.16, M['wood_dark'])
 R.block('window-bench', 16.0, D - 5.0, C, D)
 R.block('window-bench-front', 18.0, D - 7.0, C, D - 5.0)
 R.block('window-planter', 19.0, D - 8.0, C, D - 7.0)
@@ -161,6 +177,36 @@ for x0, x1 in ((0.0, 7.0), (14.0, C)):
     rbox(f'front_planter_{x0}', x0 + 0.2, 5.3, 0.06, x1 - 0.2, 5.9, 0.7, mm['sage_panel'], r=0.06)
     for i in range(int((x1 - x0) / 0.8)):
         blob(f'front_planter_{x0}_{i}', x0 + 0.6 + i * 0.8, 5.6, 0.85, 0.55, 0.4, 0.35, M['moss'])
+
+# station clock hanging over the gates
+cyl('clock_rod', BX + 3.2, D - 1.2, 4.2, 5.0, 0.02, M['charcoal'], verts=6)
+cyl('clock_face', 0, 0, 0, 0.08, 0.42, M['white'], verts=32, rot=(math.pi / 2, 0, 0)).location = (BX + 3.2, D - 1.16, 3.8)
+torus_ = clay.torus if hasattr(clay, 'torus') else None
+if torus_:
+    torus_('clock_rim', BX + 3.2, D - 1.22, 3.8, 0.43, 0.05, mm['gold'])
+for k, (ln, ang) in enumerate(((0.25, 0.5), (0.36, 2.3))):
+    hand = rbox(f'clock_hand_{k}', -0.015, -0.01, 0.0, 0.015, 0.01, ln, M['charcoal'], r=0.004)
+    hand.location, hand.rotation_euler = (BX + 3.2, D - 1.25, 3.8), (0, ang, 0)
+
+# closed-off front corners: low things only
+for k, (x, col) in enumerate(((1.2, M['vermilion']), (1.9, R.mat('case_blue', '#4f7aa8', rough=0.35, coat=0.5)), (2.5, M['wood_light']))):
+    rbox(f'suitcase_{k}', x - 0.28, 3.6, 0.1, x + 0.28, 3.95, 0.95 - 0.12 * k, col, r=0.07)
+    rbox(f'suitcase_handle_{k}', x - 0.12, 3.74, 0.95 - 0.12 * k, x + 0.12, 3.8, 1.02 - 0.12 * k, M['charcoal'], r=0.02)
+    for wx in (-0.2, 0.2):
+        cyl(f'suitcase_wheel_{k}_{wx}', x + wx, 3.8, 0.06, 0.1, 0.05, M['charcoal'], verts=8)
+cyl('umbrella_stand', 4.0, 3.9, 0.06, 0.7, 0.28, mm['steel'], verts=16)
+for k in range(5):
+    a = k * 1.25
+    u = cyl(f'umbrella_{k}', 0, 0, 0, 1.0, 0.04, (M['vermilion'], gate, M['white'], M['wood_light'], M['charcoal'])[k], verts=8)
+    u.location, u.rotation_euler = (4.0 + 0.1 * math.cos(a), 3.9 + 0.1 * math.sin(a), 0.2), (0.15 * math.sin(a), 0.15 * math.cos(a), 0)
+rbox('pamphlet_rack', 5.0, 3.6, 0.06, 6.4, 4.0, 0.95, M['wood'], r=0.04)
+for k in range(6):
+    pm = rbox(f'pamphlet_{k}', -0.18, -0.01, 0.0, 0.18, 0.01, 0.45, (M['pink'], gate, M['card_a'], M['vermilion'], M['white'], hydr)[k], r=0.01)
+    pm.location, pm.rotation_euler = (5.25 + (k % 3) * 0.45, 3.65 + 0.12 * (k // 3), 0.5 + 0.2 * (k // 3)), (math.radians(-18), 0, 0)
+props.bench('front_bench', 17.5, 3.0, length=3.2)
+cyl('front_bin', 15.0, 3.9, 0.06, 0.75, 0.25, mm['steel'], verts=14)
+props.plant('front_plant_l', 6.5, 4.6, size=0.9)
+props.plant('front_plant_r', 14.5, 4.6, size=0.9)
 
 R.lamp(0.0, 7.5, sgn=1, z=3.8)
 R.lights(key=3.2, fill=380, rim=260)
