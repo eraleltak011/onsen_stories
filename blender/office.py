@@ -266,5 +266,6 @@ for sid, at in (('entry', [7, 9]), ('phone', [13, 3]), ('directory', [3, 2]), ('
 spots[1]['fixture3d'] = (PH[0], PH[1] - 0.3, 1.7)
 R.opening('lanes-door', (5.1, -0.3, 0), (10.9, -0.3, 1.3))
 R.hit('phone', PH[0] - 0.55, PH[1] - 0.35, 1.35, PH[0] + 0.55, PH[1] + 0.3, 1.95)
+R.dust(10.0, 5.0, 0.6, 15.6, 9.8, 3.9, n=44)                           # dust drifting in the window light
 R.camera(target=[[0.219, 0.539], [0.811, 0.539], [0.994, 0.965], [0.015, 0.965]])
 R.finish(spots, spawn=[7, 9])

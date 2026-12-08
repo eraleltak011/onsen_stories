@@ -671,6 +671,13 @@ def escalator(name, R, mm, x0, x1, y0, y1, z1, up_dir=1, steps=18):
         slab(f'{name}_glow_{side}', gx + (0.1 if side == 'l' else -0.1), cy, z1 / 2 + 0.2, 0.05, L, 0.03, ang, mm['shelf_glow'], r=0.01)
     rbox(f'{name}_landing', x0, y1, z1 - 0.2, x1, y1 + 1.2, z1 + 0.06, mm['stone_wall'], r=0.03)
     rbox(f'{name}_landing_comb', wx0, y1, z1 + 0.02, wx1, y1 + 0.6, z1 + 0.07, mm['tread'], r=0.01)
+    # the game slides tread lines and handrail glints along the steps (src/ambient.js belts)
+    if hasattr(R, 'belt') and z1 > 0:            # a down escalator's steps hide behind the well edge
+        z_lo, z_hi = z1 / steps + 0.03, z1 + z1 / steps + 0.03
+        R.belt([(wx0 + 0.04, y0 + flat, z_lo), (wx1 - 0.04, y0 + flat, z_lo), (wx1 - 0.04, y1, z_hi), (wx0 + 0.04, y1, z_hi)],
+               rails=[[(x0 + 0.11, y0 + flat, 1.27), (x0 + 0.11, y1, z1 + 1.27)],
+                      [(x1 - 0.11, y0 + flat, 1.27), (x1 - 0.11, y1, z1 + 1.27)]],
+               steps=12, speed=0.6, direction=1)
 
 
 def ride(R, spot_cell, pts, clip=None, kind='stairs'):

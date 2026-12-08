@@ -187,6 +187,7 @@ spots = [
     {'id': 'wind-chime', 'label': '軒下の風鈴', 'at': [13, 3], 'note': '青い短冊のついた金色の風鈴。見上げると夕空が広がる。'},
     {'id': 'scale-garden-gate', 'label': '庭の木戸', 'at': [9, 0], 'note': '飾りの木戸。縁側廊下へ戻るときは入口の石段へ。'},
 ]
+R.sway(-0.3, D - 1.6, 2.3, 4.6, D + 0.2, 4.7, amp=3.0)                 # the maple canopy rustles
 R.camera()
 canopy = R.S((1.9, D - 0.5, 3.0))
 R.finish(spots, spawn=[7, 9], meta={

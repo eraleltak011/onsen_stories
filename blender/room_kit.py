@@ -34,6 +34,7 @@ class Room:
         self.M, self.P = clay.palette(), props.mats()
         self.blocking, self.lamps, self.openings_world, self.front = [], [], {}, None
         self.steam, self.meta, self.data = [], {}, {}
+        self.amb_specs = []                        # ambient motion, converted to screen space in finish()
         self.cam = None
         self.doors = {}
 
@@ -243,6 +244,59 @@ class Room:
                                           lens=lens, shift=shift))
         return self.cam
 
+    # ---------------------------------------------------------------- ambient motion (src/ambient.js)
+    def sway(self, x0, y0, z0, x1, y1, z1, amp=4.0, phase=None):
+        """Let the plate inside this world box sway gently (tree canopies, hanging plants, noren)."""
+        self.amb_specs.append(('sway', (x0, y0, z0, x1, y1, z1, amp, phase)))
+
+    def sway_objects(self, prefix, amp=3.5, phase=None):
+        """Sway the plate over everything named prefix* (a tree's leaf clumps), measured in finish()."""
+        self.amb_specs.append(('sway_obj', (prefix, amp, phase)))
+
+    def dust(self, x0, y0, z0, x1, y1, z1, n=26, scale=1.0):
+        """Dust motes drifting inside this world box."""
+        self.amb_specs.append(('dust', (x0, y0, z0, x1, y1, z1, n, scale)))
+
+    def wind(self, source, wide=0.3, fall=0.45, n=14, ink=('#ffc4b5', '#f5a18f', '#ffe9ce'), scale=1.0, key='wind'):
+        """Petals or leaves blowing from a world point (wide/fall are fractions of the plate)."""
+        self.amb_specs.append(('wind', (source, wide, fall, n, list(ink), scale, key)))
+
+    def belt(self, quad, rails=(), steps=14, speed=0.55, direction=1):
+        """Moving escalator steps: quad = 4 world points (near-left, near-right, far-right, far-left)."""
+        self.amb_specs.append(('belt', (quad, rails, steps, speed, direction)))
+
+    def _ambient(self, lamp_pts):
+        amb = {'rocks': [], 'lamps': [l[:3] for l in lamp_pts]}
+        box = lambda x0, y0, z0, x1, y1, z1: clay.screen_box(self.scene, self.cam, [(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)])  # noqa: E731
+        for i, (kind, a) in enumerate(self.amb_specs):
+            if kind == 'sway':
+                b = box(*a[:6])
+                amb['rocks'].append([b[0], b[1], round(b[2] - b[0], 4), round(b[3] - b[1], 4), a[6], a[7] if a[7] is not None else round(i * 1.37 % 6.28, 2)])
+            elif kind == 'sway_obj':
+                from mathutils import Vector
+                bpy.context.view_layer.update()
+                pts = [tuple(o.matrix_world @ Vector(c)) for o in self.scene.objects if o.name.startswith(a[0])
+                       for c in o.bound_box]
+                if pts:
+                    b = clay.screen_box(self.scene, self.cam, pts)
+                    b = [max(0.0, b[0]), max(0.0, b[1]), min(1.0, b[2]), min(1.0, b[3])]
+                    if b[2] > b[0] and b[3] > b[1]:
+                        amb['rocks'].append([b[0], b[1], round(b[2] - b[0], 4), round(b[3] - b[1], 4), a[1],
+                                             a[2] if a[2] is not None else round(i * 1.37 % 6.28, 2)])
+            elif kind == 'dust':
+                b = box(*a[:6])
+                amb['dust'] = {'rect': [b[0], b[1], round(b[2] - b[0], 4), round(b[3] - b[1], 4)], 'n': a[6], 'scale': a[7]}
+            elif kind == 'wind':
+                src, wide, fall, n, ink, scale, key = a
+                amb[key] = {'source': self.S(src), 'wide': wide, 'fall': fall, 'n': n, 'ink': ink, 'scale': scale}
+            elif kind == 'belt':
+                quad, rails, steps, speed, d = a
+                amb.setdefault('belts', []).append({
+                    'quad': [[round(v, 1) for v in self.px(p)] for p in quad],
+                    'rails': [[[round(v, 1) for v in self.px(p)] for p in r] for r in rails],
+                    'steps': steps, 'speed': speed, 'dir': d})
+        return amb
+
     def S(self, p):
         return [round(v, 4) for v in clay.to_screen(self.scene, self.cam, p)]
 
@@ -290,6 +344,15 @@ class Room:
                 m['anchors'].update(v)
             else:
                 m[k] = v
+        amb = self._ambient(lamp_pts)
+        for k, v in (meta or {}).get('ambient', {}).items():   # a room's own ambient keys win, rocks add up
+            if k == 'rocks':
+                amb['rocks'] += v
+            elif k == 'lamps' and not v:
+                continue
+            else:
+                amb[k] = v
+        m['ambient'] = amb
         door_rects = {did: clay.px_rect(scene, cam_, box, pad=4) for did, (_, box, _) in self.doors.items()}
         if self.doors:
             m.setdefault('doors', {}).setdefault(self.slug, {}).update(

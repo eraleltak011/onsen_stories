@@ -85,6 +85,8 @@ def tree(R, name, x, y, z0, h, spread, leaf_mats, bark, lean=0.0, n_clumps=14, r
             a = k * 1.26 + rng.uniform(0, 0.5)
             blob(f'{name}_clump_{i}_{k}', cx + 0.62 * s * math.cos(a), cy - 0.35 * s * depth, cz + 0.42 * s * math.sin(a) + 0.1,
                  0.55 * s, 0.45 * s, 0.5 * s, leaf_mats[(i + k) % len(leaf_mats)])
+    if hasattr(R, 'sway_objects'):                                 # the game rustles the canopy (src/ambient.js)
+        R.sway_objects(f'{name}_clump', amp=3.0 * (h / 6))
 
 
 def pot_hydrangea(R, name, x, y, mats, size=1.0, pot=None, z=0.12):

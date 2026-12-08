@@ -599,5 +599,6 @@ R.opening('lanes-door', (C - 0.1, SW + 0.5, 0.12), (C + 0.3, SW + 3.5, 2.4))
 for oid, x0, y0, x1, y1 in (('road-west-near', 0, 5, 18, 8), ('road-east-near', 21, 5, C, 8), ('road-west-far', 0, 0, 19, 5),
                             ('road-east-far', 22, 0, C, 5)):
     R.block(oid, x0, y0, x1, y1)
+R.wind((-1.0, D + 2.6, 6.0), wide=0.35, fall=0.35, n=7, ink=('#a8c45c', '#c4d470', '#86a84a', '#e0c060'), scale=0.9)
 R.camera(target=[[0.1, 0.42], [0.9, 0.42], [0.94, 0.955], [0.06, 0.955]], cy=-90.0, cz=40.0, lens=160, shift=-0.3)
 R.finish(spots, spawn=src_map['spawn'], meta={'anchors': {'busSign': R.px((SX, SY - 0.1, 3.6))}})

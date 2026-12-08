@@ -123,6 +123,50 @@ function sunlight(g,W,H,shafts,t){
  }
  g.restore();
 }
+// Dust motes drifting in still air (old offices, back rooms): tiny warm specks that wander
+// slowly and catch the light now and then. rect is normalized [x,y,w,h].
+function motes(g,d,W,H,t){
+ const [rx,ry,rw,rh]=d.rect,n=d.n??24,size=(d.scale??1)*Math.max(1,W/1440);
+ g.save();g.globalCompositeOperation='screen';
+ for(let i=0;i<n;i++){
+  const hx=unit(i*.6180339),hy=unit(i*.4142136+.17),sp=.012+unit(i*.7548)*.018;
+  const x=(rx+rw*unit(hx+S(t*sp*6+i)*.04+t*sp*.25))*W;
+  const y=(ry+rh*unit(hy-t*sp*.6+S(t*.37+i*1.7)*.03))*H;
+  const glint=Math.max(0,S(t*(.6+unit(i*.31)*.9)+i*2.4));
+  const a=.24+.7*glint*glint,r=(1.5+unit(i*.913)*2.1)*size;
+  const grad=g.createRadialGradient(x,y,0,x,y,r*2.2);
+  grad.addColorStop(0,`rgba(255,238,200,${a})`);grad.addColorStop(1,'rgba(255,230,190,0)');
+  g.fillStyle=grad;g.fillRect(x-r*2.2,y-r*2.2,r*4.4,r*4.4);
+ }
+ g.restore();
+}
+// Moving escalator steps: tread lines slide along the step band (plate px quad, near edge first)
+// toward the far end, and light dashes run along the handrails at the same speed.
+function belts(g,list,W,H,t){
+ const X=W/1440,Y=H/811,lerp=(a,b,q)=>[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q];
+ for(const b of list){
+  const [bl,br,tr,tl]=b.quad.map(([x,y])=>[x*X,y*Y]),n=b.steps??14,v=(b.speed??.55)*(b.dir??1);
+  g.save();g.beginPath();g.moveTo(...bl);g.lineTo(...br);g.lineTo(...tr);g.lineTo(...tl);g.closePath();g.clip();
+  for(let k=0;k<n;k++){
+   const q=unit((k+t*v)/n),fade=Math.min(1,Math.sin(q*PI)*2.2);
+   const l=lerp(bl,tl,q),r=lerp(br,tr,q);
+   g.globalAlpha=fade;
+   g.strokeStyle='rgba(20,16,12,.32)';g.lineWidth=2.2*Y;g.beginPath();g.moveTo(...l);g.lineTo(...r);g.stroke();
+   g.strokeStyle='rgba(255,214,120,.55)';g.lineWidth=1.1*Y;g.beginPath();g.moveTo(l[0],l[1]-1.6*Y);g.lineTo(r[0],r[1]-1.6*Y);g.stroke();
+  }
+  g.restore();
+  for(const rail of b.rails??[]){
+   const [p0,p1]=rail.map(([x,y])=>[x*X,y*Y]);
+   g.save();g.lineCap='round';
+   for(let j=0;j<6;j++){
+    const q=unit(j/6+t*v/n),a=lerp(p0,p1,q),c=lerp(p0,p1,Math.min(1,q+.035));
+    g.globalAlpha=.5*Math.sin(q*PI);g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=2*Y;
+    g.beginPath();g.moveTo(...a);g.lineTo(...c);g.stroke();
+   }
+   g.restore();
+  }
+ }
+}
 export function paintAmbient(g,ambient,W,H,t,night=false){
  if(!ambient)return;
  const {s,layers}=ambient;
@@ -137,4 +181,7 @@ export function paintAmbient(g,ambient,W,H,t,night=false){
  g.restore();
  if(s.steam)vapour(g,s.steam,W,H,t);
  if(s.wind)floaters(g,s.wind,W,H,t);
+ if(s.wind2)floaters(g,s.wind2,W,H,t);
+ if(s.dust)motes(g,s.dust,W,H,t);
+ if(s.belts)belts(g,s.belts,W,H,t);
 }

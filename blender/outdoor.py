@@ -234,13 +234,19 @@ data = {
     'spots': spots, 'water': water, 'footprints': footprints, 'outlet': clay.px(scene, cam, IMPACT),
     'occluders': clay.rail_occluders(scene, cam, [(-0.3, FRONT_OPEN[0]), (FRONT_OPEN[1], COLS + 0.3)], FRONT_H),
 }
+from mathutils import Vector  # noqa: E402
+clay.bpy.context.view_layer.update()
+_pts = [tuple(o.matrix_world @ Vector(c)) for o in scene.objects if o.name.startswith('sakura_') and o.name != 'sakura_trunk'
+        for c in o.bound_box]
+_b = clay.screen_box(scene, cam, _pts)
+SAKURA_SWAY = [max(0.0, _b[0]), max(0.0, _b[1]), round(_b[2] - max(0.0, _b[0]), 4), round(_b[3] - max(0.0, _b[1]), 4), 2.6, 0.7]
 meta = {
     'room': 'outdoor', 'openings': openings, 'anchors': {},
     'flows': {'pool': 'large', 'stream': stream, 'wide': [12, 19], 'dir': [0.7, 1], 'distance': 160},
     'light': {'lights': lamp_pts, 'reflections': [S((7.0, 5.0, 0)) + [0.2], S((5.0, 2.5, 0)) + [0.2]]},
     'caustics': [S((PX + RX, PY, 0.3)), S((PX + RX + 1.2, PY, 0.02)), S((PX + RX + 1.2, PY - RY, 0.02)),
                  S((PX, PY - RY - 0.8, 0.02)), S((PX - RX, PY - RY - 0.4, 0.02)), S((PX, PY - RY, 0.3))],
-    'ambient': {'rocks': [], 'lamps': [l[:3] for l in lamp_pts],
+    'ambient': {'rocks': [SAKURA_SWAY], 'lamps': [l[:3] for l in lamp_pts],
                 'wind': {'source': canopy, 'wide': 0.3, 'fall': 0.45, 'n': 16,
                          'ink': ['#ffc4b5', '#f5a18f', '#ffe9ce', '#dc8e76'], 'scale': 1.0}},
 }

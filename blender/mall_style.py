@@ -408,6 +408,7 @@ R.opening('stairs-up', (ES0 + 0.2, D - 2.6, 0), (ES1 - 0.2, D, 2.6))
 R.hit('mirror', MX - 0.2, 4.1, 0.9, MX, 5.6, 3.0)
 R.hit('scale-shelf', C - 0.9, 0.8, 0.85, C, 3.6, 3.7)
 R.hit('scale-door', DR0 - 0.1, D - 0.3, 0.0, DR1 + 0.1, D - 0.2, 3.0)
+R.wind(((AT0 + AT1) / 2 - 1.5, D + 1.0, 3.2), wide=0.25, fall=0.25, n=9, ink=('#ffc4d0', '#f5a0b4', '#fff0f2'), scale=0.7)
 R.camera(target=[[0.238, 0.551], [0.776, 0.551], [0.997, 0.942], [0.013, 0.942]])
 XM = (ST0 + ST1) / 2
 RIDES = {

@@ -259,5 +259,6 @@ R.title, R.desc = src_map['title'], src_map['description']
 spots = [{k: v for k, v in sp.items() if k not in ('hit', 'fixture')} for sp in src_map['spots']]
 {sp['id']: sp for sp in spots}['river-edge']['fixture3d'] = (10.0, D + 1.5, -0.2)
 R.opening('river-entry', (7.3, -0.3, 0.1), (12.7, -0.3, 1.3))
+R.wind((0.5, D - 0.3, 7.0), wide=0.4, fall=0.45, n=10, ink=('#a8c45c', '#c4d470', '#86a84a', '#e0c060'), scale=1.0)
 R.camera(target=[[0.1254, 0.5712], [0.8746, 0.5712], [0.9789, 0.8991], [0.0211, 0.8991]])   # the painted map's floor corners (fixed: no drift)
 R.finish(spots, spawn=src_map['spawn'])

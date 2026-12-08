@@ -144,5 +144,6 @@ for sid, at in (('entry', [7, 9]), ('radio', [4, 2]), ('shelves', [9, 1]), ('rec
 spots[1]['fixture3d'] = (RX, D - 0.9, 1.7)
 R.opening('lanes-door', (5.1, -0.3, 0), (10.9, -0.3, 1.3))
 R.hit('radio', RX - 0.85, D - 0.9, 1.2, RX + 0.85, D - 0.3, 2.15)
+R.dust(4.0, 4.0, 0.8, 12.0, 9.0, 3.6, n=18, scale=0.8)
 R.camera(target=[[0.211, 0.565], [0.792, 0.565], [0.985, 0.955], [0.018, 0.955]])
 R.finish(spots, spawn=[7, 9])
