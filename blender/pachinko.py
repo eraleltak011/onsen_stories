@@ -330,5 +330,21 @@ for sid, at in (('entry', [7, 10]), ('lanes-door', [7, 12]), ('demo', [9, 3]), (
 spots[2]['fixture3d'] = (EX, D - 0.9, 3.0)
 R.opening('lanes-door', (5.1, -0.3, 0), (8.9, -0.3, 1.3))
 R.hit('demo', EX - 1.0, D - 0.8, 0.0, EX + 1.0, D - 0.3, 4.0)
+# ---------------------------------------------------------------- ambient: running bulbs, blinking crowns, swaying flags
+for sx in (-1, 1):                                             # light runs up the exhibit's glowing columns
+    cx = EX + sx * (EW / 2 + 0.2)
+    R.bulbs([(cx, D - 0.75, 1.27 + k * 0.245) for k in range(10)], r=24, rgb=(240, 214, 255), speed=0.8, period=5)
+R.bulbs([(EX + sx * (EW / 2 + 0.2), D - 0.55, 4.0) for sx in (-1, 1)], r=20, mode='twinkle', speed=1.6)
+crowns = []
+for i, dx in enumerate((-0.34, 0.0, 0.34)):                    # each machine's three crown bulbs blink out of step
+    zc = 1.0 + 2.0 + 0.08 + (0.25 if i == 1 else 0.2) * 0.55
+    crowns += [(x + dx * 1.7, D - 0.68, zc) for x in BACK_XS]
+    crowns += [(0.65, y + dx * 1.6, zc) for y in SIDE_YS] + [(C - 0.65, y - dx * 1.6, zc) for y in SIDE_YS]
+R.bulbs(crowns, r=17, mode='twinkle', speed=1.0)
+for k in range(NF):                                            # the flag valance and the paper lanterns hang and sway
+    x0 = 0.3 + k * FW
+    R.sway(x0 + 0.04, D - 0.62, 4.0 - FW / 2, x0 + FW - 0.04, D - 0.55, 4.5, amp=2.6, phase=k * 0.42, hang=True)
+for j, x in enumerate((4.4, 8.6)):
+    R.sway(x - 0.36, D - 2.25, 3.15, x + 0.36, D - 1.55, 4.1, amp=3.2, phase=1.1 + j * 2.3, hang=True)
 R.camera(target=[[0.233, 0.576], [0.77, 0.576], [0.98, 0.932], [0.022, 0.932]])
 R.finish(spots, spawn=[7, 10])

@@ -245,9 +245,18 @@ class Room:
         return self.cam
 
     # ---------------------------------------------------------------- ambient motion (src/ambient.js)
-    def sway(self, x0, y0, z0, x1, y1, z1, amp=4.0, phase=None):
-        """Let the plate inside this world box sway gently (tree canopies, hanging plants, noren)."""
-        self.amb_specs.append(('sway', (x0, y0, z0, x1, y1, z1, amp, phase)))
+    def sway(self, x0, y0, z0, x1, y1, z1, amp=4.0, phase=None, hang=False):
+        """Let the plate inside this world box sway gently: rooted (tree canopies) or hanging from
+        its top edge (noren, lanterns, straps)."""
+        self.amb_specs.append(('sway', (x0, y0, z0, x1, y1, z1, amp, phase, hang)))
+
+    def bulbs(self, pts, r=10, rgb=(255, 226, 170), mode='chase', speed=1.0, period=5):
+        """Blinking bulbs at world points: 'chase' runs along the list, 'twinkle' blinks each one alone."""
+        self.amb_specs.append(('bulbs', (list(pts), r, list(rgb), mode, speed, period)))
+
+    def passing(self, panes, floor=None, speed=0.3, direction=-1):
+        """Scenery running past windows: panes = world boxes on the window plane, floor = a world box."""
+        self.amb_specs.append(('passing', (panes, floor, speed, direction)))
 
     def sway_objects(self, prefix, amp=3.5, phase=None):
         """Sway the plate over everything named prefix* (a tree's leaf clumps), measured in finish()."""
@@ -271,7 +280,18 @@ class Room:
         for i, (kind, a) in enumerate(self.amb_specs):
             if kind == 'sway':
                 b = box(*a[:6])
-                amb['rocks'].append([b[0], b[1], round(b[2] - b[0], 4), round(b[3] - b[1], 4), a[6], a[7] if a[7] is not None else round(i * 1.37 % 6.28, 2)])
+                amb['rocks'].append([b[0], b[1], round(b[2] - b[0], 4), round(b[3] - b[1], 4), a[6], a[7] if a[7] is not None else round(i * 1.37 % 6.28, 2)]
+                                    + ([1] if a[8] else []))
+            elif kind == 'bulbs':
+                pts, r, rgb, mode, speed, period = a
+                amb.setdefault('bulbs', []).append({'pts': [[round(v, 1) for v in self.px(p)] for p in pts], 'r': r,
+                                                    'rgb': rgb, 'mode': mode, 'speed': speed, 'period': period})
+            elif kind == 'passing':
+                panes, floor, speed, d = a
+                rect = lambda b: [b[0], b[1], round(b[2] - b[0], 4), round(b[3] - b[1], 4)]  # noqa: E731
+                amb['passing'] = {'panes': [rect(box(*q)) for q in panes], 'speed': speed, 'dir': d}
+                if floor:
+                    amb['passing']['floor'] = rect(box(*floor))
             elif kind == 'sway_obj':
                 from mathutils import Vector
                 bpy.context.view_layer.update()
