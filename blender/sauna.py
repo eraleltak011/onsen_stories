@@ -98,6 +98,31 @@ for x in (2.6, 11.3):                                       # folded towels on t
     for t in range(2):
         rbox(f'towel_{x}_{t}', x - 0.5, 10.0, 1.55 + t * 0.14, x + 0.5, 10.6, 1.67 + t * 0.14, P['terry'], r=0.06)
 blocking.append(('rear-tiers', 0.0, 8.1, COLS, BY0))
+# sauna mats laid along both tiers (orange and ivory), extra towels, a TV and a temperature plaque
+mat_o = C('sauna_mat_o', '#e0783a', rough=0.85, bump=0.6, scale=40, sheen=0.4)
+mat_i = C('sauna_mat_i', '#efe2c8', rough=0.85, bump=0.6, scale=40, sheen=0.4)
+for k, (fy, h) in enumerate(TIERS):
+    for i in range(9):
+        x = 0.9 + i * 1.42 + (0.35 if k else 0)
+        if k == 1 and abs(x - 2.6) < 0.8 or k == 1 and abs(x - 11.3) < 0.8:
+            continue
+        rbox(f'seat_mat_{k}_{i}', x - 0.5, fy + 0.25, h, x + 0.5, fy + 1.15, h + 0.035, mat_o if (i + k) % 2 else mat_i, r=0.04)
+for k, x in enumerate((4.6, 9.4)):
+    rbox(f'low_towel_{k}', x - 0.45, 8.45, 0.785, x + 0.45, 8.95, 0.88, P['terry'], r=0.06)
+for k, x0 in enumerate((11.2, 12.5)):
+    for i, y in enumerate((1.8, 3.9)):
+        rbox(f'side_mat_{k}_{i}', x0 + 0.1, y - 0.6, (0.6, 1.2)[k], x0 + 1.15, y + 0.6, (0.6, 1.2)[k] + 0.035,
+             mat_o if (i + k) % 2 else mat_i, r=0.04)
+tv_glow = clay.clay('tv_glow', clay.hexrgb('#4a6a80'), emit=clay.hexrgb('#5a88a8'), emit_strength=0.45)
+rbox('tv_case', 6.0, BY0 - 0.25, 2.45, 8.0, BY0 - 0.02, 3.6, M['cedar_d'], r=0.04)
+rbox('tv_screen', 6.12, BY0 - 0.27, 2.57, 7.88, BY0 - 0.24, 3.48, tv_glow, r=0.02)
+for i in range(3):
+    blob(f'tv_hill_{i}', 6.5 + i * 0.5, BY0 - 0.28, 2.75, 0.5, 0.02, 0.18, C(f'tv_hill_{i}', '#6a9a6a', emit=clay.hexrgb('#5a8a5a'), emit_strength=0.8))
+rbox('temp_plaque', 0.9, BY0 - 0.2, 2.4, 2.9, BY0 - 0.12, 3.3, C('plaque_board', '#5a3420', rough=0.6), r=0.03)
+clay.text('temp_plaque_txt', '90℃', 1.9, BY0 - 0.21, 2.62, 0.48, C('plaque_ink', '#f3e6d2'))
+rbox('rules_board', 10.6, BY0 - 0.2, 2.5, 12.6, BY0 - 0.12, 3.3, C('rules_paper', '#efe0c4', rough=0.8, bump=0.2), r=0.02)
+for i in range(4):
+    rbox(f'rules_line_{i}', 10.8, BY0 - 0.215, 3.1 - i * 0.16, 12.4 - 0.25 * (i % 2), BY0 - 0.2, 3.13 - i * 0.16, M['cedar_d'], r=0.005)
 
 # ---------------------------------------------------------------- stove + guard rail (left)
 SX, SY = 1.35, 4.1
@@ -123,6 +148,10 @@ blocking.append(('stove', 0.0, GY0 - 0.1, GX1 + 0.1, GY1 + 0.1))
 cyl('ladle_bucket', 3.3, 5.0, 0, 0.32, 0.22, M['cedar'], verts=20, r_top=0.25)
 rbox('ladle', 3.25, 4.75, 0.3, 3.35, 5.35, 0.36, M['cedar_d'], r=0.02).rotation_euler = (0.3, 0, 0)
 blocking.append(('bucket', 3.0, 4.7, 3.6, 5.3))
+# a second bucket of aroma water by the stove
+cyl('aroma_bucket', 3.3, 3.5, 0, 0.32, 0.2, M['cedar_b'], verts=20, r_top=0.23)
+cyl('aroma_water', 3.3, 3.5, 0.25, 0.3, 0.19, C('aroma_water', '#cfe6e0', rough=0.05, coat=1.0), verts=20)
+
 
 # ---------------------------------------------------------------- L-shaped bench (right)
 for k, (x0, h) in enumerate(((11.2, 0.6), (12.5, 1.2))):
