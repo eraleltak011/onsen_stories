@@ -29,9 +29,10 @@ M = clay.palette()
 P = props.mats()
 C = lambda name, h, **kw: clay.clay(name, clay.hexrgb(h), **kw)  # noqa: E731
 M.update({
-    'flag_a': C('flag_a', '#b9ada2', rough=0.3, coat=0.6, bump=0.6, scale=4),
-    'flag_b': C('flag_b', '#a89a8f', rough=0.3, coat=0.6, bump=0.6, scale=4),
-    'gravel': C('gravel', '#8f8478', rough=0.9, bump=1.0, scale=40),
+    'flag_a': C('flag_a', '#b6a593', rough=0.22, coat=0.75, bump=0.6, scale=4),
+    'flag_b': C('flag_b', '#a08e7e', rough=0.22, coat=0.75, bump=0.6, scale=4),
+    'flag_c': C('flag_c', '#c4b4a0', rough=0.22, coat=0.75, bump=0.6, scale=4),
+    'gravel': C('gravel', '#6e6258', rough=0.9, bump=1.0, scale=40),
     'rock': C('o_rock', '#9a918a', rough=0.55, bump=0.8, scale=3),
     'rock_wet': C('o_rock_wet', '#7a716c', rough=0.2, coat=0.8, bump=0.8, scale=3),
     'hot': C('o_hot', '#6fc6c4', rough=0.03, coat=1.0, bump=0.05, sss=0.0),
@@ -54,8 +55,10 @@ for j in range(int(D / 0.85) + 1):
         x = i * 0.85 + (0.42 if j % 2 else 0) + clay.RNG.uniform(-0.08, 0.08)
         y = j * 0.85 + clay.RNG.uniform(-0.08, 0.08)
         if 0.2 < x < COLS - 0.2 and 0.2 < y < D - 0.2:
-            blob(f'flag_{j}_{i}', x, y, 0.03, 0.74, 0.66, 0.1, M['flag_a'] if (i + j) % 3 else M['flag_b'],
-                 rot=(0, 0, clay.RNG.uniform(0, 3)))
+            w, d = clay.RNG.uniform(0.7, 0.8), clay.RNG.uniform(0.68, 0.78)
+            fl = rbox(f'flag_{j}_{i}', -w / 2, -d / 2, -0.05, w / 2, d / 2, 0.05,
+                      (M['flag_a'], M['flag_b'], M['flag_c'])[(i * 2 + j) % 3], r=0.12, wobble=0.02)
+            fl.location, fl.rotation_euler = (x, y, 0.03), (0, 0, clay.RNG.uniform(-0.18, 0.18))
 
 # ---------------------------------------------------------------- rock pool (left) + stone spout
 PX, PY, RX, RY = 2.75, 7.3, 2.45, 2.55        # ellipse centre / radii
@@ -76,6 +79,12 @@ blob('spout_cap', SPX - 0.05, SPY, 2.05, 1.3, 1.3, 0.5, M['rock'])
 rbox('spout_lip', SPX + 0.3, SPY - 0.2, 1.45, SPX + 1.0, SPY + 0.2, 1.58, M['rock'], r=0.05)
 rbox('spout_groove', SPX + 0.3, SPY - 0.12, 1.56, SPX + 1.0, SPY + 0.12, 1.6, M['hot'], r=0.03)
 MOUTH, IMPACT = (SPX + 1.0, SPY, 1.52), (SPX + 1.8, SPY - 0.3, WZ)
+for i in range(10):                                           # sakura petals floating on the water
+    a, rr = i * 2.1, 0.3 + (i % 5) * 0.32
+    blob(f'petal_{i}', PX + 0.4 + rr * RX * 0.5 * math.cos(a), PY - 0.2 + rr * RY * 0.45 * math.sin(a), WZ + 0.01,
+         0.13, 0.1, 0.015, M['pink'] if i % 3 else M['blossom_white'], rot=(0, 0, a))
+cyl('rim_bucket', PX + RX * 0.55, PY - RY * 0.9, 0.4, 0.68, 0.2, M['wood_light'], verts=20, r_top=0.23)
+cyl('rim_bucket_band', PX + RX * 0.55, PY - RY * 0.9, 0.5, 0.55, 0.215, M['wood_dark'], verts=20)
 blocking.append(('rock-pool', 0.0, PY - RY - 0.5, PX + RX + 0.45, D))
 
 # ---------------------------------------------------------------- back: bamboo fence, gate, trees, lantern, sky
@@ -101,6 +110,12 @@ for k in range(2):
 # sky and hills behind everything
 rbox('sky_low', -12, D + 4.0, -2, COLS + 12, D + 4.1, 3.2, M['sky_lo'], r=0.02)
 rbox('sky_high', -12, D + 4.0, 3.2, COLS + 12, D + 4.1, 14.0, M['sky_hi'], r=0.02)
+sky_mid = clay.clay('sky_mid', clay.hexrgb('#e98a86'), emit=clay.hexrgb('#f07a78'), emit_strength=1.1)
+cloud = clay.clay('cloud', clay.hexrgb('#ffd2b0'), emit=clay.hexrgb('#ffc4a0'), emit_strength=1.2)
+rbox('sky_mid', -12, D + 3.95, 3.2, COLS + 12, D + 4.0, 5.0, sky_mid, r=0.02)
+for i, (x, z, w) in enumerate(((-1.0, 5.5, 3.6), (4.0, 6.2, 4.4), (9.5, 5.3, 3.8), (13.5, 6.6, 3.0))):
+    for t in range(3):
+        blob(f'cloud_{i}_{t}', x + (t - 1) * w * 0.3, D + 3.9, z + 0.15 * (t % 2), w * 0.45, 0.1, 0.5, cloud)
 for i, (x, w, h, mat) in enumerate(((1.0, 5, 3.6, 'hill'), (6.5, 6, 4.2, 'hill_b'), (11.0, 5, 3.4, 'hill'))):
     blob(f'hill_{i}', x, D + 3.6, 1.6, w, 0.6, h, M[mat])
 for i in range(9):                                            # treeline above the fence
