@@ -6,7 +6,8 @@ P=Path(__file__).parent.resolve()
 sys.path.insert(0,str(P))
 from place_asset import place
 sets=[('produce','produce/produce.json'),('display','produce/produce-displays.json'),
-      ('records','records/records.json'),('clothes','clothes/manifest.json'),('market','market/market-02.json')]
+      ('records','records/records.json'),('clothes','clothes/manifest.json'),('market','market/market-02.json'),
+      ('listening','listening/listening.json')]
 n=0
 for kind,path in sets:
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -34,7 +35,7 @@ for kind,path in sets:
         hi=[max(v[i] for v in points) for i in range(3)]
         assert max(b-a for a,b in zip(lo,hi))<2.0,(a,lo,hi)
         assert abs(lo[-1])<.033,(a,lo,hi)
-        if kind in ('produce','display','clothes','market'):
+        if kind in ('produce','display','clothes','market','listening'):
             nominal=[v/100 for v in a['dimensions_cm']] if kind=='produce' else (a.get('meters') or a['dimensions_m'])
             assert all(abs((H-L)-N)<.009 for L,H,N in zip(lo,hi,nominal)),(a,lo,hi)
         second=place(kind,a['collection'],(1,2,3),scale=1.3)
@@ -55,11 +56,14 @@ for kind,path in sets:
         if kind=="display" or a.get("type")=="display":
             items=[x for x in row.instance_collection.objects if x.instance_collection]
             assert items and len({x.instance_collection for x in items})<len(items),(a,"expected nested shared assets")
+        if a.get("type")=="set":
+            items=[x for x in row.instance_collection.objects if x.instance_collection]
+            assert len(items)>=5 and len(items)==len(row.instance_collection.objects),(a,"expected modular set")
         seen[(kind,a["collection"])]=row.instance_collection
 materials=[m for m in bpy.data.materials if m.get(MATERIAL_TAG)]
 ids=[m[MATERIAL_TAG] for m in materials]
 assert len(ids)==len(set(ids)),[(m.name,m[MATERIAL_TAG]) for m in materials]
-assert len(ids)<=76, len(ids)
+assert len(ids)<=82, len(ids)
 assert all(m.get(SIGNATURE_TAG) for m in materials)
 for tag,channel,floor in [
     ("wood.chestnut","Coat Weight",.45),("enamel.teal","Coat Weight",.55),
@@ -91,4 +95,5 @@ for m in materials:
     if m.get("konetsuchi.finish") in ("wood","enamel","waxed_skin","produce"):
         assert .39<=principled.inputs["Coat Weight"].default_value<=.601,m.name
 assert json.loads((P/"market/market-02.json").read_text())['reference_cell_width_px']==45.0
+assert json.loads((P/"listening/listening.json").read_text())["reference_cell_width_px"]==45.0
 print("VERIFIED_GAME_SCALE 45")

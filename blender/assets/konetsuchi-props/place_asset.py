@@ -8,6 +8,7 @@ SOURCES={
   'produce':'produce/produce.blend', 'display':'produce/produce-displays.blend',
   'records':'records/konetsuchi-records.blend', 'clothes':'clothes/clothing.blend',
   'market':'market/market-02.blend',
+  'listening':'listening/listening.blend',
 }
 _LOADED={}
 

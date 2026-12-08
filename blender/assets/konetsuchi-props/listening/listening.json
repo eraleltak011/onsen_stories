@@ -1,0 +1,195 @@
+{
+  "asset_file": "listening.blend",
+  "units": "meters",
+  "reference_cell_meters": 0.26,
+  "reference_cell_width_px": 45.0,
+  "assets": [
+    {
+      "id": "jacket-midnight",
+      "label_ja": "LPジャケット：夜更けの月",
+      "type": "record",
+      "collection": "Listening | jacket-midnight",
+      "dimensions_m": [
+        0.315,
+        0.02,
+        0.315
+      ]
+    },
+    {
+      "id": "jacket-train",
+      "label_ja": "LPジャケット：田園鉄道",
+      "type": "record",
+      "collection": "Listening | jacket-train",
+      "dimensions_m": [
+        0.315,
+        0.02,
+        0.315
+      ]
+    },
+    {
+      "id": "jacket-coffee",
+      "label_ja": "LPジャケット：喫茶時間",
+      "type": "record",
+      "collection": "Listening | jacket-coffee",
+      "dimensions_m": [
+        0.315,
+        0.02,
+        0.315
+      ]
+    },
+    {
+      "id": "jacket-peaks",
+      "label_ja": "LPジャケット：雪山の朝",
+      "type": "record",
+      "collection": "Listening | jacket-peaks",
+      "dimensions_m": [
+        0.315,
+        0.0195,
+        0.315
+      ]
+    },
+    {
+      "id": "jacket-groove",
+      "label_ja": "LPジャケット：紫のグルーヴ",
+      "type": "record",
+      "collection": "Listening | jacket-groove",
+      "dimensions_m": [
+        0.315,
+        0.0205,
+        0.315
+      ]
+    },
+    {
+      "id": "seven-inch",
+      "label_ja": "穴あり7インチ盤",
+      "type": "record",
+      "collection": "Listening | seven-inch",
+      "dimensions_m": [
+        0.178,
+        0.178,
+        0.0075
+      ]
+    },
+    {
+      "id": "sleeve-rack",
+      "label_ja": "木製ジャケットスタンド",
+      "type": "fixture",
+      "collection": "Listening | sleeve-rack",
+      "dimensions_m": [
+        0.39,
+        0.1755,
+        0.144
+      ]
+    },
+    {
+      "id": "record-case",
+      "label_ja": "布張りのレコードケース",
+      "type": "fixture",
+      "collection": "Listening | record-case",
+      "dimensions_m": [
+        0.38,
+        0.3862,
+        0.169
+      ]
+    },
+    {
+      "id": "radio",
+      "label_ja": "クリーム色の卓上ラジオ",
+      "type": "object",
+      "collection": "Listening | radio",
+      "dimensions_m": [
+        0.365,
+        0.1855,
+        0.2711
+      ]
+    },
+    {
+      "id": "cassette",
+      "label_ja": "カセットテープ",
+      "type": "object",
+      "collection": "Listening | cassette",
+      "dimensions_m": [
+        0.107,
+        0.068,
+        0.0225
+      ]
+    },
+    {
+      "id": "coffee-cup",
+      "label_ja": "喫茶カップと受け皿",
+      "type": "object",
+      "collection": "Listening | coffee-cup",
+      "dimensions_m": [
+        0.157,
+        0.154,
+        0.084
+      ]
+    },
+    {
+      "id": "coffee-tin",
+      "label_ja": "ホーローのコーヒー缶",
+      "type": "object",
+      "collection": "Listening | coffee-tin",
+      "dimensions_m": [
+        0.112,
+        0.114,
+        0.164
+      ]
+    },
+    {
+      "id": "magazines",
+      "label_ja": "雑誌三冊",
+      "type": "object",
+      "collection": "Listening | magazines",
+      "dimensions_m": [
+        0.2838,
+        0.3105,
+        0.0565
+      ]
+    },
+    {
+      "id": "side-table",
+      "label_ja": "ニス木目のローテーブル",
+      "type": "fixture",
+      "collection": "Listening | side-table",
+      "dimensions_m": [
+        0.53,
+        0.355,
+        0.3142
+      ]
+    },
+    {
+      "id": "jukebox",
+      "label_ja": "丸窓ジュークボックス",
+      "type": "fixture",
+      "collection": "Listening | jukebox",
+      "dimensions_m": [
+        0.52,
+        0.3225,
+        0.88
+      ]
+    },
+    {
+      "id": "listening-shelf",
+      "label_ja": "LP試聴棚セット",
+      "type": "set",
+      "collection": "Listening | listening-shelf",
+      "dimensions_m": [
+        0.53,
+        0.355,
+        0.558
+      ]
+    },
+    {
+      "id": "cafe-corner",
+      "label_ja": "喫茶店のラジオ卓セット",
+      "type": "set",
+      "collection": "Listening | cafe-corner",
+      "dimensions_m": [
+        0.53,
+        0.355,
+        0.5203
+      ]
+    }
+  ]
+}
