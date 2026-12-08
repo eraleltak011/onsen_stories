@@ -7,7 +7,7 @@ import './inspect-bubble.css';
 import './examine-marker.css';
 import './narrative.css';
 import {inspectableAt,overheadAnchor,markerPosition,mountExamineMarker} from './examine-marker.js';
-import {walkPortal} from './walk-portals.js';
+import {walkPortal,exitDirection} from './walk-portals.js';
 import {rideFor,rideHero,playRide} from './rides.js';
 import {blenderRooms} from './blender-art.js';
 const BLENDER_LIFE=new Set(['entry','bath','outdoor','sauna']); // life-bath cases with Blender data
@@ -547,6 +547,17 @@ function step(dir){
  const next=[x+dx,y+dy];
  if(canTraverse(m,cell,next))start(next);
  else if(isBathCollisionRoom(activeRoom))automaticCrossing(dir);
+ else leaveHere(dir);
+}
+// Standing on a door you arrived through, pressing out of the room (or picking that door again)
+// takes you through it; before, you had to step off the door and back on.
+function leaveHere(dir){
+ if(riding||loading||segment||!m||!cell)return false;
+ const spot=m.spots.find(s=>s.room&&same(s.at,cell));
+ if(!spot||dir!==exitDirection(m,spot))return false;
+ face=dir;needsPaint=true;
+ if(activeRoom==='station'&&spot.room==='town'){ride('town');return true;}
+ return automaticCrossing(dir,true);
 }
 const motionNames={dab:'タオルで頬を拭いた。',cheer:'思わず両手をあげた。',skip:'ぽん、と小さく跳ねた。',wave:'小さく手を振った。',bow:'ぺこりとおじぎした。',stretch:'うーんと背伸びをした。'};
 function gesture(id){
@@ -758,7 +769,7 @@ function mountSpots(){
  buttons.clear();$('#spots').replaceChildren();
  for(const spot of m.spots){
   const b=document.createElement('button');b.type='button';b.dataset.spot=spot.id;b.textContent=spot.label;
-  b.addEventListener('click',()=>{if(isBathCollisionRoom(activeRoom)&&same(spot.at,cell)&&automaticCrossing(face,true))return;choose(spot.at,spot);});$('#spots').append(b);buttons.set(spot.id,b);
+  b.addEventListener('click',()=>{if(isBathCollisionRoom(activeRoom)&&same(spot.at,cell)&&automaticCrossing(face,true))return;if(!isBathCollisionRoom(activeRoom)&&spot.room&&same(spot.at,cell)&&leaveHere(exitDirection(m,spot)))return;choose(spot.at,spot);});$('#spots').append(b);buttons.set(spot.id,b);
  }
 }
 function bind(){
