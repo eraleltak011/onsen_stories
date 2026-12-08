@@ -198,8 +198,12 @@ blocking.append(('wash-row', 0.0, 1.0, 0.85, 5.6))
 SEATS = []
 for k, y in enumerate((1.75, 3.3, 4.85)):
     SEATS.append((f'seat-{k}', props.stool(f'seat_{k}', 1.2, y, rot=math.pi / 2)))
-for i, (x, y, z) in enumerate(((2.0, 0.75, 0.0), (2.55, 0.75, 0.0), (2.28, 0.75, 0.3))):  # stacked buckets
-    cyl(f'stack_bucket_{i}', x, y, z, z + 0.3, 0.24, M['stool'], verts=24, r_top=0.27)
+yellow = C('yellow_bucket', '#f2c230', rough=0.25, coat=0.8, bump=0.05)
+for i, (x, y, z) in enumerate(((1.98, 0.75, 0.0), (2.57, 0.75, 0.0), (2.28, 0.75, 0.3))):  # stacked stools + yellow buckets
+    cyl(f'stack_stool_{i}', x, y, z, z + 0.28, 0.26, M['stool'], verts=24, r_top=0.24)
+for k in range(4):                                             # a nested tower of yellow buckets on top
+    cyl(f'stack_bucket_{k}', 2.28, 0.75, 0.58 + k * 0.07, 0.86 + k * 0.07, 0.22, yellow, verts=24, r_top=0.25)
+    cyl(f'stack_bucket_lip_{k}', 2.28, 0.75, 0.84 + k * 0.07, 0.87 + k * 0.07, 0.26, yellow, verts=24)
 blocking.append(('buckets', 1.7, 0.45, 2.85, 1.05))
 
 
@@ -258,6 +262,34 @@ clay.sign('cold_sign', (CX0 + CX1) / 2, CY1 + 0.05, 1.05, 1.3, 0.4, M['wood_dark
 for x in (CX0 + 0.5, CX1 - 0.5):
     rbox(f'cold_sign_post_{x:.1f}', x - 0.04, CY1 + 0.02, 0, x + 0.04, CY1 + 0.1, 0.85, M['wood_dark'], r=0.02)
 blocking.append(('cold-tub', CX0, CY0, COLS, CY1))
+
+# ---------------------------------------------------------------- a tile mosaic of a mountain on the right wall
+sky_t = C('mos_sky', '#8fc4e0', rough=0.2, coat=0.9)
+sky_t2 = C('mos_sky2', '#a8d4ea', rough=0.2, coat=0.9)
+mount = C('mos_mount', '#3f6fa8', rough=0.2, coat=0.9)
+mount2 = C('mos_mount2', '#4f80b8', rough=0.2, coat=0.9)
+snow = C('mos_snow', '#f4f6f2', rough=0.2, coat=0.9)
+lake = C('mos_lake', '#2f5a8a', rough=0.2, coat=0.9)
+pine_t = C('mos_pine', '#4f8a4a', rough=0.2, coat=0.9)
+MY0, MY1, MZ0, MZ1 = 2.7, 6.3, 2.35, 3.75
+ny, nz = 18, 7
+rbox('mosaic_frame', COLS - 0.1, MY0 - 0.08, MZ0 - 0.08, COLS - 0.02, MY1 + 0.08, MZ1 + 0.08, M['wood'], r=0.03)
+for i in range(ny):
+    for k in range(nz):
+        u, v = (i + 0.5) / ny, (k + 0.5) / nz
+        peak = 0.95 - 1.5 * abs(u - 0.55)
+        if v < 0.16:
+            m = lake
+        elif v < 0.3 and (i % 4 in (0, 1)) and abs(u - 0.55) > 0.18:
+            m = pine_t
+        elif v < peak:
+            m = snow if v > peak - 0.22 and v > 0.5 else (mount if (i + k) % 3 else mount2)
+        else:
+            m = sky_t if (i + k) % 2 else sky_t2
+        a = MY0 + i * (MY1 - MY0) / ny
+        b = MZ0 + k * (MZ1 - MZ0) / nz
+        rbox(f'mosaic_{i}_{k}', COLS - 0.13, a + 0.012, b + 0.012, COLS - 0.09, a + (MY1 - MY0) / ny - 0.012,
+             b + (MZ1 - MZ0) / nz - 0.012, m, r=0.008)
 
 # ---------------------------------------------------------------- towel shelf (front right)
 rbox('towel_shelf', 10.6, 0.3, 0.45, 13.8, 1.5, 0.55, M['wood_light'], r=0.04)
