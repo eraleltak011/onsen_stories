@@ -44,10 +44,15 @@ const style={
 };
 Object.assign(style,blenderAmbient); // Blender rooms: no painted-plate patches, lamps from the scene
 function patch(image,W,H,[x,y,w,h,amplitude,phase,hang=0]){
- if(hang){x-=w*.32;w*=1.64;y-=h*.1;h*=1.32;} // keep a hanging cloth's own edges inside the opaque middle
+ if(hang){x-=w*.32;w*=1.64;y-=h*.05;h*=1.14;} // a hanging cloth's own edges stay inside the opaque middle
  const px=Math.round(x*W),py=Math.round(y*H),pw=Math.round(w*W),ph=Math.round(h*H);
  const c=document.createElement('canvas');c.width=pw;c.height=ph;const g=c.getContext('2d');
  g.drawImage(image,px,py,pw,ph,0,0,pw,ph);
+ if(hang){                                   // fade only sideways: a short margin below the hem, nothing more
+  g.globalCompositeOperation='destination-in';const f=g.createLinearGradient(0,0,pw,0);
+  f.addColorStop(0,'#fff0');f.addColorStop(.18,'#fff');f.addColorStop(.82,'#fff');f.addColorStop(1,'#fff0');
+  g.fillStyle=f;g.fillRect(0,0,pw,ph);return {c,px,py,pw,ph,amplitude,phase,hang};
+ }
  g.globalCompositeOperation='destination-in';g.save();g.translate(pw/2,ph/2);g.scale(pw*.5,ph*.5);
  const fade=g.createRadialGradient(0,0,.24,0,0,1);fade.addColorStop(0,'#fff');fade.addColorStop(.72,'#fff');fade.addColorStop(1,'#fff0');
  g.fillStyle=fade;g.fillRect(-1,-1,2,2);g.restore();

@@ -335,6 +335,16 @@ data = {
     'occluders': clay.rail_occluders(scene, cam, [(-0.3, FRONT_OPEN[0]), (FRONT_OPEN[1], COLS + 0.3)], FRONT_H),
 }
 meta = {'openings': openings, 'anchors': {}, 'doors': {'hallway': doors}}
+_sway = []                                    # the three noren sway from their rods (src/ambient.js hanging patches)
+for k, (did, x0, x1, kind, cloth) in enumerate(DOORS):
+    if not cloth:
+        continue
+    pw = (x1 - x0 - 0.2) / 3
+    for i in range(3):
+        a = x0 + 0.1 + i * pw
+        b = clay.screen_box(scene, cam, [(x, BY0 - 0.25, z) for x in (a, a + pw) for z in (NOREN_TOP - NOREN_LEN, NOREN_TOP)])
+        _sway.append([b[0], b[1], round(b[2] - b[0], 4), round(b[3] - b[1], 4), 2.4, round(k * 1.9 + i * 0.45, 2), 1])
+meta['ambient'] = {'rocks': _sway, 'lamps': []}
 print('PROJECTION', proj)
 print('BLOCKED', blocked)
 print('DOORS', doors)
