@@ -190,5 +190,8 @@ for sid, at in (('entry', [7, 9]), ('produce', [2, 4]), ('bread', [9, 2]), ('mil
     sp['at'] = at
     spots.append(sp)
 R.opening('town-door', (5.1, -0.3, 0), (10.9, -0.3, 1.3))
+_vw = (WX1 - WX0 + 0.5) / 12                                    # ambient: the scalloped valance sways
+for k in range(12):
+    R.sway(WX0 - 0.25 + k * _vw, D - 0.42, 4.08 - 0.95 - 0.15, WX0 - 0.25 + (k + 1) * _vw, D - 0.3, 4.08, amp=2.0, phase=k * 0.4, hang=True)
 R.camera(target=[[0.235, 0.514], [0.806, 0.514], [0.96, 0.924], [0.046, 0.924]])
 R.finish(spots, spawn=[7, 9])

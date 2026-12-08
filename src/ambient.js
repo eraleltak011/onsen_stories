@@ -44,6 +44,7 @@ const style={
 };
 Object.assign(style,blenderAmbient); // Blender rooms: no painted-plate patches, lamps from the scene
 function patch(image,W,H,[x,y,w,h,amplitude,phase,hang=0]){
+ if(hang){x-=w*.32;w*=1.64;y-=h*.1;h*=1.32;} // keep a hanging cloth's own edges inside the opaque middle
  const px=Math.round(x*W),py=Math.round(y*H),pw=Math.round(w*W),ph=Math.round(h*H);
  const c=document.createElement('canvas');c.width=pw;c.height=ph;const g=c.getContext('2d');
  g.drawImage(image,px,py,pw,ph,0,0,pw,ph);

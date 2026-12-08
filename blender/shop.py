@@ -214,5 +214,10 @@ spots = [
     {'id': 'towels', 'label': 'タオルの棚', 'at': [12, 6], 'note': '壁際に生成りと黄色のタオル。畳み目にも粘土の質感が残る。'},
     {'id': 'garden', 'label': '庭の見える窓', 'at': [4, 1], 'note': '藍の短いのれんの下から、灯籠と松が見える。'},
 ]
+for k in range(7):                                             # ambient: the noren and the pendants sway
+    x0 = WX0 - 0.2 + k * (WX1 - WX0 + 0.4) / 7
+    R.sway(x0 + 0.04, D - 0.42, 3.15, x0 + (WX1 - WX0 + 0.4) / 7 - 0.04, D - 0.36, 3.95, amp=2.2, phase=k * 0.45, hang=True)
+for k, x in enumerate((7.5, 10.0)):
+    R.sway(x - 0.32, KY0 + 0.4, 3.0, x + 0.32, KY0 + 0.8, 4.9, amp=1.6, phase=2.0 + k * 1.9, hang=True)
 R.camera()
 R.finish(spots, spawn=[7, 8], meta={'anchors': {'prop:fridge': R.px(FRIDGE)}})
