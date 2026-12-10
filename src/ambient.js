@@ -135,7 +135,7 @@ function sunlight(g,W,H,shafts,t){
 // Dust motes drifting in still air (old offices, back rooms): tiny warm specks that wander
 // slowly and catch the light now and then. rect is normalized [x,y,w,h].
 function motes(g,d,W,H,t){
- const [rx,ry,rw,rh]=d.rect,n=d.n??24,size=(d.scale??1)*Math.max(1,H/811);
+ const [rx,ry,rw,rh]=d.rect,n=d.n??24,size=d.scale??1; // plates are drawn 1:1, whatever their size
  g.save();g.globalCompositeOperation='screen';
  for(let i=0;i<n;i++){
   const hx=unit(i*.6180339),hy=unit(i*.4142136+.17),sp=.012+unit(i*.7548)*.018;
@@ -152,7 +152,7 @@ function motes(g,d,W,H,t){
 // Moving escalator steps: tread lines slide along the step band (plate px quad, near edge first)
 // toward the far end, and light dashes run along the handrails at the same speed.
 function belts(g,list,W,H,t){
- const X=H/811,Y=H/811,lerp=(a,b,q)=>[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q];
+ const X=1,Y=1,lerp=(a,b,q)=>[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q];
  for(const b of list){
   const [bl,br,tr,tl]=b.quad.map(([x,y])=>[x*X,y*Y]),n=b.steps??14,v=(b.speed??.55)*(b.dir??1);
   g.save();g.beginPath();g.moveTo(...bl);g.lineTo(...br);g.lineTo(...tr);g.lineTo(...tl);g.closePath();g.clip();
@@ -179,7 +179,7 @@ function belts(g,list,W,H,t){
 // Machine bulbs (plate px points): 'chase' runs a lit wave along the list, 'twinkle' gives each
 // bulb its own slow clock so a row of machines blinks out of step.
 function bulbs(g,list,W,H,t){
- const X=H/811,Y=H/811; // plate px; a long street's plate is wider, not larger
+ const X=1,Y=1; // plate px, drawn 1:1
  g.save();g.globalCompositeOperation='screen';
  for(const b of list){
   const r=(b.r??10)*X,[cr,cg,cb]=b.rgb??[255,226,170],sp=b.speed??1;
@@ -233,7 +233,7 @@ export function paintAmbient(g,ambient,W,H,t,night=false,parked=false){
  g.save();g.globalCompositeOperation='screen';
  for(const [i,[x,y,r]] of (s.lamps??[]).entries()){
   const flicker=.15+.044*S(t*2.1+i*2.31)+.027*S(t*3.9+i*.59)+.018*S(t*1.14+i);
-  lit(g,x*W,y*H,r*H*1440/811,flicker*(night?1.36:1));
+  lit(g,x*W,y*H,r*1440,flicker*(night?1.36:1));
  }
  g.restore();
  if(s.steam)vapour(g,s.steam,W,H,t);

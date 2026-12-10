@@ -49,8 +49,8 @@ function skyFromTop(data,w,h,blue=false){
  }
  return seen;
 }
-function colorPoolDistance(x,y,items,ax=1){let strength=0;for(const [u,v,r] of items){
- const dx=(x-u)*.95*ax,dy=(y-v)*1.1,m=(dx*dx+dy*dy)/(r*r);
+function colorPoolDistance(x,y,items,ax=1,ay=1){let strength=0;for(const [u,v,r] of items){
+ const dx=(x-u)*.95*ax,dy=(y-v)*1.1*ay,m=(dx*dx+dy*dy)/(r*r);
  if(m<2.9)strength+=Math.exp(-m*1.67);
  }return Math.min(1,strength);}
 export function prepareLightPlate(image,slug,mode,W,H){
@@ -59,8 +59,8 @@ export function prepareLightPlate(image,slug,mode,W,H){
  const img=g.getImageData(0,0,W,H),d=img.data,night=mode==='night',outside=['outdoor','courtyard','town','lanes'].includes(slug)&&!blenderLight[slug];
  const notes=ROOM_LIGHT[slug]??ROOM_LIGHT.bath,sky=outside?skyFromTop(d,W,H,(slug==='town'||slug==='lanes')):null;
  const [wl,wt,wr,wb]=notes.window??[0,0,0,0],moon=[.729,.082];
- // Pools are round on a 1440x811 plate; a longer street plate keeps them round, not stretched.
- const ax=(W/H)/(1440/811);
+ // Pools are sized on a 1440x811 plate; a bigger plate (the long street) keeps them the same size in px.
+ const ax=W/1440,ay=H/811;
  for(let yy=0,p=0;yy<H;yy++){
   const y=yy/H,skyy=clamp(y/.30),edge=clamp((y-.49)*2);
   for(let xx=0;xx<W;xx++,p+=4){
@@ -90,7 +90,7 @@ export function prepareLightPlate(image,slug,mode,W,H){
     d[p]=mix( r*.39,sr,a);d[p+1]=mix(v*.49,sg,a);d[p+2]=mix(b*.62+10,sb,a);
     continue;
    }
-   const lamp=colorPoolDistance(x,y,notes.lights,ax), bounce=colorPoolDistance(x,y,notes.reflections,ax)*.61;
+   const lamp=colorPoolDistance(x,y,notes.lights,ax,ay), bounce=colorPoolDistance(x,y,notes.reflections,ax,ay)*.61;
    const warm=clamp(lamp*.82+bounce*.63);
    const window=outside?0:ease(wl-.06,wl+.026,x)*(1-ease(wr-.019,wr+.05,x))*ease(wt-.022,wt+.035,y)*(1-ease(wb-.035,wb+.09,y));
    const cool=.76+edge*.08-window*.25;

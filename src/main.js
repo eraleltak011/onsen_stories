@@ -94,7 +94,7 @@ const status=$('#current'),note=$('#spot-note'),action=$('#interact'),live=$('#a
 const buttons=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const threshold=mountThresholdScene($('#stage'),{reduced:()=>reduce.matches});
 let thresholdHero=null;
-// The canvas is always the 1440x811 view; W/H are the current room's plate, wider on a long street.
+// The canvas is always the 1440x811 view; W/H are the current room's plate, larger on the long street.
 const VIEW_W=1440,VIEW_H=811;let W=VIEW_W,H=VIEW_H;canvas.width=W;canvas.height=H;canvas.style.aspectRatio=W+'/'+H;
 const camera=createLabCamera(VIEW_W,VIEW_H),testCard=$('#test-card');
 const overviewButton=$('#overview-toggle');
@@ -548,10 +548,11 @@ function playerFoot(){
  const [tx,ty]=xy(segment.to),q=Math.min(1,segment.t/STEP_MS);
  return [lerp(x,tx,q),lerp(y,ty,q)];
 }
-const plateWidth=map=>map?.plate?Math.round(map.plate[0]*VIEW_H/map.plate[1]):VIEW_W;
+// A Blender plate is drawn 1:1, so a bigger plate (the long town street) is a bigger world.
+const plateSize=map=>map?.plate?[map.plate[0],map.plate[1]]:[VIEW_W,VIEW_H];
 function resetView(slug){
  // A plate wider than the view cannot be shown whole: the overview keeps following the hero.
- const wide=W>VIEW_W,lab=LAB_MODES[slug],profile=lab?{mode:lab.camera}:walkCameraFor(slug,overview&&!wide);
+ const wide=W>VIEW_W||H>VIEW_H,lab=LAB_MODES[slug],profile=lab?{mode:lab.camera}:walkCameraFor(slug,overview&&!wide);
  camera.reset(profile.mode,...playerFoot(),{...profile,worldWidth:W,worldHeight:H});
  document.body.dataset.camera=profile.mode;
  overviewButton.hidden=Boolean(lab);
@@ -1321,7 +1322,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   if(ticket!==requestId)return;
   const nextProjector=projector(map.projection);
   actor=sprite?cast[sceneFor(slug)]??null:null;actorImage=sprite;greetingAt=-Infinity;
-  m=withCast(map,actor);P=nextProjector;W=plateWidth(map);H=VIEW_H;rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);preloadSeats(slug);enterRoom(slug);preloadPack('');
+  m=withCast(map,actor);P=nextProjector;[W,H]=plateSize(map);rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);preloadSeats(slug);enterRoom(slug);preloadPack('');
   furniturePlates=fixturesLoaded;furniture=null;
   if(scaleProfiles[slug]){
    if(!furnitureStates.has(slug))furnitureStates.set(slug,createScaleSettings(slug));

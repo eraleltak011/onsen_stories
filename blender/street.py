@@ -26,16 +26,17 @@ import town_parts as tp  # noqa: E402
 from clay import blob, cyl, rbox, torus  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PLATE_W, PLATE_H = 3520, 811
-COLS, ROWS = 66, 15
+PLATE_W, PLATE_H = 3520, 1056                # 811 for the street itself + the far side of the road
+NORTH, SOUTH = 15, 8                          # rows of the street / rows across the road
+COLS, ROWS = 66, NORTH + SOUTH
 TOWN_DX, LANES_DX, LANES_DY = 12, 42, 3        # where the two old streets sit in this grid
 CURB_ROAD, CURB_LANE = 8.0, 3.0               # sidewalk front edge: prefectural road / back street
 SPLIT = 42.0                                  # x where the back street's deep paving begins
 RNG = random.Random(23)
 
 R = room_kit.Room('town', '町', '', cols=COLS, rows=ROWS, wall_h=4.0, bg='#9cc4ea')
-R.scene.render.resolution_x, R.scene.render.resolution_y = PLATE_W, PLATE_H
-M, D, C = R.M, ROWS, COLS
+R.scene.render.resolution_x, R.scene.render.resolution_y = PLATE_W, 811
+M, D, C = R.M, NORTH, COLS      # the street is built in its own coordinates (y=0 at the road's far edge)
 
 
 # ================================================================ run the two old street scripts in place
@@ -552,19 +553,19 @@ for k, (dx, m_) in enumerate(((0.6, R.M['green']), (1.3, crate_ := R.mat('st_cra
              (cosmos, sunflower, grass)[(k + j) % 3])
 BX = 49.2                                                      # a wooden bench and two planters on the deep paving
 for k, dy in enumerate((0.0, 0.42)):
-    rbox(f'st_bench_slat_{k}', BX, 8.25 + dy, 0.55, BX + 1.7, 8.55 + dy, 0.62, timber, r=0.03)
-rbox('st_bench_back', BX, 8.95, 0.75, BX + 1.7, 9.05, 1.15, timber, r=0.03)
+    rbox(f'st_bench_slat_{k}', BX, 8.08 + dy, 0.55, BX + 1.7, 8.36 + dy, 0.62, timber, r=0.03)
+rbox('st_bench_back', BX, 8.78, 0.75, BX + 1.7, 8.88, 1.15, timber, r=0.03)
 for x in (BX + 0.15, BX + 1.55):
-    rbox(f'st_bench_leg_{x:.1f}', x - 0.06, 8.3, 0.12, x + 0.06, 9.0, 0.55, M['charcoal'], r=0.02)
+    rbox(f'st_bench_leg_{x:.1f}', x - 0.06, 8.12, 0.12, x + 0.06, 8.84, 0.55, M['charcoal'], r=0.02)
 for k, x in enumerate((BX - 0.55, BX + 2.25)):
-    cyl(f'st_planter_{k}', x, 8.65, 0.12, 0.75, 0.32, terracotta_ := R.mat('st_terracotta', '#c07a58', rough=0.6, bump=0.5), verts=16, r_top=0.38)
-    tp.hydrangea(R, f'st_planter_hydr_{k}', x, 8.65, 0.95, [hydr_b, hydr_p, hydr_v], size=0.85)
+    cyl(f'st_planter_{k}', x, 8.48, 0.12, 0.75, 0.32, terracotta_ := R.mat('st_terracotta', '#c07a58', rough=0.6, bump=0.5), verts=16, r_top=0.38)
+    tp.hydrangea(R, f'st_planter_hydr_{k}', x, 8.48, 0.95, [hydr_b, hydr_p, hydr_v], size=0.85)
 cat = R.mat('st_cat', '#e8a860', rough=0.8, bump=0.6, scale=30, sheen=0.5)
-blob('st_cat_body', BX + 0.95, 8.55, 0.78, 0.55, 0.32, 0.26, cat)                # a ginger cat asleep on the bench
-blob('st_cat_head', BX + 0.6, 8.5, 0.84, 0.26, 0.24, 0.2, cat)
+blob('st_cat_body', BX + 0.95, 8.38, 0.78, 0.55, 0.32, 0.26, cat)                # a ginger cat asleep on the bench
+blob('st_cat_head', BX + 0.6, 8.33, 0.84, 0.26, 0.24, 0.2, cat)
 for e in (-1, 1):
-    blob(f'st_cat_ear_{e}', BX + 0.6 + e * 0.07, 8.5, 0.96, 0.07, 0.05, 0.08, cat)
-blob('st_cat_tail', BX + 1.3, 8.4, 0.72, 0.4, 0.1, 0.08, cat)
+    blob(f'st_cat_ear_{e}', BX + 0.6 + e * 0.07, 8.33, 0.96, 0.07, 0.05, 0.08, cat)
+blob('st_cat_tail', BX + 1.3, 8.23, 0.72, 0.4, 0.1, 0.08, cat)
 
 # ================================================================ east end: the river path
 for k in range(8):                                             # stepping stones off the paving toward the river
@@ -596,6 +597,7 @@ for sp in town.spots:
     sp = dict(sp, at=[sp['at'][0] + TOWN_DX, sp['at'][1]])
     if 'fixture3d' in sp:
         sp['fixture3d'] = town.o(sp['fixture3d'])
+        sp['fixture3d'] = (sp['fixture3d'][0], sp['fixture3d'][1] + SOUTH, sp['fixture3d'][2])
     spots.append(sp)
 for sp in lanes.spots:
     if sp['id'] in ('entry', 'road-door'):
@@ -623,6 +625,228 @@ R.openings_world['jizo'] = [(JX - 0.7, JY - 0.6, 0.1), (JX + 0.7, JY - 0.6, 2.4)
 R.openings_world['notice-board'] = [(NX - 1.0, NY, 1.0), (NX + 1.0, NY, 2.3)]
 R.openings_world['postbox'] = [(PX - 0.35, PY - 0.3, 0.1), (PX + 0.35, PY - 0.3, 1.7)]
 byid['river-path']['note'] = byid['river-path'].get('note') or '草の間の踏み石を下りると、川辺の小公園。'
+# ================================================================ across the road (y < 0 here; rows 15..22 in the map)
+# a sidewalk along the far side, then: a canal and paddies (west), the grocery's car park, the road
+# running south at the corner, and a small children's park (east). All low, so the street stays in view.
+YS = -SOUTH                                                    # front edge of the plate
+water = R.mat('st_canal_water', '#8ec4c8', rough=0.15, coat=0.5, bump=0.2, scale=8, emit=clay.hexrgb('#9cc8cc'), emit_strength=0.25)
+water_dk = R.mat('st_canal_deep', '#b8dcdc', rough=0.2, coat=0.5)
+concrete = R.mat('st_concrete', '#c9c0b0', rough=0.85, bump=0.6, scale=8)
+concrete_dk = R.mat('st_concrete_dark', '#aaa292', rough=0.85, bump=0.7, scale=8)
+earth = R.mat('st_park_earth', '#d8c49e', rough=0.95, bump=0.8, scale=24)
+sand = R.mat('st_sand', '#ecd8a8', rough=0.95, bump=1.0, scale=40)
+rail_green = R.mat('st_rail_green', '#6f9a7a', rough=0.35, coat=0.6)
+swing_red = R.mat('st_swing_red', '#d8573e', rough=0.35, coat=0.6)
+slide_yellow = R.mat('st_slide_yellow', '#eec04a', rough=0.25, coat=0.8)
+slide_blue = R.mat('st_slide_blue', '#5a8cc8', rough=0.3, coat=0.7)
+car_cols = [R.mat(f'st_car_{i}', h, rough=0.25, coat=0.9, bump=0.1) for i, h in enumerate(('#e8e2d4', '#9cc4c8', '#e6a07a'))]
+car_glass = R.mat('st_car_glass', '#6d8c9c', rough=0.08, coat=1.0)
+rbox('st_base_south', X0, YS - 0.6, -1.2, X1, -0.55, -0.15, M['stone'], r=0.08)
+rbox('st_road_south', X0, -1.0, -0.2, X1, -0.55, 0.0, asphalt, r=0.03)          # the road reaches its far curb
+for i in range(int((X1 - X0) / 1.6)):                             # far curb
+    x = X0 + i * 1.6
+    if not (36.0 < x + 0.8 < SPLIT):
+        rbox(f'st_curb_s_{i}', x + 0.03, -1.4, -0.2, x + 1.57, -1.0, 0.22, curb, r=0.05)
+slabs('st_slab_s', X0, 36.0, ((-3.0, -1.4),), (slab_a, slab_b))
+slabs('st_slab_se', SPLIT, X1, ((-3.0, -1.4),), (slab_c, slab_d), sl=1.6)
+rbox('st_zebra_s', 30.9, -0.95, 0.0, 33.9, -0.3, 0.025, paint, r=0.02)          # the zebra reaches the far curb
+for i in range(3):                                             # and a crossing over the back lane
+    y = -0.3 + i * 1.1
+    rbox(f'st_lane_zebra_{i}', 55.1, y, 0.0, 57.9, y + 0.6, 0.025, paint, r=0.02)
+# ---- the road heads south at the corner (cols 36..41), with its centre line
+rbox('st_road_south_arm', 36.0, YS - 0.6, -0.2, SPLIT, -0.9, 0.0, asphalt, r=0.03)
+for k in range(2):
+    rbox(f'st_south_dash_{k}', 38.93, YS + 0.2 + k * 2.4, 0.0, 39.07, YS + 1.6 + k * 2.4, 0.02, paint, r=0.01)
+for x in (36.0, SPLIT - 0.3):                                 # its kerbs stop for a crossing on the far sidewalk line
+    rbox(f'st_south_arm_curb_{x}', x - 0.05, YS - 0.6, -0.2, x + 0.3, -3.1, 0.21, curb, r=0.05)
+for i in range(5):
+    x = 36.45 + i * 1.08
+    rbox(f'st_arm_zebra_{i}', x, -2.9, 0.0, x + 0.6, -1.1, 0.025, paint, r=0.02)
+# ---- west: irrigation canal with a stone bridge, paddies beyond and a levee path to the front
+CW0, CW1 = -6.0, -3.4                                          # canal (water) between these y
+rbox('st_canal_bed', X0, CW0 - 0.3, -1.1, 26.0, CW1 + 0.3, -0.7, concrete_dk, r=0.04)
+rbox('st_canal_water', X0, CW0, -0.75, 26.0, CW1, -0.2, water, r=0.02)
+for k in range(9):                                             # slow ripples
+    blob(f'st_canal_ripple_{k}', X0 + 4 + k * 3.7, (CW0 + CW1) / 2 + RNG.uniform(-0.6, 0.6), -0.19, 1.2, 0.18, 0.02, water_dk)
+for y0, y1, nm in ((CW1, CW1 + 0.4, 'n'), (CW0 - 0.4, CW0, 's')):
+    rbox(f'st_canal_wall_{nm}', X0, y0, -0.8, 26.0, y1, 0.25, concrete, r=0.05)
+for k in range(int((26.0 - X0) / 2.0)):                       # a low pipe railing on the sidewalk side
+    x = X0 + 1.0 + k * 2.0
+    if not 5.4 < x < 8.6:
+        cyl(f'st_canal_post_{k}', x, CW1 + 0.25, 0.2, 0.95, 0.045, rail_green, verts=8)
+rbox('st_canal_rail_w', X0, CW1 + 0.2, 0.85, 5.4, CW1 + 0.3, 0.95, rail_green, r=0.03)
+rbox('st_canal_rail_e', 8.6, CW1 + 0.2, 0.85, 26.0, CW1 + 0.3, 0.95, rail_green, r=0.03)
+rbox('st_bridge', 5.6, CW0 - 0.5, 0.0, 8.4, CW1 + 0.5, 0.28, granite, r=0.06)    # stone slab bridge, cols 6..7
+for x in (5.6, 8.2):
+    rbox(f'st_bridge_kerb_{x}', x, CW0 - 0.5, 0.28, x + 0.2, CW1 + 0.5, 0.5, granite_dk, r=0.04)
+rbox('st_paddy_s', X0, YS - 0.6, -0.3, 26.0, CW0 - 0.4, -0.05, paddy, r=0.02)
+for k in range(3):
+    rbox(f'st_paddy_s_row_{k}', X0, CW0 - 0.9 - k * 0.8, -0.05, 26.0, CW0 - 0.84 - k * 0.8, 0.06, paddy_row, r=0.02)
+for i in range(70):                                            # young rice in rows
+    x = X0 + 1.0 + (i % 35) * 1.15
+    if 5.3 < x < 8.7:
+        continue
+    y = CW0 - 0.9 - (i // 35) * 1.1
+    for j in range(3):
+        blob(f'st_rice_s_{i}_{j}', x + j * 0.22, y, 0.15, 0.12, 0.12, 0.45 + RNG.uniform(0, 0.15), rice if (i + j) % 3 else rice_dk)
+rbox('st_levee_path', 5.7, YS - 0.6, -0.1, 8.3, CW0 - 0.4, 0.14, levee, r=0.08)     # the levee path to the front
+for k in range(6):
+    blob(f'st_levee_grass_{k}', 5.8 + (k % 2) * 2.4, CW0 - 0.8 - k * 0.35, 0.18, 0.35, 0.3, 0.22, grass)
+blob('st_heron_s_body', 14.0, CW0 - 1.5, 0.45, 0.32, 0.18, 0.22, fox_white)          # a heron fishing in the paddy
+blob('st_heron_s_neck', 14.13, CW0 - 1.5, 0.68, 0.07, 0.07, 0.28, fox_white)
+cyl('st_heron_s_leg', 14.0, CW0 - 1.5, -0.1, 0.35, 0.015, black, verts=4)
+blob('st_frog', 19.0, CW1 + 0.15, 0.3, 0.16, 0.12, 0.1, R.mat('st_frog', '#7aa848', rough=0.3, coat=0.6))
+# ---- middle: the grocery's car park, opposite the shop (cols 26..35)
+rbox('st_lot', 26.0, YS - 0.6, -0.2, 36.0, -3.0, 0.02, asphalt_lane, r=0.03)
+rbox('st_lot_kerb_w', 25.9, YS - 0.6, -0.2, 26.2, -3.0, 0.2, curb, r=0.04)
+for k in range(5):                                             # stalls, nose toward the camera
+    x = 26.6 + k * 1.9
+    rbox(f'st_stall_line_{k}', x, YS + 0.2, 0.02, x + 0.1, -4.6, 0.035, paint, r=0.005)
+    rbox(f'st_wheel_stop_{k}', x + 0.4, YS + 0.6, 0.02, x + 1.5, YS + 0.85, 0.16, concrete, r=0.04)
+rbox('st_stall_line_end', 26.6 + 5 * 1.9, YS + 0.2, 0.02, 26.7 + 5 * 1.9, -4.6, 0.035, paint, r=0.005)
+
+
+def kei_car(name, x, y, body):
+    """A little boxy kei car facing the camera."""
+    rbox(f'{name}_body', x - 0.72, y - 1.35, 0.22, x + 0.72, y + 1.35, 0.95, body, r=0.18)
+    rbox(f'{name}_cabin', x - 0.66, y - 0.85, 0.9, x + 0.66, y + 1.25, 1.62, body, r=0.2)
+    rbox(f'{name}_windscreen', x - 0.58, y - 0.88, 1.0, x + 0.58, y - 0.8, 1.52, car_glass, r=0.05)
+    for s in (-1, 1):
+        rbox(f'{name}_side_glass_{s}', x + s * 0.67 - 0.02, y - 0.6, 1.02, x + s * 0.67 + 0.02, y + 1.05, 1.5, car_glass, r=0.03)
+        blob(f'{name}_lamp_{s}', x + s * 0.48, y - 1.36, 0.7, 0.24, 0.05, 0.14, lamp_glow)
+        for yy in (y - 0.85, y + 0.9):
+            cyl(f'{name}_tire_{s}_{yy:.1f}', x + s * 0.62, yy, 0.18, 0.42, 0.28, tire, verts=18, rot=(0, math.pi / 2, 0))
+    rbox(f'{name}_bumper', x - 0.74, y - 1.42, 0.25, x + 0.74, y - 1.3, 0.45, metal, r=0.04)
+    rbox(f'{name}_plate', x - 0.22, y - 1.44, 0.3, x + 0.22, y - 1.42, 0.45, M['white'], r=0.01)
+
+
+kei_car('st_car_a', 27.55, YS + 2.3, car_cols[0])
+kei_car('st_car_b', 31.35, YS + 2.3, car_cols[1])
+for k in range(3):                                             # shopping cart corral, bicycle rack
+    rbox(f'st_cart_{k}', 34.0 + k * 0.12, -4.4 + k * 0.05, 0.25, 34.9 + k * 0.12, -3.6 + k * 0.05, 0.85, metal, r=0.05)
+rbox('st_cart_rail', 33.8, -4.6, 0.95, 35.2, -4.5, 1.02, rail_green, r=0.02)
+for k in range(5):
+    torus(f'st_bike_rack_{k}', 27.0 + k * 0.5, -3.5, 0.4, 0.3, 0.03, metal, rot=(math.pi / 2, 0, math.pi / 2))
+tp.bicycle(R, 'st_bike_s', 28.6, -3.7, bike_ := R.mat('st_bike_red', '#c86a5a', rough=0.3, coat=0.6), black, metal, basket=metal, s=0.95)
+sign_board = R.mat('st_lot_sign', '#4f8f5f', rough=0.5, coat=0.4)
+cyl('st_lot_sign_post', 26.6, -3.4, 0.0, 1.6, 0.04, metal, verts=8)
+rbox('st_lot_sign', 26.1, -3.46, 1.2, 27.1, -3.4, 1.8, sign_board, r=0.04)
+clay.text('st_lot_sign_text', 'P', 26.6, -3.48, 1.34, 0.36, M['white'])
+# ---- east: a small park opposite the back street (cols 42..65)
+rbox('st_park', SPLIT, YS - 0.6, -0.2, X1, -3.0, 0.08, earth, r=0.04)
+for k in range(int((X1 - SPLIT) / 0.6)):                      # low hedge, gap for the gate at cols 50..52
+    x = SPLIT + 0.3 + k * 0.6
+    if 49.8 < x < 52.4 or x > C + 0.5:
+        continue
+    blob(f'st_park_hedge_{k}', x, -3.25, 0.4, 0.75, 0.55, 0.65, leaves_dk if k % 2 else camphor_dk)
+for x in (49.8, 52.2):
+    rbox(f'st_gate_post_{x}', x - 0.12, -3.4, 0.0, x + 0.12, -3.1, 0.9, concrete, r=0.03)
+rbox('st_park_sign', 52.4, -3.1, 0.55, 53.6, -3.04, 1.05, M['white'], r=0.03)
+clay.text('st_park_sign_text', 'こども公園', 53.0, -3.12, 0.72, 0.16, ink)
+# swings (cols 44..47)
+for x in (44.0, 47.6):
+    for dy in (-0.45, 0.45):
+        tp.rod(f'st_swing_leg_{x}_{dy}', (x, -5.4 + dy, 0.05), (x, -5.4, 2.3), 0.05, swing_red, verts=8)
+tp.rod('st_swing_bar', (43.8, -5.4, 2.32), (47.8, -5.4, 2.32), 0.06, swing_red, verts=10)
+for k, x in enumerate((44.9, 46.7)):
+    for dx in (-0.25, 0.25):
+        tp.rod(f'st_swing_chain_{k}_{dx}', (x + dx, -5.4, 2.28), (x + dx, -5.4, 0.62), 0.012, metal, verts=4)
+    rbox(f'st_swing_seat_{k}', x - 0.32, -5.55, 0.55, x + 0.32, -5.25, 0.64, slide_yellow, r=0.03)
+R.sway(44.5, -5.6, 0.5, 47.2, -5.2, 2.3, amp=1.0, hang=True)
+# slide (cols 54..57)
+rbox('st_slide_deck', 54.0, -5.6, 1.4, 55.0, -4.6, 1.52, slide_blue, r=0.04)
+for x in (54.05, 54.95):
+    for y in (-5.55, -4.65):
+        cyl(f'st_slide_post_{x}_{y}', x, y, 0.05, 1.45, 0.05, slide_blue, verts=8)
+for k in range(5):
+    rbox(f'st_slide_rung_{k}', 54.05, -4.6 + 0.02, 0.25 + k * 0.27, 54.95, -4.56, 0.31 + k * 0.27, metal, r=0.01)
+ob = rbox('st_slide_chute', -1.3, -0.42, -0.04, 1.3, 0.42, 0.04, slide_yellow, r=0.04)
+ob.location, ob.rotation_euler.y = (56.1, -5.1, 0.78), 0.52
+for s in (-1, 1):
+    ob = rbox(f'st_slide_side_{s}', -1.3, -0.04, -0.06, 1.3, 0.04, 0.12, slide_yellow, r=0.02)
+    ob.location, ob.rotation_euler.y = (56.1, -5.1 + s * 0.42, 0.86), 0.52
+# sandbox with a bucket and spade (cols 59..62)
+rbox('st_sandbox_rim', 59.0, -6.8, 0.0, 62.4, -4.4, 0.32, timber, r=0.05)
+rbox('st_sandbox_sand', 59.2, -6.6, 0.0, 62.2, -4.6, 0.3, sand, r=0.04)
+for k in range(4):
+    blob(f'st_sand_mound_{k}', 59.8 + k * 0.7, -5.6 + 0.3 * math.sin(k * 2), 0.32, 0.6, 0.5, 0.18, sand)
+cyl('st_sand_bucket', 60.4, -5.0, 0.3, 0.55, 0.14, swing_red, verts=12, r_top=0.17)
+rbox('st_sand_spade', 61.2, -5.4, 0.32, 61.3, -4.9, 0.36, slide_blue, r=0.01)
+# a bench, a drinking fountain and a clock pole
+for k, dy in enumerate((0.0, 0.42)):
+    rbox(f'st_park_bench_slat_{k}', 63.6, -6.4 + dy, 0.5, 65.2, -6.1 + dy, 0.57, timber, r=0.03)
+for x in (63.75, 65.05):
+    rbox(f'st_park_bench_leg_{x}', x - 0.06, -6.4, 0.08, x + 0.06, -5.7, 0.5, M['charcoal'], r=0.02)
+cyl('st_fountain', 48.6, -6.2, 0.05, 0.95, 0.2, concrete, verts=16, r_top=0.16)
+cyl('st_fountain_bowl', 48.6, -6.2, 0.95, 1.08, 0.3, concrete, verts=16)
+blob('st_fountain_tap', 48.6, -6.25, 1.12, 0.06, 0.06, 0.06, metal)
+cyl('st_clock_pole', 52.0, -7.0, 0.05, 3.1, 0.06, metal, verts=10)
+blob('st_clock', 52.0, -7.0, 3.15, 0.6, 0.18, 0.6, M['white'])
+rbox('st_clock_hand_h', 51.98, -7.1, 3.12, 52.02, -7.09, 3.32, ink, r=0.005)
+rbox('st_clock_hand_m', 52.0, -7.1, 3.13, 52.22, -7.09, 3.17, ink, r=0.005)
+for k in range(6):                                             # little flower clumps along the park's edge
+    blob(f'st_park_flowers_{k}', 43.0 + k * 3.7, -7.6, 0.25, 0.5, 0.3, 0.3, (cosmos, sunflower, hydr_v)[k % 3])
+# ---- far west and far east ends of the south side
+for k in range(8):
+    blob(f'st_south_bush_e_{k}', C + 0.8 + (k % 3) * 0.9, -3.4 - (k // 3) * 1.8, 0.5, 1.0, 0.8, 0.9, leaves_dk if k % 2 else camphor_dk)
+# a street lamp on the far sidewalk by the crosswalk, facing back over the road
+cyl('st_lamp_pole_s', 30.2, -2.7, 0.12, 5.2, 0.09, pole, verts=12, r_top=0.07)
+tp.rod('st_lamp_arm_s', (30.2, -2.7, 5.0), (30.95, -2.35, 5.35), 0.05, metal, verts=8)
+rbox('st_lamp_head_s', 30.7, -2.55, 5.2, 31.3, -2.2, 5.4, metal, r=0.05)
+rbox('st_lamp_glass_s', 30.76, -2.5, 5.14, 31.24, -2.25, 5.22, lamp_glow, r=0.03)
+clay.point_light('st_lamp_light_s', (31.0, -2.2, 4.8), 40, color=(1, 0.86, 0.62), radius=0.2)
+R.glow(31.0, -2.4, 5.1)
+
+blocks += [('road-south-west', 0.0, -1.0, 31.0, 0.0), ('road-south-east', 34.0, -1.0, SPLIT, 0.0),
+           ('lane-road-west', SPLIT, 0.0, 55.0, CURB_LANE), ('lane-road-east', 58.0, 0.0, C, CURB_LANE),
+           ('lane-road-south', SPLIT, -1.0, 55.0, 0.0), ('lane-road-south-east', 58.0, -1.0, C, 0.0),
+           ('road-south-arm', 36.0, YS, SPLIT, -3.0),
+           ('canal-west', 0.0, CW0 - 0.4, 6.0, CW1 + 0.4), ('canal-east', 8.0, CW0 - 0.4, 26.0, CW1 + 0.4),
+           ('paddies-west', 0.0, YS, 6.0, CW0 - 0.4), ('paddies-east', 8.0, YS, 26.0, CW0 - 0.4),
+           ('parked-car-a', 26.8, YS, 28.4, YS + 3.6), ('parked-car-b', 30.6, YS, 32.2, YS + 3.6),
+           ('cart-corral', 34.0, -5.0, 36.0, -3.0), ('lot-sign', 26.0, -4.0, 27.0, -3.0),
+           ('park-hedge-west', SPLIT, -4.0, 50.0, -3.0), ('park-hedge-east', 52.0, -4.0, C, -3.0),
+           ('swings', 44.0, -6.0, 48.0, -5.0), ('slide', 54.0, -6.0, 57.0, -4.0), ('sandbox', 59.0, -7.0, 62.0, -4.0),
+           ('park-bench', 63.0, -7.0, 65.0, -6.0), ('fountain', 48.0, -7.0, 49.0, -6.0), ('clock', 52.0, -8.0, 53.0, -7.0)]
+blocks = [b for b in blocks if b[0] != 'lane-road']
+spots += [
+    {'id': 'canal', 'label': '用水路', 'at': [10, 17],
+     'note': '田んぼへ水を運ぶ細い用水路。メダカの群れが、影が通るたびにくるっと向きを変える。'},
+    {'id': 'levee', 'label': '田んぼのあぜ道', 'at': [7, 21],
+     'note': '石橋を渡った先のあぜ道。足もとの土がやわらかくて、稲の匂いが近い。'},
+    {'id': 'car-park', 'label': 'スーパーの駐車場', 'at': [29, 18],
+     'note': '軽自動車が二台。片方の運転席に、さっき買ったばかりの花束が置いてある。'},
+    {'id': 'swing', 'label': '公園のブランコ', 'at': [45, 19],
+     'note': '座るとまだ少しあたたかい。だれかがさっきまで漕いでいたらしい。'},
+    {'id': 'sandbox', 'label': '砂場', 'at': [58, 19],
+     'note': '赤いバケツとスコップが置きっぱなし。砂の山には小さなトンネルが掘ってある。'},
+]
+
+
+def shift_world(dy):
+    """Move the whole scene back by dy so the grid starts at the plate's front edge (y=0)."""
+    for ob in bpy.data.objects:
+        if ob.parent is None:
+            ob.location.y += dy
+    R.blocking = [(o, x0, y0 + dy, x1, y1 + dy) for o, x0, y0, x1, y1 in R.blocking]
+    R.lamps = [(x, y + dy, z) for x, y, z in R.lamps]
+    R.openings_world = {k: [(p[0], p[1] + dy, p[2]) for p in v] for k, v in R.openings_world.items()}
+    R.doors = {k: (g, [(p[0], p[1] + dy, p[2]) for p in box], f) for k, (g, box, f) in R.doors.items()}
+    sh = lambda p: (p[0], p[1] + dy) + tuple(p[2:])                    # noqa: E731
+    specs = []
+    for kind, a in R.amb_specs:
+        if kind in ('sway', 'dust'):
+            a = (a[0], a[1] + dy, a[2], a[3], a[4] + dy, a[5]) + tuple(a[6:])
+        elif kind == 'wind':
+            a = (sh(a[0]),) + tuple(a[1:])
+        elif kind == 'bulbs':
+            a = ([sh(p) for p in a[0]],) + tuple(a[1:])
+        elif kind == 'belt':
+            a = ([sh(p) for p in a[0]], [[sh(p) for p in r] for r in a[1]]) + tuple(a[2:])
+        specs.append((kind, a))
+    R.amb_specs = specs
+
+
 for oid, x0, y0, x1, y1 in blocks:
     R.block(oid, x0, y0, x1, y1)
 
@@ -634,7 +858,7 @@ def street_camera(back=(0.03125, 0.42), front=(0.022, 0.955)):
     wb, wf = 1 - 2 * back[0], 1 - 2 * front[0]                 # floor width as a fraction of the plate
     dist = D / (wf / wb - 1)                                   # camera distance to the front edge
     k = wb * (dist + D) / C                                    # focal length / sensor width
-    aspect = PLATE_H / PLATE_W
+    aspect = 811 / PLATE_W
     vb, vf = (0.5 - back[1]) * aspect, (0.5 - front[1]) * aspect
     cz = (vb - vf) / (k * (1 / dist - 1 / (dist + D)))
     cd = bpy.data.cameras.new('Camera')
@@ -656,11 +880,15 @@ def street_camera(back=(0.03125, 0.42), front=(0.022, 0.955)):
 
 
 R.cam = street_camera()
+# The far side of the road: the plate grows downward only, the street keeps its framing.
+R.scene.render.resolution_y = PLATE_H
+R.cam.data.shift_y -= (PLATE_H - 811) / 2 / PLATE_W
+shift_world(SOUTH)
 
 
 def resolve(v):
     if isinstance(v, tuple) and len(v) == 2 and v[0] == 'px':
-        return R.px(v[1])
+        return R.px((v[1][0], v[1][1] + SOUTH) + tuple(v[1][2:]))
     if isinstance(v, dict):
         return {k: resolve(x) for k, x in v.items()}
     return v
