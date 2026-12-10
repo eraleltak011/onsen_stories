@@ -1,0 +1,74 @@
+{
+  "asset_file": "street-props-03.blend",
+  "profile": "screen-readable-01",
+  "units": "meters",
+  "reference_cell_meters": 0.26,
+  "reference_cell_width_px": 45.0,
+  "assets": [
+    {
+      "id": "bath-umbrella-stand",
+      "label_ja": "銭湯前の傘立て",
+      "type": "fixture",
+      "collection": "Town | bath-umbrella-stand",
+      "dimensions_m": [
+        0.52,
+        0.34,
+        0.8158
+      ],
+      "footprint_m": [
+        0.52,
+        0.34
+      ],
+      "forward_axis": "-Y",
+      "evaluated_triangles": 2560,
+      "movable_parts": [
+        "umbrella_1_grip",
+        "umbrella_2_grip"
+      ],
+      "suggested_instance_prefix": "st_bath_umbrella_stand_"
+    },
+    {
+      "id": "capsule-machine",
+      "label_ja": "街角のカプセル自販機",
+      "type": "fixture",
+      "collection": "Town | capsule-machine",
+      "dimensions_m": [
+        0.49,
+        0.54,
+        1.146
+      ],
+      "footprint_m": [
+        0.49,
+        0.54
+      ],
+      "forward_axis": "-Y",
+      "evaluated_triangles": 4740,
+      "movable_parts": [
+        "capsule_crank_pivot",
+        "capsule_return_flap"
+      ],
+      "suggested_instance_prefix": "st_capsule_machine_"
+    },
+    {
+      "id": "park-payphone",
+      "label_ja": "公園入口の緑電話",
+      "type": "fixture",
+      "collection": "Town | park-payphone",
+      "dimensions_m": [
+        0.536,
+        0.466,
+        1.164
+      ],
+      "footprint_m": [
+        0.536,
+        0.466
+      ],
+      "forward_axis": "-Y",
+      "evaluated_triangles": 6028,
+      "movable_parts": [
+        "telephone_receiver_pickup"
+      ],
+      "suggested_instance_prefix": "st_park_payphone_"
+    }
+  ]
+}

@@ -615,6 +615,10 @@ new_spots = [
      'note': '昔ながらの丸ポスト。取集は一日二回、最後は夕方の五時。'},
     {'id': 'jizo', 'label': '角のお地蔵さん', 'at': [39, 2],
      'note': '赤い前かけと、だれかが替えた新しい花。風車がからから回っている。'},
+    {'id': 'umbrella-stand', 'label': '銭湯前の傘立て', 'at': [20, 3],
+     'note': '紺と赤の傘が一本ずつ。どちらも柄がすっかり手の形になじんでいる。湯上がりに忘れていく人が多いらしい。'},
+    {'id': 'capsule-machine', 'label': 'カプセル自販機', 'at': [44, 3],
+     'note': '中身は「こね土の湯 ミニ湯桶」。百円玉を入れてハンドルを回すと、カタンと出てくる。'},
 ]
 spots += new_spots
 for oid, pts in list(town.openings.items()) + list(lanes.openings.items()):
@@ -785,6 +789,10 @@ cyl('st_clock_pole', 52.0, -7.0, 0.05, 3.1, 0.06, metal, verts=10)
 # about 1.1 scene units per metre, like the parked kei cars
 import kit  # noqa: E402
 kit.put('street', 'park-sorting-bin', (53.05, -4.75, 0.0), units=0.9, name='st_park_bin_a')
+kit.put('street', 'park-payphone', (49.5, -4.7, 0.0), units=0.59, name='st_park_payphone_a')   # the other side of the gate
+# street props 03 (dot): an umbrella stand by the bathhouse noren (clear of the entrance steps), a capsule toy machine by the pachinko doors
+kit.put('street', 'bath-umbrella-stand', (20.6, 12.4, 0.0), units=0.57, name='st_bath_umbrella_stand_a')
+kit.put('street', 'capsule-machine', (44.5, 12.45, 0.0), units=0.54, name='st_capsule_machine_a')
 blob('st_clock', 52.0, -7.0, 3.15, 0.6, 0.18, 0.6, M['white'])
 rbox('st_clock_hand_h', 51.98, -7.1, 3.12, 52.02, -7.09, 3.32, ink, r=0.005)
 rbox('st_clock_hand_m', 52.0, -7.1, 3.13, 52.22, -7.09, 3.17, ink, r=0.005)
@@ -822,6 +830,8 @@ spots += [
      'note': '軽自動車が二台。片方の運転席に、さっき買ったばかりの花束が置いてある。'},
     {'id': 'swing', 'label': '公園のブランコ', 'at': [45, 21],
      'note': '座るとまだ少しあたたかい。だれかがさっきまで漕いでいたらしい。'},
+    {'id': 'park-payphone', 'label': '公園入口の緑電話', 'at': [49, 20],
+     'note': '緑色の公衆電話。受話器を持ち上げると、ツーという音がちゃんと鳴る。テレホンカードの差し込み口が少し日に焼けている。'},
     {'id': 'park-bin', 'label': '公園の二連ごみ箱', 'at': [53, 20],
      'note': '左が紙、右がボトル。扉はそれぞれ別に開く。ボトル側の丸い口から、ラムネの瓶がのぞいている。'},
     {'id': 'sandbox', 'label': '砂場', 'at': [58, 19],
@@ -881,6 +891,9 @@ OBJECTS = [
     ('clock', '公園の時計', ('st_clock',)),
     ('park-bench', '公園のベンチ', ('st_park_bench_',)),
     ('park-sorting-bin', '公園の二連ごみ箱', ('st_park_bin_a',)),
+    ('bath-umbrella-stand', '銭湯前の傘立て', ('st_bath_umbrella_stand_a',)),
+    ('capsule-machine', 'カプセル自販機', ('st_capsule_machine_a',)),
+    ('park-payphone', '公園入口の緑電話', ('st_park_payphone_a',)),
 ]
 
 

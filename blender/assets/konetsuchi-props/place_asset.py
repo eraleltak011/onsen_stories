@@ -9,12 +9,21 @@ SOURCES={
   'records':'records/konetsuchi-records.blend', 'clothes':'clothes/clothing.blend',
   'market':'market/market-02.blend',
   'listening':'listening/listening.blend',
-  'street':'street/park-sorting-bin.blend',
+  'street':['street/park-sorting-bin.blend','street/street-props-03.blend'],   # a group may span files
 }
 _LOADED={}
 
 def load_asset(group, collection):
-    path=(ROOT/SOURCES[group]).resolve()
+    files=SOURCES[group] if isinstance(SOURCES[group],list) else [SOURCES[group]]
+    path=None
+    for f in files:                                   # the first file of the group that holds the collection
+        p=(ROOT/f).resolve()
+        with bpy.data.libraries.load(str(p), link=False, assets_only=True) as (available,_):
+            if collection in available.collections:
+                path=p
+        if path:
+            break
+    path=path or (ROOT/files[0]).resolve()
     key=(path,collection)
     cached=_LOADED.get(key)
     if cached is not None:

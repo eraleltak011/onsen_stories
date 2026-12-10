@@ -44,6 +44,9 @@ python3 apply_meta.py
 | clock | 公園の時計 | 時刻を見る |
 | park-bench | 公園のベンチ | 座る |
 | park-sorting-bin | 公園の二連ごみ箱（dot さん作、`street/`） | 紙・ボトルの扉を別々に開ける（扉は `bin_door_paper_pivot` / `bin_door_bottles_pivot`） |
+| bath-umbrella-stand | 銭湯前の傘立て（dot さん作、`street/`） | 傘を借りる・返す（`umbrella_1_grip` / `umbrella_2_grip`） |
+| capsule-machine | カプセル自販機（dot さん作、パチンコ店の横） | ハンドルを回す（`capsule_crank_pivot`、取り出し口 `capsule_return_flap`） |
+| park-payphone | 公園入口の緑電話（dot さん作） | 受話器を取る（`telephone_receiver_pickup`） |
 
 ## dot さんへの依頼テンプレート
 既存の小物庫（`blender/assets/konetsuchi-props/`）と同じ形式で受け取れると、そのまま置けます。

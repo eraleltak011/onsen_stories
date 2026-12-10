@@ -34,10 +34,15 @@ PRODUCE = {
 
 MANIFESTS = {'produce': 'produce/produce.json', 'display': 'produce/produce-displays.json',
              'records': 'records/records.json', 'clothes': 'clothes/manifest.json',
-             'market': 'market/market-02.json', 'street': 'street/park-sorting-bin.json'}
+             'market': 'market/market-02.json', 'street': ['street/park-sorting-bin.json', 'street/street-props-03.json']}
 
 
 def _manifest(path, key=None):
+    if isinstance(path, list):                         # a group spread over several manifests
+        out = {}
+        for p in path:
+            out.update(_manifest(p))
+        return out
     with open(os.path.join(LIB, path)) as f:
         return {a['id']: a for a in json.load(f)['assets']}
 
