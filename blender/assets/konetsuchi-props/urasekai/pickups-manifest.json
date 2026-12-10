@@ -1,0 +1,33 @@
+{
+  "canvas_px": [
+    192,
+    240
+  ],
+  "ground_anchor_px": [
+    96,
+    211
+  ],
+  "notes": "Native props have separate metric dimensions. The coin is enlarged as a readable game pickup only.",
+  "assets": [
+    {
+      "id": "coffee-milk",
+      "path": "pickup-coffee-milk.webp",
+      "visible_bounds_px": [
+        85,
+        162,
+        108,
+        212
+      ]
+    },
+    {
+      "id": "ten-yen",
+      "path": "pickup-ten-yen.webp",
+      "visible_bounds_px": [
+        82,
+        192,
+        111,
+        212
+      ]
+    }
+  ]
+}

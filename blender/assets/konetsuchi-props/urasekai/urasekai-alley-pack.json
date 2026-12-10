@@ -1,0 +1,189 @@
+{
+  "asset_file": "urasekai-alley-pack.blend",
+  "profile": "screen-readable-01",
+  "units": "meters",
+  "reference_cell_width_px": 49,
+  "assets": [
+    {
+      "id": "crate-intact",
+      "label_ja": "木箱（壊れる前）",
+      "type": "prop",
+      "collection": "Urasekai | crate-intact",
+      "dimensions_m": [
+        0.6,
+        0.458,
+        0.4595
+      ],
+      "stage": "intact",
+      "collision": true,
+      "front_axis": "-Y",
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "evaluated_triangles": 5264,
+      "state_pair_id": "crate"
+    },
+    {
+      "id": "crate-broken",
+      "label_ja": "木箱（壊れた後）",
+      "type": "prop",
+      "collection": "Urasekai | crate-broken",
+      "dimensions_m": [
+        0.8187,
+        0.4198,
+        0.054
+      ],
+      "stage": "broken",
+      "collision": false,
+      "front_axis": "-Y",
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "evaluated_triangles": 1128,
+      "state_pair_id": "crate"
+    },
+    {
+      "id": "trash-bags-intact",
+      "label_ja": "ゴミ袋（壊れる前）",
+      "type": "prop",
+      "collection": "Urasekai | trash-bags-intact",
+      "dimensions_m": [
+        0.5765,
+        0.3126,
+        0.416
+      ],
+      "stage": "intact",
+      "collision": true,
+      "front_axis": "-Y",
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "evaluated_triangles": 1136,
+      "state_pair_id": "trash-bags"
+    },
+    {
+      "id": "trash-bags-broken",
+      "label_ja": "ゴミ袋（壊れた後）",
+      "type": "prop",
+      "collection": "Urasekai | trash-bags-broken",
+      "dimensions_m": [
+        0.6697,
+        0.3879,
+        0.079
+      ],
+      "stage": "broken",
+      "collision": false,
+      "front_axis": "-Y",
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "evaluated_triangles": 1144,
+      "state_pair_id": "trash-bags"
+    },
+    {
+      "id": "bottles-intact",
+      "label_ja": "酒瓶の山（壊れる前）",
+      "type": "prop",
+      "collection": "Urasekai | bottles-intact",
+      "dimensions_m": [
+        0.417,
+        0.2754,
+        0.41
+      ],
+      "stage": "intact",
+      "collision": true,
+      "front_axis": "-Y",
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "evaluated_triangles": 4344,
+      "state_pair_id": "bottles"
+    },
+    {
+      "id": "bottles-broken",
+      "label_ja": "酒瓶の山（壊れた後）",
+      "type": "prop",
+      "collection": "Urasekai | bottles-broken",
+      "dimensions_m": [
+        0.5184,
+        0.3337,
+        0.09
+      ],
+      "stage": "broken",
+      "collision": false,
+      "front_axis": "-Y",
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "evaluated_triangles": 368,
+      "state_pair_id": "bottles"
+    },
+    {
+      "id": "coffee-milk-pickup",
+      "label_ja": "コーヒー牛乳",
+      "type": "prop",
+      "collection": "Urasekai | coffee-milk-pickup",
+      "dimensions_m": [
+        0.094,
+        0.0981,
+        0.224
+      ],
+      "stage": "pickup",
+      "collision": false,
+      "front_axis": "-Y",
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "evaluated_triangles": 912
+    },
+    {
+      "id": "ten-yen-pickup",
+      "label_ja": "小銭（十円玉）",
+      "type": "prop",
+      "collection": "Urasekai | ten-yen-pickup",
+      "dimensions_m": [
+        0.0242,
+        0.0242,
+        0.0046
+      ],
+      "stage": "pickup",
+      "collision": false,
+      "front_axis": "-Y",
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "evaluated_triangles": 692
+    }
+  ],
+  "reference_cell_meters": 0.26,
+  "state_pairs": {
+    "crate": {
+      "intact": "Urasekai | crate-intact",
+      "broken": "Urasekai | crate-broken"
+    },
+    "trash-bags": {
+      "intact": "Urasekai | trash-bags-intact",
+      "broken": "Urasekai | trash-bags-broken"
+    },
+    "bottles": {
+      "intact": "Urasekai | bottles-intact",
+      "broken": "Urasekai | bottles-broken"
+    }
+  }
+}
