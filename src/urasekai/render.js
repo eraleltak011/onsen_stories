@@ -7,9 +7,12 @@ import {drawPixelHero,pixelHeroPose} from './pixel-hero.js';
 import {drawCelHero,celHeroPose} from './cel-hero.js';
 const HERO_STYLE=typeof location!=='undefined'?new URL(location.href).searchParams.get('hero'):null;
 const CHIBI=HERO_STYLE==='chibi';
+import {paintSky2d,paintStreet2d,foreStone2d,forePole2d,prop2d,pickup2d} from './painted-bg.js';
 import {HERO_2D,loadSprites,heroAnim,enemyAnim,enemyScale,playAt,stretchAt,phasedAt,drawFrame,HERO_K} from './sprites.js';
 
 export const VIEW_W=ALLEY.view,VIEW_H=540;
+// ?hero=2d also paints the alley to match dot's 2D pack (&bg=clay keeps the clay street)
+const PAINTED=HERO_2D&&new URL(location.href).searchParams.get('bg')!=='clay';
 const FLOOR_TOP=300,FLOOR_K=1.25;
 export const groundY=z=>FLOOR_TOP+z*FLOOR_K;
 const depthScale=z=>.88+z/ALLEY.depth*.16;
@@ -197,7 +200,9 @@ function paintLantern(g,x,y,glow){
 
 let layers=null;
 export function backgroundLayers(){
- if(!layers)layers={sky:paintSky(1400),street:paintStreet()};
+ if(!layers)layers=PAINTED?{sky:paintSky2d(1400,VIEW_H,FLOOR_TOP),street:paintStreet2d({w:ALLEY.length+40,H:VIEW_H,FT:FLOOR_TOP,
+  out:{lanterns:LANTERN_ROWS,poles:POLES,doors:DOORS},vending:VENDING,stones:BACK_STONES,shrineX:ALLEY.length-150,crossingX:2520})}
+  :{sky:paintSky(1400),street:paintStreet()};
  return layers;
 }
 
@@ -427,6 +432,7 @@ function paintKitsune(ctx,e,x,y,s,t){
 }
 
 function paintProp(ctx,p,x,y,s){
+ if(PAINTED){ctx.save();ctx.translate(x+(p.flash?Math.sin(p.flash)*3:0),y);ctx.scale(s,s);if(p.flash)ctx.filter='brightness(1.6)';prop2d(ctx,p.kind,p.broken);ctx.restore();return;}
  const img=propSprite(p);
  if(img){
   ctx.save();ctx.translate(x+(p.flash?Math.sin(p.flash)*3:0),y);ctx.scale(s*PROP_K,s*PROP_K);
@@ -452,6 +458,7 @@ function paintProp(ctx,p,x,y,s){
 
 function paintPickup(ctx,p,x,y,t){
  const bob=Math.sin(t/200+x)*3-6;
+ if(PAINTED){ctx.save();ctx.translate(x,y+bob);ctx.scale(1.2,1.2);pickup2d(ctx,p.kind);ctx.restore();return;}
  const img=pickupSprite(p);
  if(img){ctx.save();ctx.translate(x,y+bob);ctx.scale(PICKUP_K,PICKUP_K);ctx.drawImage(img,-PICKUP_FOOT[0],-PICKUP_FOOT[1]);ctx.restore();return;}
  ctx.save();ctx.translate(x,y+bob);
@@ -537,7 +544,7 @@ export function paintBattle(ctx,b,t,ui={}){
  paintForeground(ctx,cam,[b.hero,...b.enemies].map(a=>a.x-cam));
  // dusk vignette
  const v=ctx.createRadialGradient(VIEW_W/2,VIEW_H*.55,VIEW_H*.3,VIEW_W/2,VIEW_H*.55,VIEW_H*.95);
- v.addColorStop(0,'rgba(20,10,40,0)');v.addColorStop(1,'rgba(20,10,40,.55)');ctx.fillStyle=v;ctx.fillRect(-20,-20,VIEW_W+40,VIEW_H+40);
+ v.addColorStop(0,'rgba(20,10,40,0)');v.addColorStop(1,`rgba(20,10,40,${PAINTED?.35:.55})`);ctx.fillStyle=v;ctx.fillRect(-20,-20,VIEW_W+40,VIEW_H+40);
  ctx.restore();
  paintHud(ctx,b,t,ui);
 }
@@ -617,7 +624,8 @@ function paintForeground(ctx,cam,actors=[]){
   const hidden=actors.some(a=>Math.abs(a-x)<(kind==='stone'?110:40));
   const fade=foreFade.get(fx)??1,want=hidden?.3:1,now=fade+(want-fade)*.18;foreFade.set(fx,now);
   ctx.save();ctx.globalAlpha=now;
-  if(kind==='stone'){
+  if(PAINTED){if(kind==='stone')foreStone2d(ctx,x,VIEW_H);else forePole2d(ctx,x,VIEW_H);}
+  else if(kind==='stone'){
    if(!stamp(ctx,'mossy-stone-lantern',x,VIEW_H+120,1.5,{filter:'brightness(.22) saturate(.5) blur(2px)',alpha:.96})){
     ctx.fillStyle='#0c0914';ctx.fillRect(x-30,VIEW_H-150,60,150);
    }
