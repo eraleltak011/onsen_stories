@@ -1,0 +1,30 @@
+{
+  "id": "sweep-rise",
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "anchor_kind": "hero-foot",
+  "mirror_left": true,
+  "space": "top-left pixels, x-right y-down",
+  "loop": false,
+  "visual_only": true,
+  "frames": [
+    {
+      "file": "01.webp",
+      "duration_ms": 38
+    },
+    {
+      "file": "02.webp",
+      "duration_ms": 55
+    },
+    {
+      "file": "03.webp",
+      "duration_ms": 85
+    }
+  ]
+}
