@@ -1,0 +1,45 @@
+{
+ "px_per_m": 180,
+ "size": [
+  256,
+  192
+ ],
+ "props": {
+  "crate-intact": {
+   "foot": [
+    128.0,
+    134.1
+   ]
+  },
+  "crate-broken": {
+   "foot": [
+    128.0,
+    134.1
+   ]
+  },
+  "trash-bags-intact": {
+   "foot": [
+    128.0,
+    134.1
+   ]
+  },
+  "trash-bags-broken": {
+   "foot": [
+    128.0,
+    134.1
+   ]
+  },
+  "bottles-intact": {
+   "foot": [
+    128.0,
+    134.1
+   ]
+  },
+  "bottles-broken": {
+   "foot": [
+    128.0,
+    134.1
+   ]
+  }
+ }
+}

@@ -8,7 +8,22 @@ const FLOOR_TOP=300,FLOOR_K=1.25;
 export const groundY=z=>FLOOR_TOP+z*FLOOR_K;
 const depthScale=z=>.88+z/ALLEY.depth*.16;
 
-export function preloadUrasekai(){preloadPack('casual/');}
+// dot's alley props (rendered by blender/urasekai_props.py) and pickups.
+const PROP_ART={crate:'crate',bag:'trash-bags',bottles:'bottles'},PROP_FOOT=[128,134],PROP_K=.5;
+const PICKUP_FOOT=[96,211],PICKUP_K=.8;
+const art=new Map();
+function sprite(path){
+ if(typeof Image==='undefined')return null;
+ if(!art.has(path)){const img=new Image();img.src=path;art.set(path,img);}
+ const img=art.get(path);return img.complete&&img.naturalWidth?img:null;
+}
+const propSprite=p=>sprite(`./art/urasekai/props/${PROP_ART[p.kind]}-${p.broken?'broken':'intact'}.webp`);
+const pickupSprite=p=>sprite(`./art/urasekai/pickups/${p.kind}.webp`);
+export function preloadUrasekai(){
+ preloadPack('casual/');
+ for(const k of Object.values(PROP_ART))for(const st of ['intact','broken'])sprite(`./art/urasekai/props/${k}-${st}.webp`);
+ for(const k of ['milk','coin'])sprite(`./art/urasekai/pickups/${k}.webp`);
+}
 
 // ---------- background ----------
 const LANTERN_ROWS=[];      // [x,y] of every lantern, for the flicker pass
@@ -302,6 +317,12 @@ function paintKitsune(ctx,e,x,y,s,t){
 }
 
 function paintProp(ctx,p,x,y,s){
+ const img=propSprite(p);
+ if(img){
+  ctx.save();ctx.translate(x+(p.flash?Math.sin(p.flash)*3:0),y);ctx.scale(s*PROP_K,s*PROP_K);
+  if(p.flash)ctx.filter='brightness(1.8)';
+  ctx.drawImage(img,-PROP_FOOT[0],-PROP_FOOT[1]);ctx.restore();return;
+ }
  ctx.save();ctx.translate(x+(p.flash?Math.sin(p.flash)*3:0),y);ctx.scale(s,s);
  if(p.broken){
   ctx.fillStyle=p.kind==='bag'?'#1c1a22':'#6a4a30';
@@ -320,6 +341,8 @@ function paintProp(ctx,p,x,y,s){
 
 function paintPickup(ctx,p,x,y,t){
  const bob=Math.sin(t/200+x)*3-6;
+ const img=pickupSprite(p);
+ if(img){ctx.save();ctx.translate(x,y+bob);ctx.scale(PICKUP_K,PICKUP_K);ctx.drawImage(img,-PICKUP_FOOT[0],-PICKUP_FOOT[1]);ctx.restore();return;}
  ctx.save();ctx.translate(x,y+bob);
  if(p.kind==='milk'){
   ctx.fillStyle='#f4f2ea';ctx.beginPath();ctx.roundRect(-8,-30,16,30,4);ctx.fill();
