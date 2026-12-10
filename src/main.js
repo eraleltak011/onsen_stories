@@ -199,13 +199,52 @@ function refreshFolk(){
  folkTalk.hidden=!person||!folkChat.hidden||!chat.hidden;
  if(folkTalk.textContent!==label)folkTalk.textContent=label;
 }
-folkTalk.addEventListener('click',()=>{
- const p=currentFolk();if(!p)return;
+folkTalk.addEventListener('click',()=>{const p=currentFolk();if(p)openFolk(p);});
+function openFolk(p){
  closeChat();inspection.close();folkChatId=p.bio.id;people.meet(p.bio.id);
  $('#folk-name').textContent=p.bio.name;
  $('#folk-line').textContent=tone==='night'?p.bio.nightLine:p.bio.line;
  folkChat.hidden=false;revealStageDialogue();gestureLabel(folkGesture,p.bio.id);playGesture(p.bio.id);refreshFolk();
-});
+ const dx=p.cell[0]-cell[0],dy=p.cell[1]-cell[1];
+ const f=isSide(activeRoom)?(dx<0?'left':'right'):Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+ if((dx||dy)&&f!==face){face=f;needsPaint=true;}
+}
+// Clicking a townsperson: walk up beside them, then say hello.
+let folkTarget=null;
+function folkUnder(px,py){
+ if(!crowd||!folkArt)return null;
+ const size=inGameAtlasSize(.5);
+ let best=null,dist=Infinity;
+ for(const guest of crowd.people){
+  const [gx,gy]=folkFoot(guest);
+  if(Math.abs(px-gx)>size*.2||py>gy+size*.06||py<gy-size*.9)continue;
+  const d=Math.abs(px-gx)+Math.abs(py-(gy-size*.4))*.5;
+  if(d<dist){best=guest;dist=d;}
+ }
+ return best;
+}
+function approachFolk(guest){
+ if(nearTownfolk(crowd,cell)===guest&&!segment&&!queue.length){openFolk(guest);return true;}
+ const from=pathFrom();let best=null;
+ for(const [dx,dy] of Object.values(deltas)){
+  const stand=guest.walk?.to??guest.cell; // they stop where this step ends and wait for you
+  const at=[stand[0]+dx,stand[1]+dy];
+  if(same(at,stand))continue;
+  if(!walkable(m,...at))continue;
+  const path=route(m,from,at);
+  if(path&&(!best||path.length<best.length))best={at,length:path.length};
+ }
+ if(!best)return false;
+ choose(best.at);folkTarget=guest.bio.id;
+ if(!segment&&!queue.length)greetFolkTarget(); // already there
+ return true;
+}
+function greetFolkTarget(){
+ const id=folkTarget;folkTarget=null;
+ if(!id||!crowd)return;
+ const guest=crowd.people.find(p=>p.bio.id===id);
+ if(guest&&!guest.walk&&Math.abs(guest.cell[0]-cell[0])+Math.abs(guest.cell[1]-cell[1])===1)openFolk(guest);
+}
 $('#folk-close').addEventListener('click',()=>{closeFolk();refreshFolk();if(!folkTalk.hidden)folkTalk.focus({preventScroll:true});});
 
 const photos=createFieldnotes(journalStorage);
@@ -552,13 +591,14 @@ function finished(){
  else if(reached)describe(reached);
  if(talkTarget&&beside(talkTarget,cell))speak(talkTarget);
  talkTarget=null;spotTarget=null;destination=null;document.body.dataset.moving='false';document.body.dataset.cell=cell.join(',');
+ if(folkTarget)greetFolkTarget();
  if(!reached){status.textContent=rooms[activeRoom].label;note.textContent=m.description??rooms[activeRoom].note;delete document.body.dataset.spot;for(const b of buttons.values())b.removeAttribute('aria-current');}
 }
 function choose(to,spot=null,speaker=null){
  if(riding||loading||!m)return;
  const path=route(m,pathFrom(),to);
  if(path===null)return;
- closeBus();closeChat();inspection.close();clearHeld();queue=path;destination=to;spotTarget=spot;talkTarget=speaker;
+ closeBus();closeChat();inspection.close();clearHeld();queue=path;destination=to;spotTarget=spot;talkTarget=speaker;folkTarget=null;
  if(!path.length&&!segment){finished();return;}
  document.body.dataset.moving='true';document.body.dataset.destination=to.join(',');
 }
@@ -890,6 +930,7 @@ function bind(){
    const [ax,ay]=xy(actor.at);
    if(hitsNpc(px-ax,py-ay,actorGeometry(actor))){talkTo();return;}
   }
+  {const guest=folkUnder(px,py);if(guest&&approachFolk(guest))return;}
   if(isBathCollisionRoom(activeRoom)){
    const tap=bathTapTarget({map:m,room:activeRoom,rooms,floor:P.floor,cell,x:px/W,y:py/H});
    if(tap?.cross)automaticCrossing(face,true);
@@ -1177,7 +1218,7 @@ function frame(ms){
   else if(document.body.dataset.moving==='true')finished();
   if(segment&&over)segment.t=over;
  }
- const crowdMoving=folkArt&&tickCrowd(crowd,dt,{tone,avoid:[cell,segment?.to],paused:reduce.matches||!ambientMotion,chatId:folkChatId,now:ambientClock/1000});
+ const crowdMoving=folkArt&&tickCrowd(crowd,dt,{tone,avoid:[cell,segment?.to],paused:reduce.matches||!ambientMotion,chatId:folkChatId??folkTarget,now:ambientClock/1000});
  if(crowd){const trace=crowd.people.map(p=>p.bio.id+':'+p.cell.join(',')+(p.walk?'*':'')).join('|');if(document.body.dataset.townfolk!==trace)document.body.dataset.townfolk=trace;const profiles=crowd.people.map(p=>p.bio.id+':'+folkView(p.facing)).join('|');if(document.body.dataset.folkViews!==profiles)document.body.dataset.folkViews=profiles;}
  heroMotion.update(dt,{moving:Boolean(segment),reduced:reduce.matches,active:ambientMotion&&outfitFor(activeRoom)==='bathwear'});
  refreshProps();refreshExtras();action.disabled=!waterAt();tapButton.hidden=!nearTap();
