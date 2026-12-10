@@ -914,7 +914,14 @@ function bind(){
   steer={id:e.pointerId,x:e.clientX,y:e.clientY,since:performance.now(),on:false,room:activeRoom,touch:e.pointerType==='touch'};
   if(!steer.touch)try{canvas.setPointerCapture(e.pointerId);}catch{}
  });
- canvas.addEventListener('pointermove',e=>{if(steer?.id===e.pointerId){steer.x=e.clientX;steer.y=e.clientY;}});
+ canvas.addEventListener('pointermove',e=>{
+  if(steer?.id===e.pointerId){steer.x=e.clientX;steer.y=e.clientY;}
+  if(e.pointerType!=='mouse'||!P)return;
+  const box=canvas.getBoundingClientRect();
+  hover=stageToWorld(currentStage(),(e.clientX-box.left)*canvas.width/box.width,(e.clientY-box.top)*canvas.height/box.height);
+  needsPaint=true;
+ });
+ canvas.addEventListener('pointerleave',()=>{hover=null;needsPaint=true;});
  canvas.addEventListener('pointercancel',()=>{down=null;steer=null;});
  canvas.addEventListener('lostpointercapture',e=>{if(steer?.id===e.pointerId&&!steer.touch)steer=null;});
  canvas.addEventListener('pointerup',e=>{
@@ -1115,6 +1122,32 @@ function paintFolk(guest,x,y,ms){
  g.save();g.translate(x,y);if(tone==='night')g.filter='brightness(.83) saturate(.9)';
  paintGestureProp(g,gesture,{scale:size/220,flip:guest.facing==='left'?-1:1});g.restore();
 }
+// Mouse over a person: their name floats above them, so the town has faces you can learn.
+let hover=null,hoverName='';
+function hoveredPerson(){
+ if(!hover||!m||loading)return null;
+ const [px,py]=hover;
+ if(actor&&actorImage){
+  const [ax,ay]=xy(actor.at),shape=actorGeometry(actor);
+  if(hitsNpc(px-ax,py-ay,shape))return {name:actor.name,x:ax,y:ay-shape.visible-26};
+ }
+ const guest=folkUnder(px,py);
+ if(guest){const [gx,gy]=folkFoot(guest),size=inGameAtlasSize(.5);return {name:guest.bio.name,x:gx,y:gy-size*.86};}
+ return null;
+}
+function paintHoverName(){
+ const who=hoveredPerson();
+ const name=who?.name??'';
+ if(name!==hoverName){hoverName=name;canvas.style.cursor=name?'pointer':'';}
+ if(!who)return;
+ const z=1/camera.current.zoom;
+ g.save();g.translate(who.x,who.y);g.scale(z,z);
+ g.font='700 15px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+ const w=g.measureText(who.name).width+20;
+ g.fillStyle='rgba(42,28,26,.84)';g.strokeStyle='#f0c49c';g.lineWidth=1.2;
+ g.beginPath();g.roundRect(-w/2,-14,w,28,14);g.fill();g.stroke();
+ g.fillStyle='#fff4e5';g.fillText(who.name,0,1);g.restore();
+}
 function currentStage(){
  return stageFrame(camera.current,{worldWidth:W,worldHeight:H,portrait:document.body.dataset.phoneMode==='on',
   centered:document.body.dataset.camera==='center'&&!LAB_MODES[activeRoom],foot:playerFoot()});
@@ -1191,6 +1224,7 @@ function render(ms){
  }
  painters.sort((a,b)=>a[0]-b[0]);for(const [,draw] of painters)draw();
  foreground(painters.at(-1)[0]);
+ paintHoverName();
  if(blenderRooms.has(activeRoom))paintSteam(g,activeRoom,m,W,H,ambientClock/1000,{night:tone==='night',still:!ambientMotion||reduce.matches});
  g.restore();
 }

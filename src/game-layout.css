@@ -54,8 +54,7 @@ body:not([data-phone-mode=on]) main{max-width:1500px;padding-top:clamp(8px,1.4vw
 [data-phone-mode=on] :is(.play-layout,.play-main,.notebook){display:contents}
 
 /* --- the stage carries the room's actions ---------------------------------- */
-.stage canvas{cursor:pointer}
-body[data-moving=true] .stage canvas{cursor:default}
+.stage canvas{cursor:default}
 /* With a mouse, the dock (on the stage) replaces the row of buttons under it. */
 body:not([data-phone-mode=on]) .control-sheet .details>button{display:none}
 body:not([data-phone-mode=on]) .control-sheet .details>#basket-panel>#market-use{display:none}
