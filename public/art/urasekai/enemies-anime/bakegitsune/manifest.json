@@ -31,9 +31,33 @@
       "frames": [
         {
           "frame": 1,
-          "key": "bakegitsune/charge/01",
-          "file": "charge/01.webp",
-          "duration_ms": 103
+          "key": "bakegitsune/charge-sequence/01",
+          "file": "charge-sequence/01.webp",
+          "duration_ms": 90
+        },
+        {
+          "frame": 2,
+          "key": "bakegitsune/charge-sequence/02",
+          "file": "charge-sequence/02.webp",
+          "duration_ms": 125
+        },
+        {
+          "frame": 3,
+          "key": "bakegitsune/charge-sequence/03",
+          "file": "charge-sequence/03.webp",
+          "duration_ms": 85
+        },
+        {
+          "frame": 4,
+          "key": "bakegitsune/charge-sequence/04",
+          "file": "charge-sequence/04.webp",
+          "duration_ms": 105
+        },
+        {
+          "frame": 5,
+          "key": "bakegitsune/charge-sequence/05",
+          "file": "charge-sequence/05.webp",
+          "duration_ms": 135
         }
       ]
     },
@@ -53,9 +77,33 @@
       "frames": [
         {
           "frame": 1,
-          "key": "bakegitsune/restore/01",
-          "file": "restore/01.webp",
-          "duration_ms": 220
+          "key": "bakegitsune/restore-sequence/01",
+          "file": "restore-sequence/01.webp",
+          "duration_ms": 115
+        },
+        {
+          "frame": 2,
+          "key": "bakegitsune/restore-sequence/02",
+          "file": "restore-sequence/02.webp",
+          "duration_ms": 125
+        },
+        {
+          "frame": 3,
+          "key": "bakegitsune/restore-sequence/03",
+          "file": "restore-sequence/03.webp",
+          "duration_ms": 145
+        },
+        {
+          "frame": 4,
+          "key": "bakegitsune/restore-sequence/04",
+          "file": "restore-sequence/04.webp",
+          "duration_ms": 160
+        },
+        {
+          "frame": 5,
+          "key": "bakegitsune/restore-sequence/05",
+          "file": "restore-sequence/05.webp",
+          "duration_ms": 240
         }
       ]
     },
@@ -96,5 +144,11 @@
       3
     ],
     "note": "Keep existing game hit box or tune it separately; this package contains artwork only."
-  }
+  },
+  "legacy_keys": {
+    "charge": "charge/01.webp",
+    "restore": "restore/01.webp"
+  },
+  "charge_motion_note": "Wind-up on frames 1–2, lunge pose on frame 3, brake and settle on frames 4–5. Sprite has no root motion. Drive actual movement and hitboxes from the game.",
+  "restore_motion_note": "Transition from shadow to white, ending on the existing white key pose. Keep that visual while the game remains in the restored state."
 }
