@@ -5,8 +5,8 @@ export const ANCHOR=[96,211];
 export const HERO_K=165/220*199/172;
 
 const Q=typeof location!=='undefined'?new URL(location.href).searchParams:new URLSearchParams();
-// ?hero=2d: dot's 2D pack (guard / walk / run / idle-umbrella-hug); every other motion stays on the casual set
-const TWO_D=['guard','walk','run','idle-umbrella-hug'];
+// ?hero=2d: dot's 2D pack (guard / walk / run / idle-umbrella-hug / attack1-3); dodge, hurt, down, getup stay on the casual set
+const TWO_D=['guard','walk','run','idle-umbrella-hug','attack1','attack2','attack3'];
 export const HERO_2D=Q.get('hero')==='2d';
 const HERO_ANIMS=['guard','run','attack1','attack2','attack3','dodge','hurt','down','getup',...(HERO_2D?['walk','idle-umbrella-hug']:[])];
 const ENEMIES=['kageboushi','chouchin','bakegitsune','kitsunebi'];
