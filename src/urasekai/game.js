@@ -1,12 +1,12 @@
 // 裏世界の路地: the overlay you step into from the town's Inari torii.
 // Owns its own canvas, keys and loop; the town is paused underneath and resumes on exit.
-import {createBattle,step,retry,ALLEY} from './combat.js';
+import {createBattle,step,retry,ALLEY,CROSSING,trainState} from './combat.js';
 import {paintBattle,preloadUrasekai,VIEW_W,VIEW_H} from './render.js';
 import './urasekai.css';
 
 const KEY_MAP={
  left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],
- attack:['KeyJ','KeyZ'],dodge:['KeyK','KeyX','ShiftLeft','ShiftRight']
+ attack:['KeyJ','KeyZ'],dodge:['KeyK','KeyX','ShiftLeft','ShiftRight'],special:['KeyL','KeyC']
 };
 
 function sfx(){
@@ -35,6 +35,14 @@ function sfx(){
   break:()=>noise(160,{gain:.14,hp:300}),
   shot:()=>tone(520,200,{type:'sine',gain:.05,slide:1.8}),
   clear:()=>[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,180,{type:'triangle',gain:.07}),i*110)),
+  big:()=>{tone(90,220,{type:'triangle',gain:.28,slide:.5});noise(120,{gain:.16,hp:300});},
+  perfect:()=>{tone(1568,300,{type:'sine',gain:.07});tone(2093,420,{type:'sine',gain:.05});noise(260,{gain:.05,hp:3000});},
+  spin:()=>{noise(700,{gain:.09,hp:1200});tone(300,700,{type:'sine',gain:.05,slide:3});},
+  bell:()=>{tone(1250,160,{type:'square',gain:.04});tone(1580,160,{type:'square',gain:.025});},
+  train:()=>{noise(1000,{gain:.22,hp:120});tone(70,1000,{type:'sawtooth',gain:.07,slide:.6});},
+  bowl:()=>tone(110,160,{type:'triangle',gain:.22,slide:.6}),
+  rage:()=>{tone(80,700,{type:'sawtooth',gain:.1,slide:1.6});noise(500,{gain:.08,hp:200});},
+  wave:()=>tone(196,140,{type:'triangle',gain:.12}),
   close:()=>{try{ac?.close();}catch{}}
  };
 }
@@ -44,14 +52,14 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
  preloadUrasekai();
  const KEYS=Object.fromEntries(Object.entries(KEY_MAP).map(([k,v])=>[k,[...v]]));
  const root=doc.createElement('div');root.className='urasekai';root.setAttribute('role','application');
- root.setAttribute('aria-label','裏世界の路地。矢印キーかWASDで移動、JかZで傘を振る、KかXでよける。Escで町へ戻る。');
+ root.setAttribute('aria-label','裏世界の路地。矢印キーかWASDで移動、JかZで傘を振る、KかXでよける、LかCで傘まわし。Escで町へ戻る。');
  const canvas=doc.createElement('canvas');canvas.className='urasekai__view';
  const live=doc.createElement('p');live.className='sr';live.setAttribute('role','status');
  const pad=doc.createElement('div');pad.className='urasekai__pad';
  pad.innerHTML=`<div class="urasekai__dpad">${['up','left','right','down'].map(d=>`<button type="button" data-u-dir="${d}" aria-label="${{up:'奥へ',left:'左へ',right:'右へ',down:'手前へ'}[d]}">${{up:'▲',left:'◀',right:'▶',down:'▼'}[d]}</button>`).join('')}</div>
- <div class="urasekai__buttons"><button type="button" data-u-act="dodge">よける</button><button type="button" data-u-act="attack">はらう</button></div>`;
+ <div class="urasekai__buttons"><button type="button" data-u-act="special">まわす</button><button type="button" data-u-act="dodge">よける</button><button type="button" data-u-act="attack">はらう</button></div>`;
  const help=doc.createElement('p');help.className='urasekai__help';
- help.innerHTML='<kbd>←→↑↓</kbd>/<kbd>WASD</kbd> 移動 ／ <kbd>J</kbd>/<kbd>Z</kbd> 傘ではらう（3回で連続技） ／ <kbd>K</kbd>/<kbd>X</kbd> よける ／ <kbd>Esc</kbd> 町へ戻る';
+ help.innerHTML='<kbd>←→↑↓</kbd> 移動 ／ <kbd>J</kbd> はらう（3回で連続技・走りながらで突き） ／ <kbd>K</kbd> よける（ぎりぎりで見切り） ／ <kbd>L</kbd> 傘まわし ／ <kbd>Esc</kbd> 町へ戻る';
  root.append(canvas,pad,help,live);stage.append(root);
  doc.body.dataset.urasekai='on';
 
@@ -62,7 +70,7 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
  let battle=createBattle({seed:Date.now()%100000});
  let banner={text:'鳥居をくぐると、夕暮れが止まっていた。',left:2600,total:2600};
  const held=new Set(),pressed=new Set();
- let last=0,raf=0,closed=false;
+ let last=0,raf=0,closed=false,lastBell=-1;
 
  const dirOf=code=>Object.entries(KEYS).find(([,codes])=>codes.includes(code))?.[0];
  function close(result){
@@ -103,12 +111,19 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
   if(closed)return;
   const dt=last?Math.min(.05,(ms-last)/1000):0;last=ms;
   const input={mx:(isHeld('right')?1:0)-(isHeld('left')?1:0),mz:(isHeld('down')?1:0)-(isHeld('up')?1:0),
-   attack:pressed.has('attack'),dodge:pressed.has('dodge')};
+   attack:pressed.has('attack'),dodge:pressed.has('dodge'),special:pressed.has('special')};
   pressed.clear();
   step(battle,dt,input);
   for(const ev of battle.events){
    if(ev.type==='swing')sound.swing();
-   else if(ev.type==='enemy-hit')sound.hit();
+   else if(ev.type==='enemy-hit'){if(ev.source==='train'){}else if(ev.source==='bowl')sound.bowl();else sound.hit();}
+   else if(ev.type==='counter-hit')sound.big();
+   else if(ev.type==='perfect')sound.perfect();
+   else if(ev.type==='spin')sound.spin();
+   else if(ev.type==='train')sound.train();
+   else if(ev.type==='wave')sound.wave();
+   else if(ev.type==='boss-rage'){sound.rage();banner={text:'化けぎつねが、本気になった。',left:1600,total:1600};}
+   else if(ev.type==='charm')sound.heal();
    else if(ev.type==='hero-hurt')sound.hurt();
    else if(ev.type==='coin')sound.coin();
    else if(ev.type==='heal')sound.heal();
@@ -119,10 +134,12 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
    else if(ev.type==='won')live.textContent='白いきつねが元に戻った。Eで町へ戻る。';
    else if(ev.type==='lost')live.textContent='倒れてしまった。Rでもう一度、Escで町へ戻る。';
   }
+  // the crossing bell rings while the lights flash
+  if(trainState(battle).phase==='warn'&&Math.abs(battle.hero.x-CROSSING.x)<1400){const k=Math.floor(ms/300);if(k!==lastBell){lastBell=k;sound.bell();}}
   if(banner){banner.left-=dt*1000;if(banner.left<=0)banner=null;}
   ctx.clearRect(0,0,VIEW_W,VIEW_H);
   paintBattle(ctx,battle,ms,{banner});
-  doc.body.dataset.urasekaiState=`${battle.phase}:${battle.section}:${Math.round(battle.hero.x)}:${battle.hero.hp}:${battle.enemies.length}`;
+  doc.body.dataset.urasekaiState=`${battle.phase}:${battle.section}:${Math.round(battle.hero.x)}:${battle.hero.hp}:${battle.enemies.length}:${battle.wave}`;
   raf=win.requestAnimationFrame(frame);
  }
  raf=win.requestAnimationFrame(frame);

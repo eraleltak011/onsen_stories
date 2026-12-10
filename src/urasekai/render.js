@@ -1,13 +1,13 @@
 // 裏世界の路地: drawing. Placeholder clay shapes until dot's frames arrive; the hero uses
 // the casual hero pack (stand / walk) with pose transforms for the swings and the dodge.
-import {ALLEY,HERO,ENEMY_KINDS,SECTIONS,swingBox,seeded} from './combat.js';
+import {ALLEY,HERO,ENEMY_KINDS,SECTIONS,ZONES,CROSSING,swingBox,seeded,trainState,baseKind,zoneAt} from './combat.js';
 import {drawPack,preloadPack} from '../hero-pack.js';
 import {drawChibi,heroPose} from './chibi.js';
 import {drawPixelHero,pixelHeroPose} from './pixel-hero.js';
 import {drawCelHero,celHeroPose} from './cel-hero.js';
 const HERO_STYLE=typeof location!=='undefined'?new URL(location.href).searchParams.get('hero'):null;
 const CHIBI=HERO_STYLE==='chibi';
-import {paintSky2d,paintStreet2d,foreStone2d,forePole2d,prop2d,pickup2d} from './painted-bg.js';
+import {paintSky2d,paintStreet2d,foreStone2d,forePole2d,foreTorii2d,forePillar2d,prop2d,pickup2d} from './painted-bg.js';
 import {HERO_2D,loadSprites,heroAnim,enemyAnim,enemyScale,enemyIsAnime,playAt,stretchAt,phasedAt,drawFrame,HERO_K} from './sprites.js';
 
 export const VIEW_W=ALLEY.view,VIEW_H=540;
@@ -39,10 +39,15 @@ function stamp(g,id,x,y,k=ENV_K,{filter='none',alpha=1}={}){
 }
 // lantern centres in the garland render, relative to its foot (px at render scale)
 const GARLAND_LAMPS=[[-119,-430],[-59,-418],[0,-412],[58,-418],[119,-430]];
-const VENDING=[1040,2290],BACK_STONES=[3300,3560],DOORS=[];
+const VENDING=[1040,2290,4330],BACK_STONES=[ALLEY.length-950,ALLEY.length-160],DOORS=[];
 // foreground pieces near the kerb, drawn over everything with parallax
-const FORE=[[700,'stone'],[1480,'pole'],[1900,'stone'],[2700,'pole'],[3150,'stone']];
 const FORE_PARALLAX=1.3;
+// Near-kerb pieces per zone, given at the street x where they should pass mid-screen.
+const foreAt=wx=>ALLEY.view/2+FORE_PARALLAX*(wx-ALLEY.view/2);
+const FORE=[[700,'stone'],[1480,'pole'],[1900,'stone'],[2500,'pole'],[3420,'pole'],
+ ...[3900,4500,5100,5700].map(x=>[x,'pillar']),
+ ...Array.from({length:11},(_,i)=>[6260+i*200+(i%3)*30,'torii']),
+ [8700,'stone'],[9200,'stone']].map(([x,k])=>[foreAt(x),k]);
 const PICKUP_FOOT=[96,211],PICKUP_K=.8;
 const art=new Map();
 function sprite(path){
@@ -51,7 +56,7 @@ function sprite(path){
  const img=art.get(path);return img.complete&&img.naturalWidth?img:null;
 }
 const propSprite=p=>sprite(`./art/urasekai/props/${PROP_ART[p.kind]}-${p.broken?'broken':'intact'}.webp`);
-const pickupSprite=p=>sprite(`./art/urasekai/pickups/${p.kind}.webp`);
+const pickupSprite=p=>p.kind==='charm'?null:sprite(`./art/urasekai/pickups/${p.kind}.webp`);
 export function preloadUrasekai(){
  preloadPack('casual/');loadSprites();
  for(const k of Object.values(PROP_ART))for(const st of ['intact','broken'])sprite(`./art/urasekai/props/${k}-${st}.webp`);
@@ -167,7 +172,7 @@ function paintStreet(){
  // puddles that hold the lantern light
  for(let i=0;i<14;i++){const x=r()*w,y=FLOOR_TOP+40+r()*170;const pg=g.createRadialGradient(x,y,2,x,y,50);pg.addColorStop(0,'rgba(240,140,110,.28)');pg.addColorStop(1,'rgba(240,140,110,0)');g.fillStyle=pg;g.beginPath();g.ellipse(x,y,56,12,0,0,Math.PI*2);g.fill();}
  // a railway crossing whose lights stopped on red
- const rx=2520;
+ const rx=CROSSING.x;
  g.fillStyle='#57505e';
  for(const off of [-40,40]){g.beginPath();g.moveTo(rx+off-10,FLOOR_TOP+8);g.lineTo(rx+off+10,FLOOR_TOP+8);g.lineTo(rx+off*1.6+60,VIEW_H);g.lineTo(rx+off*1.6+40,VIEW_H);g.fill();}
  for(let y=FLOOR_TOP+18;y<VIEW_H;y+=22){const t=(y-FLOOR_TOP)/(VIEW_H-FLOOR_TOP);g.fillStyle='#3a2c26';g.fillRect(rx-60+t*20,y,120+t*60,6);}
@@ -201,7 +206,7 @@ function paintLantern(g,x,y,glow){
 let layers=null;
 export function backgroundLayers(){
  if(!layers)layers=PAINTED?{sky:paintSky2d(1400,VIEW_H,FLOOR_TOP),street:paintStreet2d({w:ALLEY.length+40,H:VIEW_H,FT:FLOOR_TOP,
-  out:{lanterns:LANTERN_ROWS,poles:POLES,doors:DOORS},vending:VENDING,stones:BACK_STONES,shrineX:ALLEY.length-150,crossingX:2520})}
+  out:{lanterns:LANTERN_ROWS,poles:POLES,doors:DOORS},vending:VENDING,stones:BACK_STONES,zones:ZONES,crossingX:CROSSING.x})}
   :{sky:paintSky(1400),street:paintStreet()};
  return layers;
 }
@@ -243,27 +248,34 @@ function paintUmbrella(ctx,{angle,reach,open}){
 }
 
 // dot's action frames, timed to the battle states.
-let idleSince=null;
+let idleSince=null,calm=true;
 function heroFrame(h,t){
- if(h.state!=='idle')idleSince=null;
+ if(h.state!=='idle'||!calm)idleSince=null;
  switch(h.state){
   case 'walk':return HERO_2D&&Math.abs(h.vx)<1?playAt(heroAnim('walk'),h.walk):playAt(heroAnim('run'),h.walk);
   case 'idle':{
    // 2D pack: after 3 s of standing still, hug the umbrella once, then every 7 s
    const hug=HERO_2D&&heroAnim('idle-umbrella-hug');
-   if(hug){idleSince??=t;const i=t-idleSince-3000;if(i>=0&&i%7000<2480)return playAt(hug,i%7000);}
+   if(hug&&calm){idleSince??=t;const i=t-idleSince-3000;if(i>=0&&i%7000<2480)return playAt(hug,i%7000);}
    return playAt(heroAnim('guard'),t);
   }
-  case 'attack':{const s=HERO.combo[h.combo];return phasedAt(heroAnim('attack'+(h.combo+1)),h.timer,s.active,s.ms);}
+  case 'attack':{
+   if(h.move==='dash')return phasedAt(heroAnim('attack1'),h.timer,HERO.dash.active,HERO.dash.ms);
+   if(h.move==='counter')return phasedAt(heroAnim('attack3'),h.timer,HERO.counter.active,HERO.counter.ms);
+   const s=HERO.combo[h.combo];return phasedAt(heroAnim('attack'+(h.combo+1)),h.timer,s.active,s.ms);
+  }
+  case 'spin':{const a=heroAnim('attack3');return a?.frames.find(f=>f.active)??playAt(a,h.timer);}
   case 'dodge':return stretchAt(heroAnim('dodge'),h.timer,HERO.dodge.ms);
   case 'hurt':return playAt(heroAnim('hurt'),h.timer);
-  case 'down':return playAt(heroAnim('down'),h.timer);
+  case 'knocked':case 'down':return playAt(heroAnim('down'),h.timer);
+  case 'getup':return stretchAt(heroAnim('getup'),h.timer,HERO.getup.ms);
   default:return playAt(heroAnim('guard'),t);
  }
 }
 function enemyFrame(e,t){
- const k=ENEMY_KINDS[e.kind];
- if(e.kind==='kage'){
+ const k=ENEMY_KINDS[e.kind],bk=baseKind(e.kind);
+ if(e.state==='down'||e.state==='getup')return playAt(enemyAnim(enemyArt[e.kind],'hurt'),e.timer);
+ if(bk==='kage'){
   const id='kageboushi',hit=[k.windup,k.windup+k.active],total=k.windup+k.active+k.recover;
   switch(e.state){
    case 'enter':return stretchAt(enemyAnim(id,'vanish'),420-Math.min(419,e.timer),420);
@@ -275,7 +287,7 @@ function enemyFrame(e,t){
    default:return playAt(enemyAnim(id,'walk'),t+e.id*97);
   }
  }
- if(e.kind==='chochin'){
+ if(bk==='chochin'){
   const id='chouchin',hit=[k.windup,k.windup+100],total=k.windup+400;
   switch(e.state){
    case 'enter':return stretchAt(enemyAnim(id,'vanish'),420-Math.min(419,e.timer),420);
@@ -299,7 +311,10 @@ function enemyFrame(e,t){
   default:return playAt(enemyAnim(id,'idle'),t);
  }
 }
-const enemyArt={kage:'kageboushi',chochin:'chouchin',kitsune:'bakegitsune'};
+const ART={kage:'kageboushi',chochin:'chouchin',kitsune:'bakegitsune'};
+const enemyArt=new Proxy({},{get:(_,kind)=>ART[baseKind(kind)]});
+// stand-ins until dot draws them: the base enemy, resized and recoloured
+const VARIANT={kage_s:'hue-rotate(160deg) saturate(1.6) brightness(1.15)',ookage:'brightness(.75) contrast(1.25) saturate(1.3)',chochin3:'hue-rotate(35deg) saturate(1.3) brightness(1.1)'};
 // dot's soft-anime enemies come as one key pose per state: pick the pose, then move it by hand
 // (bob, squash and stretch, lean, shake, fade) so it still reads as animation.
 function enemyPose2d(e,t){
@@ -307,7 +322,13 @@ function enemyPose2d(e,t){
  const ph=t/1000+e.id*.7,moving=Math.hypot(e.vx,e.vz)>8,o={sx:1,sy:1,rot:0,lift:0,alpha:1,dx:0};
  const ease=v=>Math.min(1,Math.max(0,v));
  if(e.state==='stun'){const sh=Math.sin(e.timer/22)*(1-ease(e.timer/k.stunMs));return {fr:pose('hurt'),...o,dx:sh*4,rot:-.06};}
- if(e.kind==='kage'){
+ if(e.state==='down'){
+  // thrown: a quick arc, then flat on the ground
+  const p=ease(e.timer/260),air=Math.sin(Math.min(1,e.timer/260)*Math.PI)*28;
+  return {fr:pose('hurt'),...o,rot:-1.35*p,lift:air+(baseKind(e.kind)==='chochin'?0:0),sy:1-.15*p,dx:0};
+ }
+ if(e.state==='getup'){const p=ease(e.timer/360);return {fr:pose(baseKind(e.kind)==='chochin'?'float':'idle'),...o,rot:-1.35*(1-p)*(1-p),sy:.85+.15*p};}
+ if(baseKind(e.kind)==='kage'){
   switch(e.state){
    case 'enter':{const p=ease(e.timer/420);return {fr:pose('idle'),...o,sy:.3+.7*p,sx:1.3-.3*p,alpha:p};}
    case 'vanish':{const p=ease(e.timer/520);return {fr:pose('hurt'),...o,sy:1-.8*p,sx:1+.5*p,alpha:1-p};}
@@ -318,7 +339,7 @@ function enemyPose2d(e,t){
     :{fr:pose('idle'),...o,sy:1+.03*Math.sin(ph*3),sx:1-.02*Math.sin(ph*3)};
   }
  }
- if(e.kind==='chochin'){
+ if(baseKind(e.kind)==='chochin'){
   const bob=Math.sin(ph*2.6)*6;
   switch(e.state){
    case 'enter':{const p=ease(e.timer/420);return {fr:pose('float'),...o,alpha:p,lift:bob-20*(1-p)};}
@@ -345,9 +366,17 @@ function enemyPose2d(e,t){
 }
 function paintEnemySprite(ctx,e,x,y,s,t){
  const id=enemyArt[e.kind];
+ const k=ENEMY_KINDS[e.kind];
+ if(e.rage||k.armor){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const r=k.height*s*.9,g=ctx.createRadialGradient(x,y-k.height*s*.5,8,x,y-k.height*s*.5,r);
+  g.addColorStop(0,e.rage?`rgba(255,90,70,${.25+.1*Math.sin(t/80)})`:'rgba(140,90,220,.18)');g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=g;ctx.fillRect(x-r,y-k.height*s*.5-r,r*2,r*2);ctx.restore();
+ }
  if(enemyIsAnime(id)){
-  const p=enemyPose2d(e,t);
-  return drawFrame(ctx,p.fr,x+p.dx*e.face,y,{face:e.face,k:HERO_K*s*enemyScale(id),alpha:p.alpha,sx:p.sx,sy:p.sy,rot:p.rot,lift:p.lift,filter:e.flash?'brightness(1.8)':'none'});
+  const p=enemyPose2d(e,t),sc=k.scale??1;
+  const filter=e.flash?'brightness(1.8)':VARIANT[e.kind]??'none';
+  return drawFrame(ctx,p.fr,x+p.dx*e.face,y,{face:e.face,k:HERO_K*s*enemyScale(id)*sc,alpha:p.alpha,sx:p.sx,sy:p.sy,rot:p.rot,lift:p.lift,filter});
  }
  const fr=enemyFrame(e,t);
  const alpha=e.state==='vanish'&&e.kind!=='kitsune'?Math.max(0,1-e.timer/520*.5):1;
@@ -356,12 +385,27 @@ function paintEnemySprite(ctx,e,x,y,s,t){
 
 function paintHero(ctx,b,cam,t){
  const h=b.hero,x=h.x-cam,y=groundY(h.z),s=depthScale(h.z),f=h.face;
+ calm=!b.enemies.some(e=>e.state!=='vanish');
  shadow(ctx,x,h.z,26*s);
  const blink=h.inv>0&&h.state!=='dodge'&&h.state!=='down'&&Math.floor(t/70)%2===0;
  if(HERO_STYLE==='cel'){drawCelHero(ctx,celHeroPose(h,t,HERO.combo),{x,y,face:f,k:s,alpha:blink?.45:1,flash:h.flash>0});return;}
  if(HERO_STYLE==='pixel'){drawPixelHero(ctx,pixelHeroPose(h,t,HERO.combo),{x,y,face:f,alpha:blink?.45:1,flash:h.flash>0});return;}
  if(CHIBI){drawChibi(ctx,heroPose(h,t,HERO.combo),{x,y,face:f,k:s,alpha:blink?.45:1,flash:h.flash>0});return;}
- if(drawFrame(ctx,heroFrame(h,t),x,y,{face:f,k:HERO_K*s,alpha:blink?.45:1,filter:h.flash>0?'brightness(1.9) saturate(.4)':'none'}))return;
+ const fr=heroFrame(h,t);
+ if(fr&&fr.img.complete){
+  const spinFace=h.state==='spin'?(Math.floor(h.timer/110)%2?-f:f):f;
+  // a ghost trail on the lunge and the dodge
+  if((h.state==='attack'&&h.move==='dash')||h.state==='dodge')
+   for(const k of [2,1])drawFrame(ctx,fr,x-h.vx*.035*k,y,{face:f,k:HERO_K*s,alpha:.18*k/2,filter:'brightness(1.4) saturate(.6)'});
+  if(h.counter>0||h.state==='spin'){
+   ctx.save();ctx.globalCompositeOperation='lighter';
+   const g=ctx.createRadialGradient(x,y-70*s,10,x,y-70*s,110*s);g.addColorStop(0,`rgba(200,170,255,${h.state==='spin'?.45:.3+.1*Math.sin(t/60)})`);g.addColorStop(1,'rgba(160,120,255,0)');
+   ctx.fillStyle=g;ctx.fillRect(x-120*s,y-190*s,240*s,220*s);ctx.restore();
+  }
+  drawFrame(ctx,fr,x,y,{face:spinFace,k:HERO_K*s,alpha:blink?.45:1,filter:h.flash>0?'brightness(1.9) saturate(.4)':'none'});
+  paintSlash(ctx,h,x,y,s,t);
+  return;
+ }
  if(blink)ctx.globalAlpha=.45;
  const view=f>0?'right':'left';
  let key=`casual/stand/${view}`,pose={sway:0,lift:0,lean:0,breathe:0};
@@ -392,6 +436,30 @@ function paintHero(ctx,b,cam,t){
   else ctx.arc(hand[0],hand[1],62*s,f>0?(h.combo?-1.2:-1.4):Math.PI+(h.combo?1.2:1.4),f>0?(h.combo?.6:.5):Math.PI-(h.combo?.6:.5),f<0);
   ctx.stroke();ctx.restore();
  }
+}
+
+// the umbrella's arc while a swing is live
+function paintSlash(ctx,h,x,y,s,t){
+ const box=swingBox(h);if(!box)return;
+ const f=h.face;
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+ if(h.state==='spin'){
+  const a=h.timer/70;
+  for(const [w,c] of [[18,'rgba(170,140,255,.25)'],[6,'rgba(240,230,255,.8)']]){
+   ctx.strokeStyle=c;ctx.lineWidth=w*s;ctx.beginPath();ctx.ellipse(x,y-50*s,HERO.spin.radius*.9,34*s,0,a,a+4.2);ctx.stroke();
+  }
+ }else{
+  const reach=box.swing.reach,cx=x+f*14*s,cy=y-66*s,big=box.swing.damage>1;
+  const arcs={0:[-1.5,.4],1:[.9,-1.3]},[a0,a1]=h.move==='combo'&&h.combo<2?arcs[h.combo]:[-.25,.25];
+  for(const [w,c] of [[big?20:14,'rgba(170,190,255,.3)'],[big?7:5,'rgba(250,248,255,.9)']]){
+   ctx.strokeStyle=c;ctx.lineWidth=w*s;ctx.beginPath();
+   if(h.move==='combo'&&h.combo<2)ctx.arc(cx,cy,reach*.75,f>0?a0:Math.PI-a0,f>0?a1:Math.PI-a1,f>0?(a1<a0):(a1>a0));
+   else{ctx.moveTo(cx,cy);ctx.lineTo(cx+f*reach,cy);}
+   ctx.stroke();
+  }
+  if(h.move==='counter'){ctx.fillStyle='rgba(220,200,255,.35)';ctx.beginPath();ctx.ellipse(cx+f*reach*.7,cy,30*s,60*s,0,0,Math.PI*2);ctx.fill();}
+ }
+ ctx.restore();
 }
 
 function paintKage(ctx,e,x,y,s,t){
@@ -544,6 +612,48 @@ function paintShot(ctx,sh,x,y,t){
  ctx.restore();
 }
 
+// The crossing: lights and bell before, then a phantom train rushes out of the screen.
+function paintTrain(ctx,b,cam,t){
+ const cx=CROSSING.x-cam;if(cx<-400||cx>VIEW_W+400)return;
+ const st=trainState(b);
+ if(st.phase==='warn'||st.phase==='pass'){
+  const on=Math.floor(t/260)%2;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const [sx,side] of [[cx-122,0],[cx+132,1]])for(const d of [-13,13]){
+   if((d<0)===(on===side))continue;
+   const g=ctx.createRadialGradient(sx+d,156,2,sx+d,156,40);g.addColorStop(0,'rgba(255,90,70,.9)');g.addColorStop(1,'rgba(255,60,40,0)');
+   ctx.fillStyle=g;ctx.fillRect(sx+d-40,116,80,80);
+  }
+  // the band on the ground that is about to be hit
+  const a=st.phase==='warn'?.12+.1*on:.25;
+  ctx.fillStyle=`rgba(255,80,70,${a})`;ctx.beginPath();
+  ctx.moveTo(cx-CROSSING.half,FLOOR_TOP+8);ctx.lineTo(cx+CROSSING.half,FLOOR_TOP+8);ctx.lineTo(cx+CROSSING.half+60,VIEW_H);ctx.lineTo(cx-CROSSING.half+40,VIEW_H);ctx.closePath();ctx.fill();
+  ctx.restore();
+ }
+ if(st.phase!=='pass')return;
+ const p=st.p,fade=Math.min(1,p*6,(1-p)*5);
+ ctx.save();ctx.globalAlpha=fade*.92;
+ // the body streams toward the viewer along the rails; windows smear past
+ const top=FLOOR_TOP-150,bot=VIEW_H+40;
+ const L=y=>cx-80-(y-top)/(bot-top)*30,R=y=>cx+80+(y-top)/(bot-top)*90;
+ const g=ctx.createLinearGradient(0,top,0,bot);g.addColorStop(0,'rgba(120,100,190,.75)');g.addColorStop(1,'rgba(220,210,255,.9)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(L(top),top);ctx.lineTo(R(top),top);ctx.lineTo(R(bot),bot);ctx.lineTo(L(bot),bot);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#3d2833';ctx.lineWidth=2.4;ctx.stroke();
+ ctx.save();ctx.clip();
+ for(let i=0;i<14;i++){
+  const y=top+((i*46+t*1.6)%(bot-top+46))-30,w=(R(y)-L(y));
+  ctx.fillStyle='rgba(255,240,200,.85)';ctx.fillRect(L(y)+w*.12,y,w*.3,10+(y-top)*.04);ctx.fillRect(L(y)+w*.58,y,w*.3,10+(y-top)*.04);
+ }
+ ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;
+ for(let i=0;i<10;i++){const x=cx-70+i*16,y=(t*2+i*97)%(bot-top)+top;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(x-cx)*.15,y+60);ctx.stroke();}
+ ctx.restore();
+ // its face, low and bright, on the way out
+ const fy=FLOOR_TOP+20+p*(VIEW_H-FLOOR_TOP+60),fw=(R(fy)-L(fy));
+ ctx.globalCompositeOperation='lighter';
+ for(const d of [.25,.75]){const lx=L(fy)+fw*d,g2=ctx.createRadialGradient(lx,fy,2,lx,fy,60);g2.addColorStop(0,'rgba(255,250,220,.95)');g2.addColorStop(1,'rgba(255,240,200,0)');ctx.fillStyle=g2;ctx.fillRect(lx-60,fy-60,120,120);}
+ ctx.restore();
+}
+
 function paintSpark(ctx,f,x,y){
  const p=f.t/f.life,r=10+p*26;
  ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=`rgba(255,240,200,${1-p})`;ctx.lineWidth=3*(1-p)+1;
@@ -592,9 +702,14 @@ export function paintBattle(ctx,b,t,ui={}){
  for(const e of b.enemies){
   const x=e.x-cam,y=groundY(e.z),s=depthScale(e.z),k=ENEMY_KINDS[e.kind];
   items.push([e.z,()=>{
-   shadow(ctx,x,e.z,k.width*.9*s,e.kind==='chochin'?.25:.42);
+   const bk=baseKind(e.kind);
+   shadow(ctx,x,e.z,k.width*.9*s,bk==='chochin'?.25:.42);
    if(paintEnemySprite(ctx,e,x,y,s,t)){}
-   else if(e.kind==='kage')paintKage(ctx,e,x,y,s,t);else if(e.kind==='chochin')paintChochin(ctx,e,x,y,s,t);else paintKitsune(ctx,e,x,y,s,t);
+   else if(bk==='kage')paintKage(ctx,e,x,y,s,t);else if(bk==='chochin')paintChochin(ctx,e,x,y,s,t);else paintKitsune(ctx,e,x,y,s,t);
+   if(!k.boss&&e.maxHp>=3&&e.hp<e.maxHp&&e.state!=='vanish'){
+    const w=Math.min(90,e.maxHp*8),top=y-((k.float??0)+k.height*(k.scale??1))*s-14;
+    ctx.fillStyle='rgba(16,10,28,.7)';ctx.fillRect(x-w/2-2,top-2,w+4,7);ctx.fillStyle='#e8533e';ctx.fillRect(x-w/2,top,w*e.hp/e.maxHp,3);
+   }
   }]);
  }
  items.push([b.hero.z+.01,()=>paintHero(ctx,b,cam,t)]);
@@ -602,11 +717,17 @@ export function paintBattle(ctx,b,t,ui={}){
  items.sort((a,c)=>a[0]-c[0]);
  for(const [,draw] of items)draw();
  for(const f of b.fx)paintSpark(ctx,f,f.x-cam,groundY(f.z)-f.y);
+ paintTrain(ctx,b,cam,t);
  paintAtmosphere(ctx,cam,t);
  paintForeground(ctx,cam,[b.hero,...b.enemies].map(a=>a.x-cam));
  // dusk vignette
  const v=ctx.createRadialGradient(VIEW_W/2,VIEW_H*.55,VIEW_H*.3,VIEW_W/2,VIEW_H*.55,VIEW_H*.95);
  v.addColorStop(0,'rgba(20,10,40,0)');v.addColorStop(1,`rgba(20,10,40,${PAINTED?.35:.55})`);ctx.fillStyle=v;ctx.fillRect(-20,-20,VIEW_W+40,VIEW_H+40);
+ // after a perfect dodge: the world goes cold and still
+ if(b.slow>0){
+  const a=Math.min(1,b.slow/200)*.32;
+  ctx.fillStyle=`rgba(80,90,200,${a})`;ctx.fillRect(-20,-20,VIEW_W+40,VIEW_H+40);
+ }
  ctx.restore();
  paintHud(ctx,b,t,ui);
 }
@@ -620,37 +741,92 @@ function heart(ctx,x,y,full){
 }
 
 function paintHud(ctx,b,t,ui){
+ const h=b.hero,F='"Hiragino Maru Gothic ProN",sans-serif',M='"Hiragino Mincho ProN",serif',full=h.spirit>=HERO.spin.cost;
  ctx.save();
- ctx.fillStyle='rgba(16,10,28,.55)';ctx.beginPath();ctx.roundRect(14,12,208,40,12);ctx.fill();
- for(let i=0;i<HERO.hp;i++)heart(ctx,36+i*24,33,i<b.hero.hp);
- ctx.fillStyle='#f4e6c8';ctx.font='bold 15px "Hiragino Maru Gothic ProN",sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
- ctx.fillText(`${b.yen}円`,36+HERO.hp*24,33);
+ ctx.textBaseline='middle';
+ // health, yen, spirit
+ ctx.fillStyle='rgba(16,10,28,.55)';ctx.beginPath();ctx.roundRect(14,12,228,full?84:62,12);ctx.fill();
+ for(let i=0;i<HERO.hp;i++)heart(ctx,36+i*24,31,i<h.hp);
+ ctx.fillStyle='#f4e6c8';ctx.font=`bold 15px ${F}`;ctx.textAlign='left';
+ ctx.fillText(`${b.yen}円`,36+HERO.hp*24,31);
+ const gw=170;
+ ctx.fillStyle='#c9b8ff';ctx.font=`bold 12px ${F}`;ctx.fillText('霊',26,57);
+ ctx.fillStyle='#2e2440';ctx.beginPath();ctx.roundRect(44,52,gw,10,5);ctx.fill();
+ const sg=ctx.createLinearGradient(44,0,44+gw,0);sg.addColorStop(0,'#8a6ad8');sg.addColorStop(1,full?'#f2e8ff':'#c4a8ff');
+ ctx.fillStyle=sg;ctx.beginPath();ctx.roundRect(44,52,Math.max(4,gw*h.spirit/100),10,5);ctx.fill();
+ if(full){
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(200,170,255,${.25+.2*Math.sin(t/120)})`;ctx.beginPath();ctx.roundRect(40,48,gw+8,18,8);ctx.fill();ctx.restore();
+  ctx.fillStyle='#f2e8ff';ctx.font=`bold 12px ${F}`;ctx.fillText('L：傘まわし',44,79);
+ }
+ // where you are on the stage
+ const mx=VIEW_W/2-170,mw=340,my=24;
+ ctx.fillStyle='rgba(16,10,28,.5)';ctx.beginPath();ctx.roundRect(mx-12,my-14,mw+24,34,10);ctx.fill();
+ for(const z of ZONES){
+  const x0=mx+z.from/ALLEY.length*mw,x1=mx+z.to/ALLEY.length*mw,here=h.x>=z.from&&h.x<z.to;
+  ctx.fillStyle=here?'#e8b46a':'rgba(244,230,200,.28)';ctx.fillRect(x0+1,my-2,x1-x0-2,4);
+  if(here){ctx.fillStyle='#f4e6c8';ctx.font=`bold 11px ${F}`;ctx.textAlign='center';ctx.fillText(z.name,(x0+x1)/2,my+12);}
+ }
+ const hx=mx+h.x/ALLEY.length*mw;
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(hx,my,4.5,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#e8533e';ctx.beginPath();ctx.moveTo(mx+mw-4,my-8);ctx.lineTo(mx+mw+4,my-8);ctx.lineTo(mx+mw,my-1);ctx.closePath();ctx.fill();
+ // boss
  const boss=b.enemies.find(e=>ENEMY_KINDS[e.kind].boss&&e.state!=='vanish');
  if(boss){
-  const w=360,x=VIEW_W-w-30,y=40;
-  ctx.fillStyle='rgba(16,10,28,.7)';ctx.beginPath();ctx.roundRect(x-10,y-26,w+20,44,10);ctx.fill();
-  ctx.fillStyle='#f4e6c8';ctx.font='bold 13px sans-serif';ctx.textAlign='left';ctx.fillText(ENEMY_KINDS[boss.kind].label,x,y-12);
-  ctx.fillStyle='#3a2a44';ctx.fillRect(x,y,w,8);ctx.fillStyle='#e8533e';ctx.fillRect(x,y,w*Math.max(0,boss.hp)/boss.maxHp,8);
+  const w=420,x=VIEW_W/2-w/2,y=VIEW_H-78;
+  ctx.fillStyle='rgba(16,10,28,.7)';ctx.beginPath();ctx.roundRect(x-10,y-24,w+20,40,10);ctx.fill();
+  ctx.fillStyle='#f4e6c8';ctx.font=`bold 13px ${F}`;ctx.textAlign='left';ctx.fillText(ENEMY_KINDS[boss.kind].label+(boss.rage?'（怒）':''),x,y-10);
+  ctx.fillStyle='#3a2a44';ctx.fillRect(x,y+2,w,8);ctx.fillStyle=boss.rage?'#ff7a4a':'#e8533e';ctx.fillRect(x,y+2,w*Math.max(0,boss.hp)/boss.maxHp,8);
+ }
+ // chain
+ if(b.chain.n>=2){
+  const a=Math.min(1,b.chain.timer/400),pop=1+Math.max(0,1-(HERO.chainMs-b.chain.timer)/120)*.35;
+  ctx.save();ctx.globalAlpha=a;ctx.translate(VIEW_W-70,VIEW_H*.36);ctx.scale(pop,pop);ctx.textAlign='right';
+  ctx.font=`bold 44px ${F}`;ctx.lineWidth=6;ctx.strokeStyle='rgba(30,16,40,.85)';ctx.strokeText(b.chain.n,0,0);
+  ctx.fillStyle=b.chain.n>=20?'#ffd36a':b.chain.n>=10?'#ffb08a':'#f4e6c8';ctx.fillText(b.chain.n,0,0);
+  ctx.font=`bold 16px ${F}`;ctx.lineWidth=4;ctx.strokeText('連撃',0,30);ctx.fillText('連撃',0,30);
+  ctx.restore();
+ }
+ // perfect dodge
+ if(b.slow>0||h.counter>0){
+  const a=Math.min(1,(b.slow+h.counter)/300);
+  ctx.save();ctx.globalAlpha=a;ctx.textAlign='center';
+  if(b.slow>0){ctx.font=`bold 40px ${M}`;ctx.lineWidth=6;ctx.strokeStyle='rgba(20,16,60,.8)';ctx.strokeText('見切り',VIEW_W/2,VIEW_H*.3);ctx.fillStyle='#e8e0ff';ctx.fillText('見切り',VIEW_W/2,VIEW_H*.3);}
+  if(h.counter>0&&h.state!=='attack'){ctx.font=`bold 16px ${F}`;ctx.fillStyle='#f2e8ff';ctx.fillText('J で返し',VIEW_W/2,VIEW_H*.3+36);}
+  ctx.restore();
  }
  if(!b.locked&&b.phase==='play'&&b.section<SECTIONS.length-1&&b.section>=0&&Math.floor(t/400)%2){
-  ctx.fillStyle='rgba(255,230,180,.9)';ctx.font='bold 28px sans-serif';ctx.textAlign='right';ctx.fillText('すすめ ▶',VIEW_W-28,VIEW_H*.42);
+  ctx.fillStyle='rgba(255,230,180,.9)';ctx.font=`bold 28px ${F}`;ctx.textAlign='right';ctx.fillText('すすめ ▶',VIEW_W-28,VIEW_H*.42);
  }
  if(ui.banner){
   const a=Math.min(1,ui.banner.left/400,(ui.banner.total-ui.banner.left)/300);
   ctx.globalAlpha=Math.max(0,a);
   ctx.fillStyle='rgba(16,10,28,.6)';ctx.fillRect(0,VIEW_H*.2-30,VIEW_W,60);
-  ctx.fillStyle='#f4e6c8';ctx.font='bold 26px "Hiragino Mincho ProN",serif';ctx.textAlign='center';ctx.fillText(ui.banner.text,VIEW_W/2,VIEW_H*.2);
+  ctx.fillStyle='#f4e6c8';ctx.font=`bold 26px ${M}`;ctx.textAlign='center';ctx.fillText(ui.banner.text,VIEW_W/2,VIEW_H*.2);
   ctx.globalAlpha=1;
  }
- if(b.phase!=='play'){
+ if(b.phase==='lost'){
   ctx.fillStyle='rgba(10,6,20,.62)';ctx.fillRect(0,0,VIEW_W,VIEW_H);
   ctx.fillStyle='#f4e6c8';ctx.textAlign='center';
-  ctx.font='bold 30px "Hiragino Mincho ProN",serif';
-  ctx.fillText(b.phase==='won'?'白いきつねが、こちらを見て小さくうなずいた。':'目の前が、すうっと暗くなった……',VIEW_W/2,VIEW_H*.42);
-  ctx.font='16px sans-serif';
-  ctx.fillText(b.phase==='won'?`拾った小銭 ${b.yen}円 ／ E で鳥居をくぐって町へ戻る`:'R でもう一度 ／ Esc で町へ戻る',VIEW_W/2,VIEW_H*.42+46);
+  ctx.font=`bold 30px ${M}`;ctx.fillText('目の前が、すうっと暗くなった……',VIEW_W/2,VIEW_H*.42);
+  ctx.font=`16px ${F}`;ctx.fillText(`R で「${SECTIONS[Math.max(0,b.section)].title}」からもう一度 ／ Esc で町へ戻る`,VIEW_W/2,VIEW_H*.42+46);
  }
+ if(b.phase==='won')paintResult(ctx,b,t,F,M);
  ctx.restore();
+}
+function paintResult(ctx,b,t,F,M){
+ const st=b.stats,mmss=ms=>`${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}`;
+ ctx.fillStyle='rgba(10,6,20,.7)';ctx.fillRect(0,0,VIEW_W,VIEW_H);
+ ctx.textAlign='center';ctx.fillStyle='#f4e6c8';
+ ctx.font=`bold 26px ${M}`;ctx.fillText('白いきつねが、こちらを見て小さくうなずいた。',VIEW_W/2,VIEW_H*.2);
+ const rows=[['かかった時間',mmss(st.time)],['いちばん長い連撃',`${st.maxChain} 連`],['見切り',`${st.perfect} 回`],['受けた傷',`${st.hurt}`],['払った影',`${st.kills}`],['拾った小銭',`${b.yen}円`]];
+ ctx.font=`16px ${F}`;
+ rows.forEach(([k,v],i)=>{const y=VIEW_H*.34+i*30;ctx.textAlign='right';ctx.fillStyle='rgba(244,230,200,.75)';ctx.fillText(k,VIEW_W/2-20,y);ctx.textAlign='left';ctx.fillStyle='#f4e6c8';ctx.fillText(v,VIEW_W/2+20,y);});
+ const rank=b.rank??'C',col={S:'#ffd36a',A:'#ffb08a',B:'#c9b8ff',C:'#b8c0d0'}[rank];
+ ctx.save();ctx.translate(VIEW_W*.78,VIEW_H*.5);const sc=1+.04*Math.sin(t/300);ctx.scale(sc,sc);
+ ctx.font=`bold 120px ${M}`;ctx.textAlign='center';ctx.lineWidth=8;ctx.strokeStyle='rgba(30,16,40,.9)';ctx.strokeText(rank,0,0);ctx.fillStyle=col;ctx.fillText(rank,0,0);
+ ctx.font=`bold 14px ${F}`;ctx.fillStyle='#f4e6c8';ctx.fillText('評価',0,-78);
+ ctx.restore();
+ ctx.textAlign='center';ctx.font=`16px ${F}`;ctx.fillStyle='#f4e6c8';ctx.fillText('E で鳥居をくぐって町へ戻る',VIEW_W/2,VIEW_H*.8);
 }
 
 // ---------- atmosphere and foreground ----------
@@ -683,10 +859,10 @@ const foreFade=new Map();
 function paintForeground(ctx,cam,actors=[]){
  for(const [fx,kind] of FORE){
   const x=fx-cam*FORE_PARALLAX;if(x<-200||x>VIEW_W+200)continue;
-  const hidden=actors.some(a=>Math.abs(a-x)<(kind==='stone'?110:40));
+  const hidden=actors.some(a=>Math.abs(a-x)<(kind==='stone'?110:kind==='torii'?70:40));
   const fade=foreFade.get(fx)??1,want=hidden?.3:1,now=fade+(want-fade)*.18;foreFade.set(fx,now);
   ctx.save();ctx.globalAlpha=now;
-  if(PAINTED){if(kind==='stone')foreStone2d(ctx,x,VIEW_H);else forePole2d(ctx,x,VIEW_H);}
+  if(PAINTED){if(kind==='stone')foreStone2d(ctx,x,VIEW_H);else if(kind==='torii')foreTorii2d(ctx,x,VIEW_H);else if(kind==='pillar')forePillar2d(ctx,x,VIEW_H);else forePole2d(ctx,x,VIEW_H);}
   else if(kind==='stone'){
    if(!stamp(ctx,'mossy-stone-lantern',x,VIEW_H+120,1.5,{filter:'brightness(.22) saturate(.5) blur(2px)',alpha:.96})){
     ctx.fillStyle='#0c0914';ctx.fillRect(x-30,VIEW_H-150,60,150);

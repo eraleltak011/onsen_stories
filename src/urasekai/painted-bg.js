@@ -121,13 +121,17 @@ function plant(g,x,base,r){
 
 // ---------------------------------------------------------------- the street (scrolls 1:1)
 // out: lanterns [x,y] for the flicker pass, poles x, doors [x,y].
-export function paintStreet2d({w,H,FT,out,vending:vend,stones,shrineX,crossingX}){
+export function paintStreet2d({w,H,FT,out,vending:vend,stones,zones,crossingX}){
+ const Z=Object.fromEntries(zones.map(z=>[z.id,z]));
+ const townEnd=Z.arcade.from,gap=[crossingX-250,crossingX+250];
  const c=canvas(w,H),g=c.getContext('2d'),r=seeded(31);
  out.lanterns.length=0;out.poles.length=0;out.doors.length=0;
  const walls=['#a48f9e','#9a8aa6','#ae9490','#a0939e'],woods=['#6d4f52','#5e4b5e','#735852','#62525c'];
  const signs=['湯','酒','たばこ','駄菓子','氷','質'];
- for(let x=0;x<w;){
-  const bw=170+Math.floor(r()*120),top=66+r()*50,wall=walls[Math.floor(r()*4)],wood=woods[Math.floor(r()*4)];
+ for(let x=0;x<townEnd;){
+  if(x+300>gap[0]&&x<gap[1]){x=gap[1];continue;}
+  const bw=Math.min(170+Math.floor(r()*120),townEnd-x-6);if(bw<120)break;
+  const top=66+r()*50,wall=walls[Math.floor(r()*4)],wood=woods[Math.floor(r()*4)];
   const mid=top+100;
   // gap into the dark between houses
   box(g,x-6,top,6,FT-top,'#2d2438',{lw:0});
@@ -198,7 +202,7 @@ export function paintStreet2d({w,H,FT,out,vending:vend,stones,shrineX,crossingX}
   x+=bw+6+Math.floor(r()*8);
  }
  // utility poles; wires sag between them with red lanterns strung on
- for(let px=380;px<w-200;px+=440){
+ for(let px=380;px<townEnd-120;px+=440){
   out.poles.push(px);
   box(g,px-7,24,14,FT-20,'#6a5254',{lw:2});
   g.fillStyle='rgba(0,0,0,.18)';g.fillRect(px+1,26,5,FT-24);
@@ -214,6 +218,8 @@ export function paintStreet2d({w,H,FT,out,vending:vend,stones,shrineX,crossingX}
   for(let k=1;k<8;k++){const t=k/8,x=a+(b-a)*t,y=60+90*2*t*(1-t)+12;out.lanterns.push([x,y]);chochin(g,x,y,1,k%3===1?'#e8c46a':'#d9543f');}
  }
  // the street: worn stone paving, a kerb along the houses, puddles
+ lot(g,gap[0],gap[1],FT,r);
+ g.save();g.beginPath();g.rect(0,0,townEnd,H);g.clip();
  const floor=g.createLinearGradient(0,FT,0,H);floor.addColorStop(0,'#827495');floor.addColorStop(1,'#544866');
  g.fillStyle=floor;g.fillRect(0,FT,w,H-FT);
  box(g,-4,FT,w+8,9,'#a497b4',{lw:2});
@@ -226,13 +232,14 @@ export function paintStreet2d({w,H,FT,out,vending:vend,stones,shrineX,crossingX}
   g.beginPath();for(let x=(row%2)*slab/2;x<w;x+=slab){g.moveTo(x,y);g.lineTo(x-row*.6,y+hgt);}line(g,1.2,INK_FAINT);
   y+=hgt;
  }
- for(let i=0;i<18;i++){
-  const px=r()*w,py=FT+40+r()*170,rw=30+r()*40;
+ for(let i=0;i<14;i++){
+  const px=r()*townEnd,py=FT+40+r()*170,rw=30+r()*40;
   g.beginPath();g.ellipse(px,py,rw,rw*.2,0,0,Math.PI*2);g.fillStyle='rgba(190,176,222,.35)';g.fill();line(g,1,'rgba(61,40,51,.2)');
   g.fillStyle='rgba(255,170,120,.35)';g.beginPath();g.ellipse(px-rw*.3,py,rw*.3,rw*.06,0,0,Math.PI*2);g.fill();
  }
  // a few fallen petals and leaves
- for(let i=0;i<120;i++){const px=r()*w,py=FT+16+r()*(H-FT-20);g.fillStyle=r()<.5?'rgba(236,150,150,.55)':'rgba(220,170,90,.5)';g.beginPath();g.ellipse(px,py,3,1.6,r()*3,0,Math.PI*2);g.fill();}
+ g.restore();
+ for(let i=0;i<120;i++){const px=r()*townEnd,py=FT+16+r()*(H-FT-20);g.fillStyle=r()<.5?'rgba(236,150,150,.55)':'rgba(220,170,90,.5)';g.beginPath();g.ellipse(px,py,3,1.6,r()*3,0,Math.PI*2);g.fill();}
  // a railway crossing whose lights stopped on red
  const rx=crossingX;
  for(const off of [-38,38]){g.beginPath();g.moveTo(rx+off,FT+10);g.lineTo(rx+off*1.7+50,H);line(g,5,'#5a4e62');g.beginPath();g.moveTo(rx+off,FT+10);g.lineTo(rx+off*1.7+50,H);line(g,2,'#b8b0c4');}
@@ -244,19 +251,192 @@ export function paintStreet2d({w,H,FT,out,vending:vend,stones,shrineX,crossingX}
   for(const d of [-13,13]){g.beginPath();g.arc(sx+d,156,6,0,Math.PI*2);g.fillStyle='#ff5a44';g.fill();line(g,1.4);}
   for(const rot of [Math.PI/4,-Math.PI/4]){g.save();g.translate(sx,124);g.rotate(rot);box(g,-24,-4,48,8,'#f2c84a',{lw:1.6});g.fillStyle='#2e2a30';for(let k=-20;k<24;k+=10)g.fillRect(k,-4,5,8);g.beginPath();g.rect(-24,-4,48,8);line(g,1.6);g.restore();}
  }
+ out.signals=[rx-122,rx+132];
+ arcade(g,Z.arcade.from,Z.arcade.to,H,FT,r,out);
+ senbon(g,Z.senbon.from,Z.senbon.to,H,FT,r,out);
+ precinct(g,Z.precinct.from,Z.precinct.to,H,FT,r,out,stones);
  // the torii you came through, the shrine at the end, its stone lanterns and the vending machines
  torii(g,130,FT+6,1);
  for(const vx of vend)vending(g,vx,FT+6);
- const sx=shrineX;
- box(g,sx-48,FT-84,96,84,'#8a6a5a',{lw:2});
- box(g,sx-22,FT-62,44,62,'#2a2030',{lw:2});
- g.beginPath();g.moveTo(sx-70,FT-78);g.quadraticCurveTo(sx,FT-70,sx+70,FT-78);g.lineTo(sx,FT-128);g.closePath();g.fillStyle='#4b4569';g.fill();line(g,2);
- box(g,sx-10,FT-104,20,14,'#e8d6a8',{lw:1.4});
- for(const d of [-1,1]){chochin(g,sx+d*36,FT-60,.8,'#f2e8d4');out.lanterns.push([sx+d*36,FT-60]);}
- torii(g,sx,FT+6,.9);
- for(const bx of stones)stoneLantern(g,bx,FT+8,1);
  grain(g,w,H,7,60000,.045);
  return c;
+}
+
+// ---------------------------------------------------------------- the zones past the town
+// an empty lot round the crossing: a fence, weeds, the catenary poles, sky behind
+function lot(g,x0,x1,FT,r){
+ g.fillStyle='#4a3d62';g.fillRect(x0,FT-40,x1-x0,40);
+ for(let x=x0;x<x1;x+=14){g.beginPath();g.moveTo(x,FT-40);g.lineTo(x,FT);line(g,1,INK_FAINT);}
+ g.beginPath();g.moveTo(x0,FT-40);g.lineTo(x1,FT-40);g.moveTo(x0,FT-24);g.lineTo(x1,FT-24);line(g,2,'#6a5e7e');
+ for(let x=x0+10;x<x1;x+=60){box(g,x-3,FT-48,6,48,'#6a5e7e',{lw:1.4});}
+ const weeds=[];for(let i=0;i<26;i++)weeds.push([x0+r()*(x1-x0),FT-6-r()*20,6+r()*8]);
+ blob(g,weeds,'#5d7058',1.2,INK);
+ for(const px of [x0+40,x1-40]){box(g,px-6,40,12,FT-36,'#6e6a80',{lw:2});box(g,px-40,60,80,6,'#6e6a80',{lw:1.6});}
+ g.beginPath();g.moveTo(x0+40,66);g.lineTo(x1-40,66);line(g,1.4,'rgba(61,40,51,.8)');
+ box(g,x0+12,FT-120,80,36,'#f3efe6',{lw:2,r:3});
+ g.fillStyle='#45507f';g.font='bold 15px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('うらまち',x0+52,FT-108);
+ g.font='10px sans-serif';g.fillText('URAMACHI',x0+52,FT-92);
+ box(g,x0+48,FT-84,8,84,'#9a93ac',{lw:1.6});
+}
+
+// a covered shopping street, shutters down, the arcade roof overhead
+const SHOPS=['八百屋','本屋','金物','喫茶','くすり','写真','たい焼き','時計','米','花','おもちゃ','呉服'];
+function arcade(g,x0,x1,H,FT,r,out){
+ g.save();g.beginPath();g.rect(x0,0,x1-x0,H);g.clip();
+ // the dim inside of the arcade behind the shops
+ g.fillStyle='#4a3f60';g.fillRect(x0,0,x1-x0,FT);
+ for(let x=x0;x<x1;){
+  const bw=150+Math.floor(r()*90),top=124;
+  box(g,x,top,bw,FT-top,['#8f8098','#857a92','#988a8a','#7f8296'][Math.floor(r()*4)],{lw:2});
+  // signboard
+  const name=SHOPS[Math.floor(r()*SHOPS.length)],sc=['#c8553f','#45507f','#5d7058','#c89a3f','#7a4a6a'][Math.floor(r()*5)];
+  box(g,x+8,top+8,bw-16,34,sc,{lw:2,r:3});
+  g.fillStyle='#fbf1dc';g.font=`bold ${name.length>3?16:19}px serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(name,x+bw/2,top+26);
+  const kind=r();
+  if(kind<.2){
+   // one shop still lit, goods nobody will buy
+   const glow=g.createRadialGradient(x+bw/2,FT-50,6,x+bw/2,FT-50,120);glow.addColorStop(0,'rgba(255,214,150,.45)');glow.addColorStop(1,'rgba(255,214,150,0)');
+   g.fillStyle=glow;g.fillRect(x-60,top,bw+120,FT-top);
+   box(g,x+12,top+56,bw-24,FT-top-62,'#f6dcaa',{lw:2});
+   for(let k=0;k<4;k++)box(g,x+20+k*(bw-40)/4,FT-40-r()*30,(bw-40)/4-8,20+r()*20,['#e88a6a','#8ac0a0','#e8c86a','#a08ad0'][k],{lw:1.4,r:3});
+   out.lanterns.push([x+bw/2,top+50]);
+  }else{
+   const sx=x+10,sw=bw-20,low=top+52+r()*30;
+   box(g,sx,top+50,sw,FT-top-50,'#2a2236',{lw:2});
+   box(g,sx,top+50,sw,low-top-50+(FT-low)*(.6+r()*.4),'#a49cb4',{lw:2});
+   g.beginPath();for(let y=top+56;y<FT;y+=6){g.moveTo(sx,y);g.lineTo(sx+sw,y);}g.save();g.rect(sx,top+50,sw,FT-top-50);line(g,1,INK_FAINT);g.restore();
+   if(r()<.5){g.save();g.translate(sx+sw*.3,top+90);g.rotate(-.1);box(g,0,0,40,26,'#fbf1dc',{lw:1.4});g.fillStyle='#8a3a2e';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText(r()<.5?'休業中':'閉店',20,15);g.restore();}
+  }
+  // striped awning on some
+  if(r()<.45){
+   g.beginPath();g.moveTo(x+4,top+46);g.lineTo(x+bw-4,top+46);g.lineTo(x+bw+6,top+70);g.lineTo(x-6,top+70);g.closePath();
+   g.fillStyle='#f0e6d2';g.fill();
+   g.save();g.clip();g.fillStyle=sc;for(let k=x-6;k<x+bw+6;k+=20)g.fillRect(k,top+40,10,40);g.restore();
+   g.beginPath();g.moveTo(x+4,top+46);g.lineTo(x+bw-4,top+46);g.lineTo(x+bw+6,top+70);g.lineTo(x-6,top+70);g.closePath();line(g,1.8);
+  }
+  x+=bw+4;
+ }
+ // the roof: a translucent vault with ribs, dead lamps and pennants
+ const roof=g.createLinearGradient(0,0,0,84);roof.addColorStop(0,'rgba(60,52,92,.96)');roof.addColorStop(1,'rgba(90,80,130,.85)');
+ g.fillStyle=roof;g.fillRect(x0,0,x1-x0,84);
+ g.beginPath();g.moveTo(x0,84);g.lineTo(x1,84);line(g,2);
+ for(let x=x0+60;x<x1;x+=120){
+  g.beginPath();g.moveTo(x,0);g.lineTo(x,84);line(g,4,'#3a3050');
+  g.beginPath();g.moveTo(x,84);g.lineTo(x-8,96);g.lineTo(x+8,96);g.closePath();g.fillStyle='#3a3050';g.fill();
+ }
+ for(let x=x0+120;x<x1;x+=240){
+  const on=r()<.6;box(g,x-26,86,52,8,on?'#fff4d8':'#8a8498',{lw:1.4,r:4});
+  if(on)out.lanterns.push([x,94]);
+ }
+ const pc=['#e88a6a','#8ac0a0','#e8c86a','#a08ad0','#f0a0b8'];
+ for(let x=x0;x<x1;x+=360){
+  g.beginPath();g.moveTo(x,100);g.quadraticCurveTo(x+180,124,x+360,100);line(g,1.2,'rgba(61,40,51,.7)');
+  for(let k=1;k<12;k++){const t=k/12,px=x+360*t,py=100+48*t*(1-t);g.beginPath();g.moveTo(px-6,py);g.lineTo(px+6,py);g.lineTo(px,py+13);g.closePath();g.fillStyle=pc[k%5];g.fill();line(g,1);}
+ }
+ // the arch over the way in: its name, half the letters gone dark
+ const ax=x0+170;
+ box(g,ax-150,6,300,46,'#3a2f4a',{lw:2.2,r:6});
+ const name='うらどおり商店街';
+ [...name].forEach((ch,i)=>{g.fillStyle=i===2||i===5?'rgba(250,230,190,.25)':'#ffe7b0';g.font='bold 24px "Hiragino Maru Gothic ProN",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ch,ax-122+i*35,30);});
+ for(let i=0;i<8;i++)if(i!==2&&i!==5)out.lanterns.push([ax-122+i*35,22]);
+ // floor: worn coloured tiles
+ g.fillStyle='#7d7290';g.fillRect(x0,FT,x1-x0,H-FT);
+ box(g,x0,FT,x1-x0,9,'#a497b4',{lw:2});
+ let y=FT+12;
+ for(let row=0;y<H;row++){
+  const hgt=16+row*3.4,tile=40+row*8;
+  for(let x=x0-(row%2)*tile/2,k=0;x<x1;x+=tile,k++){
+   g.fillStyle=(k+row)%2?'#857a98':'#7b7090';g.fillRect(x,y,tile,hgt);
+  }
+  g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);line(g,1,INK_FAINT);
+  y+=hgt;
+ }
+ g.restore();
+}
+
+// a tunnel of vermilion torii: the far row stands against a dark wood
+function senbon(g,x0,x1,H,FT,r,out){
+ g.save();g.beginPath();g.rect(x0,0,x1-x0,H);g.clip();
+ const wood=g.createLinearGradient(0,0,0,FT);wood.addColorStop(0,'#2c2a48');wood.addColorStop(1,'#3a3a52');
+ g.fillStyle=wood;g.fillRect(x0,30,x1-x0,FT-30);
+ const trees=[];for(let x=x0;x<x1;x+=26)trees.push([x+r()*20,40+r()*40,26+r()*20]);
+ blob(g,trees,'#33405a',1.4,INK_SOFT);
+ for(let x=x0;x<x1;x+=34){g.fillStyle='rgba(20,18,34,.6)';g.fillRect(x+r()*20,60,5,FT-60);}
+ // a few small lights deep in the wood
+ for(let i=0;i<(x1-x0)/180;i++){const lx=x0+r()*(x1-x0),ly=FT-30-r()*60;chochin(g,lx,ly,.55,'#f2e2b8');out.lanterns.push([lx,ly]);}
+ // the far pillars, close together, each with a dark foot and a black cap beam
+ const step=46;
+ for(let x=x0+10;x<x1;x+=step){
+  const top=64;
+  g.beginPath();g.moveTo(x-8,FT);g.lineTo(x-7,top);g.lineTo(x+7,top);g.lineTo(x+8,FT);g.closePath();g.fillStyle='#d0583f';g.fill();
+  g.save();g.clip();g.fillStyle='#a33f33';g.fillRect(x+2,top,8,FT-top);g.restore();
+  g.beginPath();g.moveTo(x-8,FT);g.lineTo(x-7,top);g.lineTo(x+7,top);g.lineTo(x+8,FT);g.closePath();line(g,1.8);
+  box(g,x-10,FT-18,20,18,'#2e2430',{lw:1.6});
+  g.strokeStyle='rgba(40,20,20,.55)';g.lineWidth=1.2;for(let k=0;k<5;k++){g.beginPath();g.moveTo(x-2,top+60+k*12);g.lineTo(x-2,top+66+k*12);g.stroke();}
+ }
+ box(g,x0,96,x1-x0,10,'#c8553f',{lw:1.8});
+ g.fillStyle='#2e2430';g.fillRect(x0,44,x1-x0,20);
+ g.beginPath();g.moveTo(x0,44);g.lineTo(x1,44);g.moveTo(x0,64);g.lineTo(x1,64);line(g,2);
+ for(let x=x0+10;x<x1;x+=step){g.beginPath();g.moveTo(x-14,46);g.quadraticCurveTo(x,40,x+14,46);line(g,1.2,'rgba(160,140,190,.5)');}
+ // path: stone flags down the middle, gravel either side
+ g.fillStyle='#8a8296';g.fillRect(x0,FT,x1-x0,H-FT);
+ for(let i=0;i<(x1-x0)*1.2;i++){g.fillStyle=r()<.5?'rgba(255,255,255,.12)':'rgba(40,30,50,.16)';g.fillRect(x0+r()*(x1-x0),FT+r()*(H-FT),2,2);}
+ const py0=FT+60,py1=FT+150;
+ g.fillStyle='#a69cb2';g.fillRect(x0,py0,x1-x0,py1-py0);
+ for(let x=x0;x<x1;x+=70){box(g,x,py0,70,py1-py0,'rgba(0,0,0,0)',{lw:1.2,ink:INK_SOFT});}
+ g.beginPath();g.moveTo(x0,py0);g.lineTo(x1,py0);g.moveTo(x0,py1);g.lineTo(x1,py1);line(g,1.8,INK_SOFT);
+ g.restore();
+}
+
+// the precinct: open ground, the big hall, the foxes and the sacred tree
+function precinct(g,x0,x1,H,FT,r,out,stones){
+ g.save();g.beginPath();g.rect(x0,0,x1-x0,H);g.clip();
+ const far=[];for(let x=x0;x<x1;x+=40)far.push([x+r()*30,FT-70-r()*40,40+r()*30]);
+ blob(g,far,'#4a4a6a',1.4,INK_SOFT);
+ box(g,x0,FT-30,x1-x0,30,'#5a5070',{lw:2});
+ for(let x=x0;x<x1;x+=12){g.beginPath();g.moveTo(x,FT-30);g.lineTo(x,FT);line(g,1,INK_FAINT);}
+ // the sacred tree with its rope
+ const tx=x0+340;
+ g.beginPath();g.moveTo(tx-30,FT);g.quadraticCurveTo(tx-18,FT-140,tx-24,FT-220);g.lineTo(tx+24,FT-220);g.quadraticCurveTo(tx+16,FT-140,tx+34,FT);g.closePath();g.fillStyle='#6a4e48';g.fill();line(g,2);
+ blob(g,[[tx-60,FT-250,60],[tx+40,FT-260,70],[tx-10,FT-300,60],[tx+90,FT-220,40],[tx-100,FT-210,40]],'#3f5a52',2,INK);
+ g.beginPath();g.moveTo(tx-28,FT-120);g.quadraticCurveTo(tx,FT-108,tx+28,FT-120);line(g,6,'#e8d8a8');g.beginPath();g.moveTo(tx-28,FT-120);g.quadraticCurveTo(tx,FT-108,tx+28,FT-120);line(g,1.4);
+ for(const d of [-14,4,20]){g.beginPath();g.moveTo(tx+d,FT-114);g.lineTo(tx+d-3,FT-98);g.lineTo(tx+d+3,FT-92);line(g,3,'#f6f2e8');}
+ // the gate into the precinct
+ torii(g,x0+150,FT+6,1.15);
+ // the hall
+ const hx=x1-560,hw=420;
+ box(g,hx-hw/2,FT-120,hw,120,'#8a6a5a',{lw:2.2});
+ for(let k=0;k<6;k++){const px=hx-hw/2+20+k*(hw-40)/5;box(g,px-7,FT-120,14,120,'#c8553f',{lw:1.8});}
+ box(g,hx-110,FT-100,220,100,'#2a2030',{lw:2});
+ for(let k=0;k<7;k++){g.beginPath();g.moveTo(hx-110+k*36.6,FT-100);g.lineTo(hx-110+k*36.6,FT);line(g,1.2,'rgba(200,170,140,.35)');}
+ g.beginPath();g.moveTo(hx-hw/2-70,FT-112);g.quadraticCurveTo(hx,FT-98,hx+hw/2+70,FT-112);g.lineTo(hx+hw/2-10,FT-190);g.quadraticCurveTo(hx,FT-200,hx-hw/2+10,FT-190);g.closePath();
+ g.fillStyle='#4b4569';g.fill();
+ g.save();g.clip();g.strokeStyle='rgba(30,24,50,.45)';g.lineWidth=1.4;for(let x=hx-hw/2-70;x<hx+hw/2+70;x+=12){g.beginPath();g.moveTo(x,FT-200);g.lineTo(x,FT-98);g.stroke();}g.restore();
+ g.beginPath();g.moveTo(hx-hw/2-70,FT-112);g.quadraticCurveTo(hx,FT-98,hx+hw/2+70,FT-112);g.lineTo(hx+hw/2-10,FT-190);g.quadraticCurveTo(hx,FT-200,hx-hw/2+10,FT-190);g.closePath();line(g,2.2);
+ g.beginPath();g.moveTo(hx-hw/2+40,FT-190);g.lineTo(hx,FT-250);g.lineTo(hx+hw/2-40,FT-190);g.closePath();g.fillStyle='#423c5e';g.fill();line(g,2.2);
+ g.beginPath();g.moveTo(hx-120,FT-104);g.quadraticCurveTo(hx,FT-86,hx+120,FT-104);line(g,8,'#e8d8a8');g.beginPath();g.moveTo(hx-120,FT-104);g.quadraticCurveTo(hx,FT-86,hx+120,FT-104);line(g,1.4);
+ box(g,hx-40,FT-30,80,30,'#7a5038',{lw:1.8});
+ g.fillStyle='#f6e6c4';g.font='bold 12px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('奉　納',hx,FT-15);
+ box(g,hx-16,FT-170,32,40,'#3a2a32',{lw:1.6,r:2});g.fillStyle='#f0d9a8';g.font='bold 12px serif';g.fillText('稲',hx,FT-158);g.fillText('荷',hx,FT-142);
+ for(const d of [-1,1]){chochin(g,hx+d*150,FT-80,1.4,'#f2e8d4');out.lanterns.push([hx+d*150,FT-80]);}
+ // foxes either side of the approach
+ for(const [fx,face] of [[hx-hw/2-80,1],[hx+hw/2+80,-1]]){
+  box(g,fx-26,FT-46,52,46,'#9a92a8',{lw:2});
+  g.save();g.translate(fx,FT-46);g.scale(face,1);
+  g.beginPath();g.moveTo(-14,0);g.quadraticCurveTo(-22,-40,-8,-62);g.lineTo(-10,-82);g.lineTo(-2,-70);g.lineTo(6,-82);g.lineTo(8,-64);g.quadraticCurveTo(22,-54,16,-40);g.quadraticCurveTo(14,-20,16,0);g.closePath();
+  g.fillStyle='#c6c0cc';g.fill();line(g,2);
+  g.beginPath();g.moveTo(-14,-4);g.quadraticCurveTo(-40,-30,-30,-56);g.quadraticCurveTo(-26,-30,-10,-14);line(g,2);
+  g.beginPath();g.moveTo(-6,-50);g.quadraticCurveTo(4,-38,14,-46);g.lineTo(4,-30);g.closePath();g.fillStyle='#d9543f';g.fill();line(g,1.4);
+  g.fillStyle=INK;g.beginPath();g.arc(8,-64,1.6,0,Math.PI*2);g.fill();
+  g.restore();
+ }
+ // gravel, and a stone approach
+ g.fillStyle='#9a94a8';g.fillRect(x0,FT,x1-x0,H-FT);
+ for(let i=0;i<(x1-x0)*1.6;i++){g.fillStyle=r()<.5?'rgba(255,255,255,.16)':'rgba(40,30,50,.16)';g.fillRect(x0+r()*(x1-x0),FT+r()*(H-FT),2,2);}
+ const py0=FT+70,py1=FT+140;
+ for(let x=x0;x<x1;x+=56)box(g,x+2,py0+(x/56%2)*4,52,py1-py0-6,'#b2aabc',{lw:1.4,ink:INK_SOFT,r:4});
+ for(const bx of stones)stoneLantern(g,bx,FT+8,1);
+ g.restore();
 }
 
 // ---------------------------------------------------------------- foreground silhouettes
@@ -274,6 +454,21 @@ export function forePole2d(ctx,x,H){
  ctx.fillRect(x-15,-10,30,H+20);ctx.fillRect(x-64,40,128,11);
  ctx.strokeStyle=FORE_INK;ctx.lineWidth=3;
  ctx.beginPath();ctx.moveTo(x-60,46);ctx.quadraticCurveTo(x-260,110,x-520,40);ctx.moveTo(x+60,46);ctx.quadraticCurveTo(x+260,110,x+520,40);ctx.stroke();
+ ctx.restore();
+}
+
+export function foreTorii2d(ctx,x,H){
+ ctx.save();ctx.filter='blur(1.2px)';
+ ctx.fillStyle='#7a2a26';ctx.fillRect(x-22,-10,44,H+20);
+ ctx.fillStyle='#5a1e1e';ctx.fillRect(x+6,-10,16,H+20);
+ ctx.fillStyle='#1e1622';ctx.fillRect(x-26,H-60,52,80);ctx.fillRect(x-80,-10,160,46);
+ ctx.fillStyle='#7a2a26';ctx.fillRect(x-70,60,140,16);
+ ctx.restore();
+}
+export function forePillar2d(ctx,x,H){
+ ctx.save();ctx.fillStyle=FORE_INK;ctx.filter='blur(1px)';
+ ctx.fillRect(x-12,-10,24,H+20);ctx.fillRect(x-40,-10,80,30);
+ ctx.fillStyle='rgba(255,244,216,.5)';ctx.fillRect(x-24,110,48,6);
  ctx.restore();
 }
 
@@ -313,6 +508,15 @@ export function prop2d(ctx,kind,broken){
  }
 }
 export function pickup2d(ctx,kind){
+ if(kind==='charm'){
+  // an omamori: a little brocade bag on a cord
+  ctx.beginPath();ctx.moveTo(-8,-30);ctx.lineTo(8,-30);ctx.lineTo(9,-2);ctx.quadraticCurveTo(0,2,-9,-2);ctx.closePath();
+  ctx.fillStyle='#c8553f';ctx.fill();line(ctx,1.8);
+  ctx.fillStyle='#f2c84a';ctx.fillRect(-6,-22,12,12);ctx.beginPath();ctx.rect(-6,-22,12,12);line(ctx,1);
+  ctx.fillStyle='#8a2a22';ctx.font='bold 8px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('守',0,-16);
+  ctx.beginPath();ctx.moveTo(-4,-30);ctx.quadraticCurveTo(0,-40,4,-30);line(ctx,1.6,'#f2e8d4');
+  return;
+ }
  if(kind==='milk'){
   ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(-8,-20);ctx.quadraticCurveTo(-8,-26,-5,-28);ctx.lineTo(-5,-34);ctx.lineTo(5,-34);ctx.lineTo(5,-28);ctx.quadraticCurveTo(8,-26,8,-20);ctx.lineTo(8,0);ctx.closePath();
   ctx.fillStyle='#fbf7ee';ctx.fill();line(ctx,1.8);
