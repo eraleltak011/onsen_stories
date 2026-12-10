@@ -1,0 +1,64 @@
+{
+  "id": "kageboushi",
+  "label_ja": "かげぼうし",
+  "style": "soft-anime-2d",
+  "facing": "right",
+  "canvas_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "poses_are_keyframes": true,
+  "full_frame_sequences_included": false,
+  "source_sheet": "shadow.png",
+  "animations": {
+    "idle": {
+      "loop": true,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "kageboushi/idle/01",
+          "file": "idle/01.webp",
+          "duration_ms": 140
+        }
+      ]
+    },
+    "walk": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "kageboushi/walk/01",
+          "file": "walk/01.webp",
+          "duration_ms": 128
+        }
+      ]
+    },
+    "hurt": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "kageboushi/hurt/01",
+          "file": "hurt/01.webp",
+          "duration_ms": 142
+        }
+      ]
+    },
+    "attack": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "kageboushi/attack/01",
+          "file": "attack/01.webp",
+          "duration_ms": 95
+        }
+      ]
+    }
+  },
+  "attack_note": "Attack extension key only. Choose timing / bounds using the existing game code; no anticipation and recover supplied."
+}

@@ -1,0 +1,65 @@
+{
+  "id": "bakegitsune",
+  "label_ja": "化けぎつね",
+  "style": "soft-anime-2d",
+  "facing": "right",
+  "canvas_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "poses_are_keyframes": true,
+  "full_frame_sequences_included": false,
+  "source_sheet": "fox.png",
+  "animations": {
+    "idle": {
+      "loop": true,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "bakegitsune/idle/01",
+          "file": "idle/01.webp",
+          "duration_ms": 164
+        }
+      ]
+    },
+    "charge": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "bakegitsune/charge/01",
+          "file": "charge/01.webp",
+          "duration_ms": 103
+        }
+      ]
+    },
+    "hurt": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "bakegitsune/hurt/01",
+          "file": "hurt/01.webp",
+          "duration_ms": 152
+        }
+      ]
+    },
+    "restore": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "bakegitsune/restore/01",
+          "file": "restore/01.webp",
+          "duration_ms": 220
+        }
+      ]
+    }
+  },
+  "recommended_draw_scale_relative_to_hero": 2.12,
+  "recommended_draw_scale_note": "Use the same anchor, scaled with canvas. About 1.5× the approved hero when the hero is 175px tall."
+}
