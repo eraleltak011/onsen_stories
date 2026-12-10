@@ -10,7 +10,31 @@ export const groundY=z=>FLOOR_TOP+z*FLOOR_K;
 const depthScale=z=>.88+z/ALLEY.depth*.16;
 
 // dot's alley props (rendered by blender/urasekai_props.py) and pickups.
-const PROP_ART={crate:'crate',bag:'trash-bags',bottles:'bottles'},PROP_FOOT=[128,134],PROP_K=.5;
+const PROP_ART={crate:'crate',bag:'trash-bags',bottles:'bottles'},PROP_K=.5,ENV_K=.5;
+// size and foot of every rendered asset (blender/urasekai_props.py writes props.json)
+let propMeta=null,envLoad=null;
+const propFoot=id=>propMeta?.[id]?.foot;
+function loadEnvironment(){
+ envLoad??=fetch('./art/urasekai/props/props.json').then(r=>r.json()).then(async m=>{
+  propMeta=m;
+  const ids=['shadow-inari-torii','vermilion-lantern-garland','broken-violet-vending-machine','mossy-stone-lantern','faded-alley-noren'];
+  await Promise.all(ids.map(id=>new Promise(res=>{const img=sprite(`./art/urasekai/props/${id}.webp`);if(img)return res();const i=art.get(`./art/urasekai/props/${id}.webp`);i.onload=i.onerror=res;})));
+  layers=null;                                  // repaint the street with dot's pieces
+ }).catch(()=>{});
+ return envLoad;
+}
+const env=id=>propMeta&&sprite(`./art/urasekai/props/${id}.webp`);
+function stamp(g,id,x,y,k=ENV_K,{filter='none',alpha=1}={}){
+ const img=env(id),foot=propFoot(id);if(!img||!foot)return false;
+ g.save();g.globalAlpha*=alpha;if(filter!=='none')g.filter=filter;
+ g.translate(x,y);g.scale(k,k);g.drawImage(img,-foot[0],-foot[1]);g.restore();return true;
+}
+// lantern centres in the garland render, relative to its foot (px at render scale)
+const GARLAND_LAMPS=[[-119,-430],[-59,-418],[0,-412],[58,-418],[119,-430]];
+const VENDING=[1040,2290],BACK_STONES=[3300,3560],DOORS=[];
+// foreground pieces near the kerb, drawn over everything with parallax
+const FORE=[[700,'stone'],[1480,'pole'],[1900,'stone'],[2700,'pole'],[3150,'stone']];
+const FORE_PARALLAX=1.3;
 const PICKUP_FOOT=[96,211],PICKUP_K=.8;
 const art=new Map();
 function sprite(path){
@@ -24,6 +48,7 @@ export function preloadUrasekai(){
  preloadPack('casual/');loadSprites();
  for(const k of Object.values(PROP_ART))for(const st of ['intact','broken'])sprite(`./art/urasekai/props/${k}-${st}.webp`);
  for(const k of ['milk','coin'])sprite(`./art/urasekai/pickups/${k}.webp`);
+ loadEnvironment();
 }
 
 // ---------- background ----------
@@ -67,7 +92,7 @@ function paintTorii(g,cx,base,{inverted=true,s=1}={}){
 
 function paintStreet(){
  const w=ALLEY.length+40,c=OffscreenCanvasOr(w,VIEW_H),g=c.getContext('2d'),r=seeded(29);
- LANTERN_ROWS.length=0;POLES.length=0;
+ LANTERN_ROWS.length=0;POLES.length=0;DOORS.length=0;
  // house fronts along the back of the alley
  const palette=[['#3a2a2a','#4a3530'],['#2f2a3a','#3d3548'],['#45362c','#54423a'],['#2d3236','#3a4045']];
  for(let x=0;x<w;){
@@ -95,8 +120,12 @@ function paintStreet(){
   }else{
    // a faded noren in a dark doorway
    const dx=x+bw/2-34;g.fillStyle='#120e16';g.fillRect(dx,top+118,68,FLOOR_TOP-top-118);
-   g.fillStyle='#5a4a7a';for(let i=0;i<3;i++)g.fillRect(dx+3+i*22,top+118,20,44);
-   g.fillStyle='rgba(230,220,240,.55)';g.font='bold 18px serif';g.textAlign='center';g.fillText('ゆ',dx+34,top+146);
+   DOORS.push([x+bw/2,top+118]);
+   // dot's noren: its rail sits 419px (render scale) above its foot
+   if(!stamp(g,'faded-alley-noren',x+bw/2,top+118+419*.3,.3)){
+    g.fillStyle='#5a4a7a';for(let i=0;i<3;i++)g.fillRect(dx+3+i*22,top+118,20,44);
+    g.fillStyle='rgba(230,220,240,.55)';g.font='bold 18px serif';g.textAlign='center';g.fillText('ゆ',dx+34,top+146);
+   }
   }
   x+=bw+4+Math.floor(r()*10);
  }
@@ -110,9 +139,14 @@ function paintStreet(){
  for(let i=0;i+1<POLES.length;i++){
   const a=POLES[i],b=POLES[i+1];
   for(const [y0,sag] of [[60,26],[62,40]]){g.beginPath();g.moveTo(a,y0);g.quadraticCurveTo((a+b)/2,y0+sag*2,b,y0);g.stroke();}
-  for(let k=1;k<6;k++){const t=k/6,x=a+(b-a)*t,y=62+4*40*t*(1-t)+18;LANTERN_ROWS.push([x,y]);}
+  if(propMeta&&env('vermilion-lantern-garland')){
+   // two of dot's garlands per span, hung from the eaves
+   for(const t of [.3,.7]){
+    const gx=a+(b-a)*t,gy=FLOOR_TOP+10;stamp(g,'vermilion-lantern-garland',gx,gy);
+    for(const [lx,ly] of GARLAND_LAMPS)LANTERN_ROWS.push([gx+lx*ENV_K,gy+ly*ENV_K]);
+   }
+  }else for(let k=1;k<6;k++){const t=k/6,x=a+(b-a)*t,y=62+4*40*t*(1-t)+18;LANTERN_ROWS.push([x,y]);paintLantern(g,x,y,1);}
  }
- for(const [x,y] of LANTERN_ROWS)paintLantern(g,x,y,1);
  // the floor: old asphalt with a gutter along the houses
  const floor=g.createLinearGradient(0,FLOOR_TOP,0,VIEW_H);
  floor.addColorStop(0,'#3a3346');floor.addColorStop(1,'#1d1a26');
@@ -137,12 +171,14 @@ function paintStreet(){
   g.save();g.translate(sx,132);g.rotate(-Math.PI/4);g.fillStyle='#eee';g.fillRect(-22,-4,44,8);g.fillStyle='#222';for(let k=-18;k<22;k+=10)g.fillRect(k,-4,5,8);g.restore();
  }
  // the inverted torii you came through, and the back-world shrine at the end
- paintTorii(g,130,FLOOR_TOP+4,{inverted:true});
+ if(!stamp(g,'shadow-inari-torii',130,FLOOR_TOP+6,.55))paintTorii(g,130,FLOOR_TOP+4,{inverted:true});
+ for(const vx of VENDING)stamp(g,'broken-violet-vending-machine',vx,FLOOR_TOP+8,.42);
  const sx=ALLEY.length-150;
  g.fillStyle='#3d4a3a';g.fillRect(sx-46,FLOOR_TOP-80,92,80);
  g.fillStyle='#1a1618';g.beginPath();g.moveTo(sx-66,FLOOR_TOP-76);g.lineTo(sx,FLOOR_TOP-120);g.lineTo(sx+66,FLOOR_TOP-76);g.fill();
  g.fillStyle='#120f14';g.fillRect(sx-22,FLOOR_TOP-60,44,60);
- paintTorii(g,sx,FLOOR_TOP+4,{inverted:true,s:.9});
+ if(!stamp(g,'shadow-inari-torii',sx,FLOOR_TOP+6,.5))paintTorii(g,sx,FLOOR_TOP+4,{inverted:true,s:.9});
+ for(const bx of BACK_STONES)stamp(g,'mossy-stone-lantern',bx,FLOOR_TOP+8,.42);
  return c;
 }
 
@@ -379,7 +415,8 @@ function paintProp(ctx,p,x,y,s){
  if(img){
   ctx.save();ctx.translate(x+(p.flash?Math.sin(p.flash)*3:0),y);ctx.scale(s*PROP_K,s*PROP_K);
   if(p.flash)ctx.filter='brightness(1.8)';
-  ctx.drawImage(img,-PROP_FOOT[0],-PROP_FOOT[1]);ctx.restore();return;
+  const foot=propFoot(`${PROP_ART[p.kind]}-${p.broken?'broken':'intact'}`)??[img.width/2,img.height*.75];
+  ctx.drawImage(img,-foot[0],-foot[1]);ctx.restore();return;
  }
  ctx.save();ctx.translate(x+(p.flash?Math.sin(p.flash)*3:0),y);ctx.scale(s,s);
  if(p.broken){
@@ -446,6 +483,15 @@ export function paintBattle(ctx,b,t,ui={}){
   ctx.fillStyle=g;ctx.fillRect(x-34,ly-30,68,68);
  }
  ctx.restore();
+ // the broken vending machines hum violet
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ for(const vx of VENDING){
+  const x=vx-cam;if(x<-120||x>VIEW_W+120)continue;
+  const flick=Math.sin(t/90+vx)>.93?.05:.2+.06*Math.sin(t/500+vx);
+  const g=ctx.createRadialGradient(x,FLOOR_TOP-60,4,x,FLOOR_TOP-40,120);g.addColorStop(0,`rgba(200,110,255,${flick})`);g.addColorStop(1,'rgba(160,80,255,0)');
+  ctx.fillStyle=g;ctx.fillRect(x-120,FLOOR_TOP-170,240,260);
+ }
+ ctx.restore();
  // a wall of mist at the gate while the section is shut
  if(b.locked){
   const gx=SECTIONS[b.section].gate-cam;
@@ -471,6 +517,8 @@ export function paintBattle(ctx,b,t,ui={}){
  items.sort((a,c)=>a[0]-c[0]);
  for(const [,draw] of items)draw();
  for(const f of b.fx)paintSpark(ctx,f,f.x-cam,groundY(f.z)-f.y);
+ paintAtmosphere(ctx,cam,t);
+ paintForeground(ctx,cam,[b.hero,...b.enemies].map(a=>a.x-cam));
  // dusk vignette
  const v=ctx.createRadialGradient(VIEW_W/2,VIEW_H*.55,VIEW_H*.3,VIEW_W/2,VIEW_H*.55,VIEW_H*.95);
  v.addColorStop(0,'rgba(20,10,40,0)');v.addColorStop(1,'rgba(20,10,40,.55)');ctx.fillStyle=v;ctx.fillRect(-20,-20,VIEW_W+40,VIEW_H+40);
@@ -518,4 +566,51 @@ function paintHud(ctx,b,t,ui){
   ctx.fillText(b.phase==='won'?`拾った小銭 ${b.yen}円 ／ E で鳥居をくぐって町へ戻る`:'R でもう一度 ／ Esc で町へ戻る',VIEW_W/2,VIEW_H*.42+46);
  }
  ctx.restore();
+}
+
+// ---------- atmosphere and foreground ----------
+// Motes drift up through the alley at their own depth (parallax), glowing violet or lantern-orange.
+const MOTES=(()=>{const r=seeded(57);return Array.from({length:70},()=>({x:r()*ALLEY.length*1.3,y:r()*VIEW_H,d:.5+r()*.9,sp:6+r()*14,ph:r()*6.28,warm:r()<.35,size:1+r()*2.2}));})();
+function paintAtmosphere(ctx,cam,t){
+ const sec=t/1000;
+ // low fog along the gutter, two bands sliding apart
+ for(const [speed,alpha,y0] of [[14,.16,FLOOR_TOP-6],[-9,.12,FLOOR_TOP+40]]){
+  const off=((sec*speed-cam*.9)%480+480)%480;
+  for(let x=-480+off;x<VIEW_W+480;x+=480){
+   const g=ctx.createRadialGradient(x,y0+18,10,x,y0+18,260);g.addColorStop(0,`rgba(170,140,220,${alpha})`);g.addColorStop(1,'rgba(170,140,220,0)');
+   ctx.fillStyle=g;ctx.save();ctx.translate(0,y0+18);ctx.scale(1,.22);ctx.translate(0,-(y0+18));ctx.fillRect(x-260,y0-240,520,520);ctx.restore();
+  }
+ }
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ for(const m of MOTES){
+  const span=VIEW_W+80;
+  const x=((m.x-cam*m.d+Math.sin(sec*.6+m.ph)*14)%span+span)%span-40;
+  const y=((m.y-sec*m.sp)%VIEW_H+VIEW_H)%VIEW_H;
+  const a=(.35+.35*Math.sin(sec*2+m.ph))*m.d;
+  ctx.fillStyle=m.warm?`rgba(255,170,110,${a})`:`rgba(190,150,255,${a})`;
+  ctx.beginPath();ctx.arc(x,y,m.size*m.d,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
+// Near-kerb silhouettes that pass in front of the fight, faster than the street.
+// Anything standing behind a piece makes it see-through, so the fight is never hidden.
+const foreFade=new Map();
+function paintForeground(ctx,cam,actors=[]){
+ for(const [fx,kind] of FORE){
+  const x=fx-cam*FORE_PARALLAX;if(x<-200||x>VIEW_W+200)continue;
+  const hidden=actors.some(a=>Math.abs(a-x)<(kind==='stone'?110:40));
+  const fade=foreFade.get(fx)??1,want=hidden?.3:1,now=fade+(want-fade)*.18;foreFade.set(fx,now);
+  ctx.save();ctx.globalAlpha=now;
+  if(kind==='stone'){
+   if(!stamp(ctx,'mossy-stone-lantern',x,VIEW_H+120,1.5,{filter:'brightness(.22) saturate(.5) blur(2px)',alpha:.96})){
+    ctx.fillStyle='#0c0914';ctx.fillRect(x-30,VIEW_H-150,60,150);
+   }
+  }else{
+   ctx.fillStyle='#0b0812';ctx.fillRect(x-14,-10,28,VIEW_H+20);
+   ctx.fillRect(x-60,40,120,10);
+   ctx.strokeStyle='rgba(11,8,18,.9)';ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(x-60,46);ctx.quadraticCurveTo(x-260,110,x-520,40);ctx.moveTo(x+60,46);ctx.quadraticCurveTo(x+260,110,x+520,40);ctx.stroke();
+  }
+  ctx.restore();
+ }
 }
