@@ -1,0 +1,46 @@
+{
+  "id": "kitsunebi",
+  "label_ja": "狐火",
+  "style": "soft-anime-2d",
+  "facing": "right",
+  "canvas_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "animations": {
+    "loop": {
+      "loop": true,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "kitsunebi/loop/01",
+          "file": "loop/01.webp",
+          "duration_ms": 110
+        },
+        {
+          "frame": 2,
+          "key": "kitsunebi/loop/02",
+          "file": "loop/02.webp",
+          "duration_ms": 105
+        },
+        {
+          "frame": 3,
+          "key": "kitsunebi/loop/03",
+          "file": "loop/03.webp",
+          "duration_ms": 110
+        }
+      ]
+    }
+  },
+  "poses_are_keyframes": true,
+  "full_frame_sequences_included": false,
+  "visual_offset_px": [
+    0,
+    -134
+  ],
+  "render_note": "Floor anchor [96,211], fire center at [96,77]; place by floor or compensate once when drawing by projectile center."
+}

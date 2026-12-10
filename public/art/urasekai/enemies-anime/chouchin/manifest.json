@@ -58,6 +58,35 @@
           "duration_ms": 106
         }
       ]
+    },
+    "vanish": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "chouchin/vanish/01",
+          "file": "vanish/01.webp",
+          "duration_ms": 101
+        },
+        {
+          "frame": 2,
+          "key": "chouchin/vanish/02",
+          "file": "vanish/02.webp",
+          "duration_ms": 108
+        },
+        {
+          "frame": 3,
+          "key": "chouchin/vanish/03",
+          "file": "vanish/03.webp",
+          "duration_ms": 121
+        },
+        {
+          "frame": 4,
+          "key": "chouchin/vanish/04",
+          "file": "vanish/04.webp",
+          "duration_ms": 146
+        }
+      ]
     }
   },
   "spit_note": "Fire is drawn in the spit key. No separate projectile supplied. Use without spawning another visible fire over the same area."

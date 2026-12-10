@@ -1,0 +1,85 @@
+{
+  "asset_file": "urasekai-alley-signs.blend",
+  "profile": "screen-readable-01",
+  "units": "meters",
+  "reference_cell_meters": 0.26,
+  "reference_cell_width_px": 49.0,
+  "assets": [
+    {
+      "id": "blue-alley-direction-sign",
+      "label_ja": "琺瑯の路地矢印看板",
+      "type": "fixture",
+      "collection": "Urasekai | blue-alley-direction-sign",
+      "dimensions_m": [
+        0.5218,
+        0.252,
+        1.176
+      ],
+      "footprint_m": [
+        0.29,
+        0.252
+      ],
+      "ground_range_m": [
+        -0.145,
+        -0.126,
+        0.145,
+        0.126
+      ],
+      "ground_meshes": [
+        "DirectionFoot"
+      ],
+      "evaluated_triangles": 2948,
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "front_axis": "-Y",
+      "suggested_instance_prefix": "ura_blue_alley_direction_sign_",
+      "editable_parts": [
+        "DirectionArrowPlate",
+        "Raised direction arrow"
+      ]
+    },
+    {
+      "id": "umbrella-repair-chalkboard",
+      "label_ja": "傘修理屋のチョーク看板",
+      "type": "fixture",
+      "collection": "Urasekai | umbrella-repair-chalkboard",
+      "dimensions_m": [
+        0.493,
+        0.415,
+        0.6535
+      ],
+      "footprint_m": [
+        0.493,
+        0.415
+      ],
+      "ground_range_m": [
+        -0.2465,
+        -0.2075,
+        0.2465,
+        0.2075
+      ],
+      "ground_meshes": [
+        "BoardFoot",
+        "BoardFoot.001",
+        "BoardFoot.002",
+        "BoardFoot.003"
+      ],
+      "evaluated_triangles": 4288,
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "front_axis": "-Y",
+      "suggested_instance_prefix": "ura_umbrella_repair_chalkboard_",
+      "editable_parts": [
+        "Replaceable chalkboard panel",
+        "Chalk ledge",
+        "Top pivot pin"
+      ]
+    }
+  ]
+}

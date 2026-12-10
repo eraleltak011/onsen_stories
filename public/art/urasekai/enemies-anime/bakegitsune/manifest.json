@@ -58,8 +58,43 @@
           "duration_ms": 220
         }
       ]
+    },
+    "tail-sweep": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "bakegitsune/tail-sweep/01",
+          "file": "tail-sweep/01.webp",
+          "duration_ms": 139
+        },
+        {
+          "frame": 2,
+          "key": "bakegitsune/tail-sweep/02",
+          "file": "tail-sweep/02.webp",
+          "duration_ms": 127
+        },
+        {
+          "frame": 3,
+          "key": "bakegitsune/tail-sweep/03",
+          "file": "tail-sweep/03.webp",
+          "duration_ms": 99
+        },
+        {
+          "frame": 4,
+          "key": "bakegitsune/tail-sweep/04",
+          "file": "tail-sweep/04.webp",
+          "duration_ms": 177
+        }
+      ]
     }
   },
   "recommended_draw_scale_relative_to_hero": 2.12,
-  "recommended_draw_scale_note": "Use the same anchor, scaled with canvas. About 1.5× the approved hero when the hero is 175px tall."
+  "recommended_draw_scale_note": "Use the same anchor, scaled with canvas. About 1.5× the approved hero when the hero is 175px tall.",
+  "tail_sweep_hit_suggested": {
+    "active_frames": [
+      3
+    ],
+    "note": "Keep existing game hit box or tune it separately; this package contains artwork only."
+  }
 }
