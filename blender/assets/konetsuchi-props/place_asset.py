@@ -9,6 +9,7 @@ SOURCES={
   'records':'records/konetsuchi-records.blend', 'clothes':'clothes/clothing.blend',
   'market':'market/market-02.blend',
   'listening':'listening/listening.blend',
+  'street':'street/park-sorting-bin.blend',
 }
 _LOADED={}
 

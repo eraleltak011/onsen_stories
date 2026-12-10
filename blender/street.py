@@ -781,6 +781,10 @@ cyl('st_fountain', 48.6, -6.2, 0.05, 0.95, 0.2, concrete, verts=16, r_top=0.16)
 cyl('st_fountain_bowl', 48.6, -6.2, 0.95, 1.08, 0.3, concrete, verts=16)
 blob('st_fountain_tap', 48.6, -6.25, 1.12, 0.06, 0.06, 0.06, metal)
 cyl('st_clock_pole', 52.0, -7.0, 0.05, 3.1, 0.06, metal, verts=10)
+# the sorting bin (paper | bottles) just inside the gate, from the prop library (street/, by dot);
+# about 1.1 scene units per metre, like the parked kei cars
+import kit  # noqa: E402
+kit.put('street', 'park-sorting-bin', (53.05, -4.75, 0.0), units=0.9, name='st_park_bin_a')
 blob('st_clock', 52.0, -7.0, 3.15, 0.6, 0.18, 0.6, M['white'])
 rbox('st_clock_hand_h', 51.98, -7.1, 3.12, 52.02, -7.09, 3.32, ink, r=0.005)
 rbox('st_clock_hand_m', 52.0, -7.1, 3.13, 52.22, -7.09, 3.17, ink, r=0.005)
@@ -818,6 +822,8 @@ spots += [
      'note': '軽自動車が二台。片方の運転席に、さっき買ったばかりの花束が置いてある。'},
     {'id': 'swing', 'label': '公園のブランコ', 'at': [45, 21],
      'note': '座るとまだ少しあたたかい。だれかがさっきまで漕いでいたらしい。'},
+    {'id': 'park-bin', 'label': '公園の二連ごみ箱', 'at': [53, 20],
+     'note': '左が紙、右がボトル。扉はそれぞれ別に開く。ボトル側の丸い口から、ラムネの瓶がのぞいている。'},
     {'id': 'sandbox', 'label': '砂場', 'at': [58, 19],
      'note': '赤いバケツとスコップが置きっぱなし。砂の山には小さなトンネルが掘ってある。'},
 ]
@@ -825,7 +831,7 @@ spots += [
 
 def shift_world(dy):
     """Move the whole scene back by dy so the grid starts at the plate's front edge (y=0)."""
-    for ob in bpy.data.objects:
+    for ob in R.scene.objects:            # not bpy.data: a prop-library collection's own meshes move with their instance
         if ob.parent is None:
             ob.location.y += dy
     R.blocking = [(o, x0, y0 + dy, x1, y1 + dy) for o, x0, y0, x1, y1 in R.blocking]
@@ -874,6 +880,7 @@ OBJECTS = [
     ('fountain', '水飲み場', ('st_fountain',)),
     ('clock', '公園の時計', ('st_clock',)),
     ('park-bench', '公園のベンチ', ('st_park_bench_',)),
+    ('park-sorting-bin', '公園の二連ごみ箱', ('st_park_bin_a',)),
 ]
 
 
@@ -991,6 +998,9 @@ if '--object-masks' in sys.argv:
         prefixes = next(p for i, _, p in OBJECTS if i == ob['id'])
         for o in meshes:
             o.is_holdout = not o.name.startswith(prefixes)
+            if o.type == 'EMPTY':                              # prop-library instance: its inner meshes too
+                for inner in o.instance_collection.all_objects:
+                    inner.is_holdout = o.is_holdout
         bx, by, bw, bh = ob['rect']
         r.use_border, r.use_crop_to_border = True, True
         r.border_min_x, r.border_max_x = bx / PLATE_W, (bx + bw) / PLATE_W

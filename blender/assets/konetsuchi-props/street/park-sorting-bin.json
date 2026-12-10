@@ -1,0 +1,31 @@
+{
+  "asset_file": "park-sorting-bin.blend",
+  "profile": "screen-readable-01",
+  "units": "meters",
+  "reference_cell_meters": 0.26,
+  "reference_cell_width_px": 45.0,
+  "assets": [
+    {
+      "id": "park-sorting-bin",
+      "label_ja": "公園の二連ごみ箱",
+      "type": "fixture",
+      "collection": "Town | park-sorting-bin",
+      "dimensions_m": [
+        0.82,
+        0.4265,
+        0.854
+      ],
+      "footprint_m": [
+        0.82,
+        0.42
+      ],
+      "forward_axis": "-Y",
+      "evaluated_triangles": 4684,
+      "door_pivots": {
+        "paper": "bin_door_paper_pivot",
+        "bottles": "bin_door_bottles_pivot"
+      },
+      "suggested_instance_prefix": "st_park_bin_"
+    }
+  ]
+}

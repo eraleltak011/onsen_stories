@@ -43,6 +43,7 @@ python3 apply_meta.py
 | fountain | 水飲み場 | 水を飲む |
 | clock | 公園の時計 | 時刻を見る |
 | park-bench | 公園のベンチ | 座る |
+| park-sorting-bin | 公園の二連ごみ箱（dot さん作、`street/`） | 紙・ボトルの扉を別々に開ける（扉は `bin_door_paper_pivot` / `bin_door_bottles_pivot`） |
 
 ## dot さんへの依頼テンプレート
 既存の小物庫（`blender/assets/konetsuchi-props/`）と同じ形式で受け取れると、そのまま置けます。
