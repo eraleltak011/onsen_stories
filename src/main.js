@@ -94,8 +94,9 @@ const status=$('#current'),note=$('#spot-note'),action=$('#interact'),live=$('#a
 const buttons=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const threshold=mountThresholdScene($('#stage'),{reduced:()=>reduce.matches});
 let thresholdHero=null;
-const W=1440,H=811;canvas.width=W;canvas.height=H;canvas.style.aspectRatio=W+'/'+H;
-const camera=createLabCamera(W,H),testCard=$('#test-card');
+// The canvas is always the 1440x811 view; W/H are the current room's plate, wider on a long street.
+const VIEW_W=1440,VIEW_H=811;let W=VIEW_W,H=VIEW_H;canvas.width=W;canvas.height=H;canvas.style.aspectRatio=W+'/'+H;
+const camera=createLabCamera(VIEW_W,VIEW_H),testCard=$('#test-card');
 const overviewButton=$('#overview-toggle');
 let overview=false;
 mountControlPresets($('#control-presets'),{body:document.body});
@@ -547,9 +548,11 @@ function playerFoot(){
  const [tx,ty]=xy(segment.to),q=Math.min(1,segment.t/STEP_MS);
  return [lerp(x,tx,q),lerp(y,ty,q)];
 }
+const plateWidth=map=>map?.plate?Math.round(map.plate[0]*VIEW_H/map.plate[1]):VIEW_W;
 function resetView(slug){
- const lab=LAB_MODES[slug],profile=lab?{mode:lab.camera}:walkCameraFor(slug,overview);
- camera.reset(profile.mode,...playerFoot(),profile);
+ // A plate wider than the view cannot be shown whole: the overview keeps following the hero.
+ const wide=W>VIEW_W,lab=LAB_MODES[slug],profile=lab?{mode:lab.camera}:walkCameraFor(slug,overview&&!wide);
+ camera.reset(profile.mode,...playerFoot(),{...profile,worldWidth:W,worldHeight:H});
  document.body.dataset.camera=profile.mode;
  overviewButton.hidden=Boolean(lab);
  overviewButton.setAttribute('aria-pressed',String(!lab&&overview));
@@ -635,7 +638,7 @@ function gesture(id){
  if(!m||loading||riding||(id==='dab'&&outfitFor(activeRoom)==='casual')||!heroMotion.trigger(id))return;
  needsPaint=true;live.textContent=motionNames[id];
 }
-const doorTitles={home:'自宅へ帰る','mall-food':'駅前モールに入る','mall-style':'2階へ上がる','mall-books':'3階へ上がる',entry:'銭湯に入る',market:'スーパーに入る',town:'県道へ戻る',changing:'のれんをくぐる',lanes:'裏通りへ進む',pachinko:'パチンコ店に入る',reuse:'リユース店に入る',office:'古いビルに入る'};
+const doorTitles={home:'自宅へ帰る','mall-food':'駅前モールに入る','mall-style':'2階へ上がる','mall-books':'3階へ上がる',entry:'銭湯に入る',market:'スーパーに入る',town:'県道へ戻る',changing:'のれんをくぐる',pachinko:'パチンコ店に入る',reuse:'リユース店に入る',office:'古いビルに入る'};
 function doorLabel(spot){
  if(activeRoom==='bus')return arrivalLabel()+'で降りる';
  if(activeRoom==='hallway')return rooms[spot.room].label+'へ進む';
@@ -643,7 +646,7 @@ function doorLabel(spot){
  if(spot.room==='river')return '川辺の小公園へ進む';
  if(spot.id==='stairs-down')return (spot.room==='mall-food'?'1':'2')+'階へ下りる';
  if(activeRoom==='mall-food'&&spot.room==='station')return '駅のコンコースへ戻る';
- return activeRoom==='station'&&spot.room==='town'?'帰りのバスに乗る':spot.room==='lanes'&&activeRoom!=='town'?'裏通りへ出る':doorTitles[spot.room]??rooms[spot.room].label+'へ';
+ return activeRoom==='station'&&spot.room==='town'?'帰りのバスに乗る':spot.room==='town'&&['pachinko','reuse','office','home','river'].includes(activeRoom)?'裏通りへ出る':doorTitles[spot.room]??rooms[spot.room].label+'へ';
 }
 function doorAt(){return !riding&&!loading&&!segment&&cell&&m?.spots.find(s=>same(s.at,cell)&&((activeRoom==='bus'&&s.id==='alight')||(s.room&&Object.hasOwn(rooms,s.room))));}
 function goDoor(){
@@ -1150,7 +1153,7 @@ function paintHoverName(){
  g.fillStyle='#fff4e5';g.fillText(who.name,0,1);g.restore();
 }
 function currentStage(){
- return stageFrame(camera.current,{worldWidth:W,worldHeight:H,portrait:document.body.dataset.phoneMode==='on',
+ return stageFrame(camera.current,{worldWidth:W,worldHeight:H,viewWidth:VIEW_W,viewHeight:VIEW_H,portrait:document.body.dataset.phoneMode==='on',
   centered:document.body.dataset.camera==='center'&&!LAB_MODES[activeRoom],foot:playerFoot()});
 }
 function updateInspectMarker(){
@@ -1318,7 +1321,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   if(ticket!==requestId)return;
   const nextProjector=projector(map.projection);
   actor=sprite?cast[sceneFor(slug)]??null:null;actorImage=sprite;greetingAt=-Infinity;
-  m=withCast(map,actor);P=nextProjector;rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);preloadSeats(slug);enterRoom(slug);preloadPack('');
+  m=withCast(map,actor);P=nextProjector;W=plateWidth(map);H=VIEW_H;rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);preloadSeats(slug);enterRoom(slug);preloadPack('');
   furniturePlates=fixturesLoaded;furniture=null;
   if(scaleProfiles[slug]){
    if(!furnitureStates.has(slug))furnitureStates.set(slug,createScaleSettings(slug));

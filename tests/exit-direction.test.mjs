@@ -10,13 +10,12 @@ test('doors lead out the way they face on the grid',()=>{
  assert.equal(dir('river','river-entry'),'down');      // front row: walk back out toward the camera
  assert.equal(dir('station','bus-door'),'down');
  assert.equal(dir('hallway','front'),'down');
- assert.equal(dir('lanes','road-door'),'left');        // side door on the left edge
  assert.equal(dir('mall-books','stairs-down'),'up');   // a stairwell set into the floor leads up/away
  assert.equal(dir('town','market-door'),'up');
 });
 
 test('every door in every map has an exit direction',()=>{
- for(const f of ['river','station','hallway','lanes','town','mall-food','mall-style','mall-books','entry','changing','courtyard','lounge','shop','office','market','reuse','pachinko','home','outdoor','sauna']){
+ for(const f of ['river','station','hallway','town','mall-food','mall-style','mall-books','entry','changing','courtyard','lounge','shop','office','market','reuse','pachinko','home','outdoor','sauna']){
   const m=map(f);
   for(const s of m.spots.filter(s=>s.room))assert.ok(['up','down','left','right'].includes(exitDirection(m,s)),f+':'+s.id);
  }

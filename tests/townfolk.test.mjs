@@ -16,9 +16,9 @@ test('face, hair, outfit and skin combine independently of gender, and all layer
  for(const gender of Object.keys(parts.gender))assert.deepEqual(appearance({gender,skin:'warm',face:'glasses',hair:'silver',wear:'cardigan'}),{gender,skin:'warm',face:'glasses',hair:'silver',wear:'cardigan'});
  assert.notEqual(appearance({wear:'missing'}).wear,'missing');
 });
-for(const room of Object.keys(townfolk))test(room+' has two walkers, real stops, no crossing traffic reservations, no door obstruction',()=>{
+for(const room of Object.keys(townfolk))test(room+' has walkers, real stops, no crossing traffic reservations, no door obstruction',()=>{
  const map=load(room),crowd=createCrowd(map,room);
- assert.equal(crowd.people.length,2);
+ assert.ok(crowd.people.length>=2);
  for(const p of crowd.people){
   for(const where of [...p.bio.steps,...p.bio.night]){
    assert.ok(walkable(crowd.map,...where));assert.ok(route(crowd.map,p.cell,where));

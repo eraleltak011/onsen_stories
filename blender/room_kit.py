@@ -169,7 +169,8 @@ class Room:
 
     def _door_frames(self, rects):
         import numpy as np
-        scene, W, H = self.scene, 1440, 811
+        scene = self.scene
+        W, H = scene.render.resolution_x, scene.render.resolution_y
         out = os.path.join(clay.DEMO, 'out')
         door_dir = os.path.join(clay.DEMO, 'public', 'art', 'doors')
         os.makedirs(door_dir, exist_ok=True)
@@ -321,7 +322,8 @@ class Room:
         return [round(v, 4) for v in clay.to_screen(self.scene, self.cam, p)]
 
     def px(self, p):
-        return clay.px(self.scene, self.cam, p)
+        r = self.scene.render
+        return clay.px(self.scene, self.cam, p, W=r.resolution_x, H=r.resolution_y)
 
     def finish(self, spots, spawn, water=None, footprints=None, extra=None, meta=None, cam=None):
         if self.cam is None:
@@ -373,7 +375,7 @@ class Room:
             else:
                 amb[k] = v
         m['ambient'] = amb
-        door_rects = {did: clay.px_rect(scene, cam_, box, pad=4) for did, (_, box, _) in self.doors.items()}
+        door_rects = {did: clay.px_rect(scene, cam_, box, pad=4, W=scene.render.resolution_x, H=scene.render.resolution_y) for did, (_, box, _) in self.doors.items()}
         if self.doors:
             m.setdefault('doors', {}).setdefault(self.slug, {}).update(
                 {did: {'rect': door_rects[did], 'frames': len(f)} for did, (_, _, f) in self.doors.items()})

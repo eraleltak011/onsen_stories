@@ -33,10 +33,10 @@ for(const group of AREA_GROUPS.filter(g=>effects[g.id])){
   assert.ok(render(effects[group.id],room,2.62,true).drawing>0);
  });
 }
-test('14 added actors use original sprite files and location-specific day and night lines',()=>{
+test('13 added actors use original sprite files and location-specific day and night lines',()=>{
  const fresh=Object.values(cast).filter(x=>x.nightLine);
- assert.equal(fresh.length,14);
- assert.equal(new Set(fresh.map(x=>x.id)).size,14);
+ assert.equal(fresh.length,13);
+ assert.equal(new Set(fresh.map(x=>x.id)).size,13);
  for(const a of fresh){
   const file=readFileSync(new URL('../public/'+a.art.slice(2),import.meta.url));
   assert.equal(file.toString('ascii',8,12),'WEBP');

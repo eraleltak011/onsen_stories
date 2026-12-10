@@ -16,6 +16,8 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+if __name__ == '__main__':                                   # this street lives inside the long town plate now
+    sys.exit('lanes.py is built inside blender/street.py: run that instead')
 import clay  # noqa: E402
 import props  # noqa: E402
 from clay import blob, cyl, rbox, torus  # noqa: E402

@@ -89,19 +89,7 @@ export const scaleProfiles=Object.freeze({
   milk:{id:'milk',label:'牛乳冷蔵庫',copy:'扉の取っ手と瓶の高さを確認。'},
   threshold:{id:'town-door',label:'店先の敷居',copy:'入口の幅と、県道の自動ドアにつながる帰り道を確認。'}
  }},
- lanes:{title:'裏通りの縮尺チェック',steps:{
-  officeDoor:{id:'scale-office-handle',label:'古い事務所のドア',art:'./art/lanes-scale-office.webp',copy:'丸い取っ手を下げて手が届く位置に。敷居と入口の判定は同じ。'},
-  reuseDoor:{id:'scale-reuse-handle',label:'リユース店のガラス戸',art:'./art/lanes-scale-reuse.webp',copy:'ガラス戸の取っ手を下げました。扉幅と店内への移動はそのまま。'},
-  exhibitDoor:{id:'pachinko-door',label:'展示室のガラス戸',copy:'入口の幅と段差を確認。'},
-  bicycle:{id:'bicycle',label:'店先の自転車',copy:'サドルと前かごの高さ、手前の通り道を確認。'},
-  flowerBed:{id:'flowerbed',label:'あじさいの花壇',copy:'石の囲いと手前の通路を確認。'}
- }},
- town:{title:'県道沿いの縮尺チェック',steps:{
-  bathThreshold:{id:'bath-door',label:'銭湯ののれん',copy:'石段と、のれん下の頭上の余白を確認。'},
-  marketThreshold:{id:'market-door',label:'スーパーの自動ドア',copy:'入口の幅と取っ手の位置を確認。'},
-  vendor:{id:'scale-vendor',label:'青い自販機',art:'./art/town-scale-vendor.webp',copy:'背を詰めて低い位置にボタンを。取出口の光も実物の位置に合わせました。'},
-  busSeat:{id:'bus-stop',label:'バス停のベンチ',copy:'座面と時刻表の高さを確認。'}
- }},
+ // town (the long street) has no A/B plates: its art is one Blender render, not painted overlays.
  courtyard:{title:'涼み中庭の縮尺チェック',steps:{
   verandaBench:{id:'bench',label:'軒下の木の腰掛け',art:'./art/courtyard-scale-bench.webp',copy:'座面と手ぬぐいを少し低く。石畳と風鈴の位置はそのまま。'},
   gardenGate:{id:'scale-garden-gate',label:'庭の木戸',copy:'頭上の余白と取っ手の位置を確認。木戸は背景で、廊下への出入口は手前の石段。'},

@@ -123,7 +123,7 @@ spots = [
     {'id': 'window', 'label': '田んぼが見える窓', 'at': [7, 1], 'note': '開け放した窓の向こうに、田んぼと山なみ。'},
     {'id': 'cabinet', 'label': 'ランプの載った棚', 'at': [12, 2], 'note': '陶器のランプと小さな花瓶。壁には田んぼの絵。'},
     {'id': 'desk', 'label': '窓際の小机', 'at': [13, 7], 'note': '鉛筆立てと藍色の手帳。'},
-    {'id': 'exit', 'label': '裏通りへ出る', 'at': [7, 10], 'room': 'lanes', 'note': 'サンダルをつっかけて、裏通りへ。'},
+    {'id': 'exit', 'label': '裏通りへ出る', 'at': [7, 10], 'room': 'town', 'note': 'サンダルをつっかけて、裏通りへ。'},
 ]
 # keep the original notes for spots the game already describes
 src = {s['id']: s for s in __import__('json').load(open(os.path.join(clay.DEMO, 'public', 'maps', 'home.json')))['spots']}

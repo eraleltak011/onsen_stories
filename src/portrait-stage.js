@@ -2,8 +2,9 @@
 // the art, walk grid or relative scale of the characters and furniture.
 export const PORTRAIT_STAGE={width:900,height:1080};
 const clamp=(n,max)=>Math.max(0,Math.min(max,n));
-export function stageFrame(camera,{worldWidth,worldHeight,portrait=false,centered=false,foot=[]}){
- if(!portrait)return {...camera,width:worldWidth,height:worldHeight,left:0,top:0,viewW:worldWidth,viewH:worldHeight};
+export function stageFrame(camera,{worldWidth,worldHeight,viewWidth=worldWidth,viewHeight=worldHeight,portrait=false,centered=false,foot=[]}){
+ // world: the room's plate (a long street is wider than the view); view: the landscape canvas.
+ if(!portrait)return {...camera,width:viewWidth,height:viewHeight,left:0,top:0,viewW:viewWidth,viewH:viewHeight};
  const {width,height}=PORTRAIT_STAGE;
  if(centered){
   const zoom=Math.max(camera.zoom,width/worldWidth,height/worldHeight);
@@ -12,7 +13,7 @@ export function stageFrame(camera,{worldWidth,worldHeight,portrait=false,centere
   return {zoom,x,y,width,height,left:0,top:0,viewW:width,viewH:height};
  }
  // Full-map and alternative camera experiments keep the original framing.
- const fit=Math.min(width/worldWidth,height/worldHeight),viewW=worldWidth*fit,viewH=worldHeight*fit;
+ const fit=Math.min(width/viewWidth,height/viewHeight),viewW=viewWidth*fit,viewH=viewHeight*fit;
  return {...camera,zoom:camera.zoom*fit,width,height,left:(width-viewW)/2,top:(height-viewH)/2,viewW,viewH};
 }
 export function stageToWorld(frame,x,y){

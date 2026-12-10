@@ -5,14 +5,13 @@ import {route} from '../src/space.js';
 import {createFacilityState,facilityAt,useFacility,facilityMoving,stationBoard,arrivingAt} from '../src/facilities.js';
 const byId=id=>JSON.parse(readFileSync(new URL('../public/maps/'+id+'.json',import.meta.url),'utf8'));
 test('all new doorways are reachable, with stable opposite-side arrivals',()=>{
- const town=byId('town'),lanes=byId('lanes'),station=byId('station');
+ const town=byId('town'),station=byId('station');
  function leg(from,id,to){const s=from.spots.find(s=>s.id===id);assert.ok(s,id);assert.equal(s.room,to);assert.notEqual(route(from,from.spawn,s.at),null,id);}
- leg(town,'lanes-door','lanes');leg(lanes,'road-door','town');
  for(const room of ['pachinko','reuse','office']){
-  leg(lanes,room+'-door',room);leg(byId(room),'lanes-door','lanes');
-  assert.equal(arrivingAt('lanes',room),room+'-door');
+  leg(town,room+'-door',room);leg(byId(room),'lanes-door','town');
+  assert.equal(arrivingAt('town',room),room+'-door');
  }
- leg(station,'bus-door','town');assert.equal(arrivingAt('town','station'),'bus-stop');assert.equal(arrivingAt('town','lanes'),'lanes-door');
+ leg(station,'bus-door','town');assert.equal(arrivingAt('town','station'),'bus-stop');
  assert.ok(town.spots.some(x=>x.id===arrivingAt('town','station')));
 });
 test('facility effects are local, repeatable, time-limited and properly anchored',()=>{

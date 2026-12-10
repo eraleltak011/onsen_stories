@@ -16,12 +16,11 @@ const citizen=(id,name,gender,skin,face,hair,wear,steps,night,line,nightLine)=>(
 });
 export const townfolk={
  town:[
-  citizen('tama','買い物帰りのタマさん','woman','peach','glasses','bob','coat',[[15,4],[19,4],[16,6],[8,4]],[[15,4],[10,4],[7,4]],'牛乳とパンだけのつもりが、また買いすぎちゃった。','お風呂の帰り道、ここの灯りが一番ほっとするね。'),
-  citizen('sei','湯上がりのセイさん','man','warm','gentle','crop','workshirt',[[9,5],[4,4],[10,3],[13,4]],[[9,5],[4,5],[5,4]],'湯上がりのラムネは、一本だけって決めてる。','月が出てるよ。田んぼの水にも、もうひとつ。')
- ],
- lanes:[
-  citizen('mugi','花壇を見に来たムギさん','unspecified','rose','keen','curls','cardigan',[[19,3],[21,3],[16,4],[12,2]],[[19,3],[21,5],[17,5]],'ここのあじさい、去年はもっと青かった気がする。','暗くなると、花の色より葉っぱの形がよく見えるね。'),
-  citizen('gen','町内会のゲンさん','man','honey','glasses','silver','vest',[[11,3],[6,2],[3,5],[9,5]],[[11,3],[15,3],[9,6]],'リユース店に古いラジオが入ったって聞いたんだ。','事務所の赤い電話、夜中にも鳴るって噂だよ。')
+  citizen('tama','買い物帰りのタマさん','woman','peach','glasses','bob','coat',[[27,4],[31,4],[28,6],[20,4]],[[27,4],[22,4],[19,4]],'牛乳とパンだけのつもりが、また買いすぎちゃった。','お風呂の帰り道、ここの灯りが一番ほっとするね。'),
+  citizen('sei','湯上がりのセイさん','man','warm','gentle','crop','workshirt',[[21,5],[16,4],[22,3],[25,4]],[[21,5],[16,5],[17,4]],'湯上がりのラムネは、一本だけって決めてる。','月が出てるよ。田んぼの水にも、もうひとつ。'),
+  citizen('mugi','花壇を見に来たムギさん','unspecified','rose','keen','curls','cardigan',[[61,5],[63,5],[58,6],[54,4]],[[61,5],[63,7],[59,7]],'ここのあじさい、去年はもっと青かった気がする。','暗くなると、花の色より葉っぱの形がよく見えるね。'),
+  citizen('gen','町内会のゲンさん','man','honey','glasses','silver','vest',[[53,5],[48,4],[45,7],[51,7]],[[53,5],[57,5],[51,8]],'リユース店に古いラジオが入ったって聞いたんだ。','事務所の赤い電話、夜中にも鳴るって噂だよ。'),
+  citizen('driver','町内バスの高瀬さん','man','peach','keen','crop','coat',[[26,3],[30,4],[22,5],[34,3]],[[26,3],[22,4],[29,4]],'いまは休憩中。中心地行きのバスは、田んぼの見える停留所からね。','この通り、店の灯りが消えると自転車の鈴がよく聞こえるんだ。')
  ],
  market:[
   citizen('yori','パン売り場のヨリさん','woman','warm','gentle','curls','vest',[[9,3],[10,4],[6,6],[5,4]],[[9,3],[11,4],[12,6]],'袋を開けると、帰り道までパンの匂いがするよ。','残ってるパン、明日の朝ごはんにちょうどいいな。'),
@@ -35,7 +34,7 @@ export function makeCrowdMap(map){
  const portals=map.spots.filter(s=>s.room||s.id==='bus-stop');
  return {...map,blocked:[...map.blocked,...portals.map(s=>({rect:[...s.at,1,1]}))]};
 }
-const paces=Object.freeze({tama:236,sei:214,mugi:249,gen:196,yori:234,natsu:267});
+const paces=Object.freeze({tama:236,sei:214,mugi:249,gen:196,driver:222,yori:234,natsu:267});
 // Speed is distance per second in the normal view, not tiles per second.
 // Bounded times keep tiny perspective steps or a sidestep from jittering.
 export function travel({pace=231,distance=55,yielding=false}={}){

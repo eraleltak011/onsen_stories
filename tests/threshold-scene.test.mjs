@@ -5,7 +5,7 @@ const elt=()=>({dataset:{},style:{setProperty(){}},setAttribute(){},append(){}})
 test('portal materials fit the authored spaces and foot travel settles into the destination',()=>{
  assert.equal(thresholdStyle('entry','hallway'),'noren');
  assert.equal(thresholdStyle('town','market'),'glass');
- assert.equal(thresholdStyle('town','lanes'),'lane');
+ assert.equal(thresholdStyle('town','river'),'lane');
  assert.equal(thresholdStyle('town','station',false),'lantern');
  assert.deepEqual([passagePose('out',0).travel,passagePose('out',1).travel,passagePose('in',0).travel,passagePose('in',1).travel],[0,1,-1,0]);
  assert.notEqual(passagePose('in',.21).pose.row,passagePose('in',.68).pose.row);

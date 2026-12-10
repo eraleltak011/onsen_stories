@@ -1,0 +1,670 @@
+"""町 (town) — the whole street outside the bathhouse as one long plate you walk along.
+
+West to east (cols): a little Inari shrine with a vermilion torii, stone lanterns, foxes and a
+camphor tree, a notice board and a red post box (0..11) | the bathhouse, bus stop and grocery on
+the prefectural road (12..35, built by blender/town.py) | the corner where the road bends south,
+with a Jizo in a little hut, a street lamp and a farm path between the fields (36..41) | the back
+street: pachinko hall, second-hand shop and the old building (42..65, built by blender/lanes.py),
+then the path down to the river.
+
+The two old rooms are not copied: their scripts run here unchanged inside an offset proxy, with
+their own ground and sky dropped, so a fix to either script shows up in this plate as well.
+
+Run:  blender --background --python blender/street.py -- [--preview | --meta-only]
+"""
+import json
+import math
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import bpy  # noqa: E402
+import clay  # noqa: E402
+import room_kit  # noqa: E402
+import town_parts as tp  # noqa: E402
+from clay import blob, cyl, rbox, torus  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PLATE_W, PLATE_H = 3520, 811
+COLS, ROWS = 66, 15
+TOWN_DX, LANES_DX, LANES_DY = 12, 42, 3        # where the two old streets sit in this grid
+CURB_ROAD, CURB_LANE = 8.0, 3.0               # sidewalk front edge: prefectural road / back street
+SPLIT = 42.0                                  # x where the back street's deep paving begins
+RNG = random.Random(23)
+
+R = room_kit.Room('town', '町', '', cols=COLS, rows=ROWS, wall_h=4.0, bg='#9cc4ea')
+R.scene.render.resolution_x, R.scene.render.resolution_y = PLATE_W, PLATE_H
+M, D, C = R.M, ROWS, COLS
+
+
+# ================================================================ run the two old street scripts in place
+class Part:
+    """Stands in for room_kit.Room while an old street script runs: everything it registers
+    (blocks, lights, doors, ambient, spots) is moved by (dx, dy) into this grid."""
+
+    def __init__(self, tag, dx, dy, cols, rows):
+        self.tag, self.dx, self.dy, self.cols, self.rows = tag, dx, dy, cols, rows
+        self.M, self.P = R.M, R.P
+        self.blocks, self.openings, self.spots, self.meta = [], {}, [], {}
+        self.title = self.desc = ''
+
+    def o(self, p):
+        return (p[0] + self.dx, p[1] + self.dy) + tuple(p[2:])
+
+    def mat(self, name, hexcol, **kw):
+        return R.mat(name, hexcol, **kw)
+
+    def block(self, oid, x0, y0, x1, y1):
+        self.blocks.append((oid, x0 + self.dx, y0 + self.dy, x1 + self.dx, y1 + self.dy))
+
+    def glow(self, x, y, z):
+        R.glow(*self.o((x, y, z)))
+
+    def sway(self, x0, y0, z0, x1, y1, z1, *a, **kw):
+        R.sway(*self.o((x0, y0, z0)), *self.o((x1, y1, z1)), *a, **kw)
+
+    def sway_objects(self, prefix, **kw):
+        R.sway_objects(self.tag + prefix, **kw)
+
+    def bulbs(self, pts, **kw):
+        R.bulbs([self.o(p) for p in pts], **kw)
+
+    def wind(self, source, **kw):                              # 'wide' is a share of the plate: keep its size
+        kw['wide'] = kw.get('wide', 0.3) * 1440 / PLATE_W
+        R.wind(self.o(source), **kw)
+
+    def slide_door(self, did, groups, box, *a):
+        R.slide_door(did, [(tuple(self.tag + p for p in prefixes), d) for prefixes, d in groups], [self.o(p) for p in box], *a)
+
+    def opening(self, oid, p0, p1):
+        self.openings[oid] = [self.o(p0), self.o(p1)]
+
+    def hit(self, oid, x0, y0, z0, x1, y1, z1):
+        self.openings[oid] = [self.o((x, y, z)) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+
+    def px(self, p):                                           # resolved once the real camera exists
+        return ('px', self.o(p))
+
+    def lights(self, *a, **kw):
+        pass
+
+    def camera(self, *a, **kw):
+        pass
+
+    def finish(self, spots, spawn=None, meta=None, **kw):
+        self.spots, self.meta = spots, meta or {}
+
+
+def run_part(script, tag, dx, dy, cols, rows, source_json, drop_from, drop_to):
+    """Exec an old room script with Room swapped for a Part. Objects made between the two
+    section markers (its own ground and sky) are removed; the rest is renamed and moved."""
+    part = Part(tag, dx, dy, cols, rows)
+    path = os.path.join(HERE, script)
+    src = open(path).read().replace(
+        f"os.path.join(clay.DEMO, 'public', 'maps', '{script[:-3]}.json')", repr(source_json))
+    a, b = src.index(drop_from), src.index(drop_to)
+    before = set(bpy.data.objects)
+    ns = {'__file__': path, '__name__': f'part_{tag}'}
+    real = room_kit.Room
+    room_kit.Room = lambda *args, **kw: part
+    try:
+        exec(compile(src[:a], path, 'exec'), ns)
+        mid = set(bpy.data.objects)
+        exec(compile('\n' * src[:a].count('\n') + src[a:b], path, 'exec'), ns)
+        dropped = set(bpy.data.objects) - mid
+        exec(compile('\n' * src[:b].count('\n') + src[b:], path, 'exec'), ns)
+    finally:
+        room_kit.Room = real
+    for ob in dropped:
+        bpy.data.objects.remove(ob, do_unlink=True)
+    for ob in set(bpy.data.objects) - before:
+        ob.name = tag + ob.name
+        if ob.parent is None:
+            ob.location.x += dx
+            ob.location.y += dy
+    return part, ns
+
+
+town, TN = run_part('town.py', 'T_', TOWN_DX, 0, 24, 15, os.path.join(HERE, 'source-maps', 'town-road.json'),
+                    '# ================================================================ ground', '# ================================================================ bathhouse')
+lanes, LN = run_part('lanes.py', 'L_', LANES_DX, LANES_DY, 24, 10, os.path.join(HERE, 'source-maps', 'lanes.json'),
+                     '# ================================================================ ground', '# ================================================================ lamp-exhibit hall')
+for name in [o.name for o in bpy.data.objects if o.name.startswith(('L_wire_', 'T_wire', 'T_util_pole_r'))]:
+    bpy.data.objects.remove(bpy.data.objects[name], do_unlink=True)   # one run of wires for the whole street
+
+# ================================================================ materials for the new pieces
+asphalt = R.mat('st_asphalt', '#5f5c5f', rough=0.85, bump=0.7, scale=30)
+asphalt_lane = R.mat('st_asphalt_lane', '#696466', rough=0.85, bump=0.7, scale=30)
+paint = R.mat('st_paint', '#f2efe6', rough=0.6, bump=0.4, scale=20)
+slab_a = R.mat('st_slab_a', '#d8cfc0', rough=0.75, bump=0.5, scale=10)
+slab_b = R.mat('st_slab_b', '#cfc5b4', rough=0.75, bump=0.5, scale=10)
+slab_c = R.mat('st_slab_c', '#dccbb4', rough=0.75, bump=0.5, scale=10)
+slab_d = R.mat('st_slab_d', '#d3c0a8', rough=0.75, bump=0.5, scale=10)
+joint = R.mat('st_joint', '#aea494', rough=0.8, bump=0.3)
+curb = R.mat('st_curb', '#c4baa8', rough=0.7, bump=0.5, scale=8)
+reflector = R.mat('st_reflector', '#f0b830', rough=0.3, coat=0.8)
+metal = R.mat('st_metal', '#a8a8a4', rough=0.35, metallic=0.7)
+black = R.mat('st_black', '#2e2c2c', rough=0.6)
+gravel = R.mat('st_gravel', '#c9bca6', rough=0.95, bump=1.0, scale=60)
+gravel_dk = R.mat('st_gravel_dark', '#b3a58e', rough=0.95, bump=1.0, scale=60)
+paddy = R.mat('st_paddy', '#9cc85a', rough=0.9, bump=0.9, scale=40)
+paddy_row = R.mat('st_paddy_row', '#86b44c', rough=0.9, bump=0.8, scale=40)
+rice = R.mat('st_rice', '#8cbc48', rough=0.8, bump=1.0, scale=50, sss=0.2)
+rice_dk = R.mat('st_rice_dark', '#74a23e', rough=0.8, bump=1.0, scale=50, sss=0.2)
+levee = R.mat('st_levee', '#b8a070', rough=0.95, bump=0.9, scale=20)
+grass = R.mat('st_grass', '#8eb850', rough=0.9, bump=1.0, scale=30, sss=0.15)
+leaves = R.mat('st_leaves', '#a8c45c', rough=0.8, bump=0.9, scale=14, sss=0.25)
+leaves_dk = R.mat('st_leaves_dark', '#86a84a', rough=0.8, bump=0.9, scale=14, sss=0.2)
+leaves_lt = R.mat('st_leaves_light', '#c4d470', rough=0.8, bump=0.9, scale=14, sss=0.25)
+camphor = R.mat('st_camphor', '#7a9e48', rough=0.8, bump=0.9, scale=14, sss=0.2)
+camphor_dk = R.mat('st_camphor_dark', '#5f8640', rough=0.8, bump=0.9, scale=14, sss=0.2)
+bark = R.mat('st_bark', '#7a5a42', rough=0.8, bump=0.9, scale=10)
+board = R.mat('st_board', '#ece4d2', rough=0.75, bump=0.4, scale=6)
+kawara_dk = R.mat('st_kawara', '#6e4a3e', rough=0.45, coat=0.35, bump=0.5, scale=5)
+kawara_g = R.mat('st_kawara_grey', '#7e7a80', rough=0.45, coat=0.35, bump=0.5, scale=5)
+timber_dk = R.mat('st_timber_dark', '#6e3e24', rough=0.5, coat=0.3, bump=0.5, scale=8)
+timber = R.mat('st_timber', '#9a6a44', rough=0.55, coat=0.25, bump=0.5, scale=8)
+pole = R.mat('st_pole', '#b8b0a4', rough=0.7, bump=0.5, scale=6)
+yellow_band = R.mat('st_pole_band', '#f0c030', rough=0.4, coat=0.5)
+trim = R.mat('st_trim', '#f0e8da', rough=0.6, bump=0.2)
+fence = R.mat('st_fence', '#9a7454', rough=0.8, bump=0.6, scale=10)
+# shrine
+vermilion = R.mat('st_vermilion', '#d0482e', rough=0.45, coat=0.45, bump=0.3, scale=6)
+vermilion_dk = R.mat('st_vermilion_dark', '#a83624', rough=0.45, coat=0.4, bump=0.3, scale=6)
+torii_black = R.mat('st_torii_black', '#2c2624', rough=0.5, coat=0.3)
+granite = R.mat('st_granite', '#b4ada2', rough=0.85, bump=0.9, scale=14)
+granite_dk = R.mat('st_granite_dark', '#948d84', rough=0.85, bump=0.9, scale=14)
+moss = R.mat('st_moss', '#7a9a4a', rough=0.95, bump=1.0, scale=30)
+rope = R.mat('st_rope', '#e6d29a', rough=0.85, bump=0.8, scale=40, sheen=0.3)
+shide = R.mat('st_shide', '#fbf8f0', rough=0.7, bump=0.2)
+fox_white = R.mat('st_fox', '#f2ece0', rough=0.5, coat=0.3, bump=0.3)
+bib_red = R.mat('st_bib', '#d84a3c', rough=0.85, bump=0.4, sheen=0.5)
+wood_old = R.mat('st_wood_old', '#8a6e54', rough=0.8, bump=0.8, scale=10)
+offer_box = R.mat('st_offer_box', '#7a4e30', rough=0.5, coat=0.4, bump=0.4)
+flag_red = R.mat('st_flag_red', '#d8503a', rough=0.85, bump=0.3, sheen=0.5)
+flag_white = R.mat('st_flag_white', '#f4eee2', rough=0.85, bump=0.3, sheen=0.4)
+lamp_glow = R.mat('st_lamp_glow', '#fff0c8', emit=clay.hexrgb('#ffd890'), emit_strength=3.2)
+paper_glow = R.mat('st_paper_glow', '#fff0d8', emit=clay.hexrgb('#ffcf88'), emit_strength=1.6)
+# post box, notice board
+post_red = R.mat('st_post_red', '#d23a2c', rough=0.3, coat=0.7, bump=0.15)
+cork = R.mat('st_cork', '#b88a5a', rough=0.9, bump=0.9, scale=30)
+notes = [R.mat(f'st_note_{i}', h, rough=0.7, bump=0.2) for i, h in
+         enumerate(('#f6f0e0', '#f4d8a0', '#cfe4f0', '#f6c8c8', '#d8eccb', '#f8eaa8'))]
+ink = R.mat('st_ink', '#3a3430', rough=0.7)
+bucket_blue = R.mat('st_bucket_blue', '#4a7ab8', rough=0.35, coat=0.6)
+hydr_b = R.mat('st_hydr_b', '#8fa0e0', bump=0.6, scale=24, sss=0.2)
+hydr_p = R.mat('st_hydr_p', '#f0a0bc', bump=0.6, scale=24, sss=0.2)
+hydr_v = R.mat('st_hydr_v', '#b090d8', bump=0.6, scale=24, sss=0.2)
+cosmos = R.mat('st_cosmos', '#f0a8c8', bump=0.4, sss=0.3)
+sunflower = R.mat('st_sunflower', '#f4c430', bump=0.5, sss=0.2)
+
+# ================================================================ ground: one street, two depths of sidewalk
+X0, X1 = -14.0, C + 14.0
+rbox('st_base', X0, -0.6, -1.2, X1, D + 0.6, -0.15, M['stone'], r=0.08)
+rbox('st_road', X0, -0.6, -0.2, SPLIT, CURB_ROAD - 0.3, 0.0, asphalt, r=0.03)
+rbox('st_lane_road', SPLIT - 0.05, -0.6, -0.2, X1, CURB_LANE - 0.3, 0.0, asphalt_lane, r=0.03)
+
+
+def slabs(name, x0, x1, bands, mats, sl=2.0):
+    for j, (y0, y1) in enumerate(bands):
+        off = (j % 2) * sl / 2
+        x, i = x0 - off, 0
+        while x < x1:
+            a, b = max(x, x0), min(x + sl, x1)
+            if b - a > 0.15:
+                rbox(f'{name}_{j}_{i}', a + 0.03, y0 + 0.03, -0.2, b - 0.03, y1 - 0.03, 0.14 + RNG.uniform(-0.01, 0.01),
+                     mats[0] if (i + j) % 3 else mats[1], r=0.04)
+            x += sl
+            i += 1
+    rbox(f'{name}_joints', x0, bands[0][0], -0.2, x1, bands[-1][1], 0.1, joint, r=0.01)
+
+
+slabs('st_slab_w', X0, SPLIT, ((CURB_ROAD + 0.1, CURB_ROAD + 2.4), (CURB_ROAD + 2.4, CURB_ROAD + 4.7), (CURB_ROAD + 4.7, D + 0.6)), (slab_a, slab_b))
+slabs('st_slab_e', SPLIT, X1, ((CURB_LANE + 0.1, 4.9), (4.9, 6.7), (6.7, 8.5), (8.5, 10.3), (10.3, 12.1), (12.1, D + 0.6)),
+      (slab_c, slab_d), sl=1.6)
+# where the deep paving meets the road: a corner of curb stones and a lowered kerb for bicycles
+for i in range(int((SPLIT - X0) / 1.6)):
+    x = X0 + i * 1.6
+    rbox(f'st_curb_w_{i}', x + 0.03, CURB_ROAD - 0.3, -0.2, min(x + 1.57, SPLIT - 0.02), CURB_ROAD + 0.1, 0.22, curb, r=0.05)
+for i in range(int((X1 - SPLIT) / 1.2)):
+    x = SPLIT + 0.3 + i * 1.2
+    rbox(f'st_curb_e_{i}', x + 0.02, CURB_LANE - 0.4, -0.2, x + 1.18, CURB_LANE, 0.2, curb, r=0.05)
+for k in range(5):
+    y = CURB_LANE - 0.4 + k * (CURB_ROAD + 0.1 - CURB_LANE + 0.4) / 5
+    rbox(f'st_curb_corner_{k}', SPLIT - 0.1, y + 0.02, -0.2, SPLIT + 0.3, y + (CURB_ROAD + 0.5 - CURB_LANE) / 5 - 0.02, 0.21, curb, r=0.05)
+for i, x in enumerate((1.0, 5.2, 9.4, 15.4, 19.2, 25.0, 29.4, 38.8)):
+    rbox(f'st_curb_mark_{i}', x, CURB_ROAD - 0.34, 0.08, x + 0.45, CURB_ROAD - 0.28, 0.18, reflector, r=0.02)
+for i, x in enumerate((47.5, 55.0, 60.5)):
+    rbox(f'st_curb_mark_e_{i}', x, CURB_LANE - 0.43, 0.08, x + 0.45, CURB_LANE - 0.38, 0.17, reflector, r=0.02)
+
+
+def drain(name, x, y, slats=9):
+    rbox(f'{name}_frame', x, y - 0.36, 0.0, x + 1.4, y + 0.1, 0.23, metal, r=0.02)
+    for k in range(slats):
+        rbox(f'{name}_slat_{k}', x + 0.1 + k * 0.145, y - 0.33, 0.0, x + 0.17 + k * 0.145, y + 0.06, 0.24, black, r=0.005)
+
+
+drain('st_drain_a', 23.4, CURB_ROAD)
+drain('st_drain_b', 3.4, CURB_ROAD)
+drain('st_drain_c', 52.8, CURB_LANE - 0.05)
+
+
+def manhole(name, x, y, rr=0.55):
+    cyl(name, x, y, 0.0, 0.03, rr, M['charcoal'], verts=32)
+    for k, q in enumerate((0.82, 0.6, 0.38, 0.16)):
+        torus(f'{name}_ring_{k}', x, y, 0.035, rr * q, 0.018, metal, rot=(0, 0, 0))
+
+
+manhole('st_manhole_a', 16.0, 2.0)
+manhole('st_manhole_b', 51.0, 1.2, rr=0.45)
+manhole('st_manhole_c', 29.0, 11.2, rr=0.42)                  # a small water-main lid in the sidewalk
+# road paint: edge line + centre dashes on the prefectural road, the crosswalk, a stop line on the lane
+rbox('st_edge_line', X0, CURB_ROAD - 1.0, 0.0, SPLIT - 2.6, CURB_ROAD - 0.85, 0.02, paint, r=0.01)
+for i in range(12):
+    x = X0 + 1.0 + i * 4.2
+    if x + 2.8 < SPLIT - 2.2 and not 30.4 < x + 1.4 < 35.0:
+        rbox(f'st_centre_dash_{i}', x, 3.9, 0.0, x + 2.8, 4.05, 0.02, paint, r=0.01)
+for i in range(5):                                             # crosswalk (town cols 19..21 -> 31..33)
+    y = 0.5 + i * 1.45
+    rbox(f'st_zebra_{i}', 30.9 + 0.06 * i, y, 0.0, 33.9 + 0.06 * i, y + 0.7, 0.025, paint, r=0.02)
+rbox('st_lane_line', SPLIT + 1.2, 1.15, 0.0, X1, 1.28, 0.02, paint, r=0.01)
+rbox('st_stop_line', SPLIT + 0.4, -0.5, 0.0, SPLIT + 0.75, 1.1, 0.02, paint, r=0.01)
+# the prefectural road bends away south at the corner: its far edge curves toward the camera
+for k in range(7):
+    a = k / 6 * math.pi / 2
+    x = SPLIT - 2.6 + 2.2 * math.sin(a)
+    y = CURB_ROAD - 1.0 - 2.2 * (1 - math.cos(a))
+    rbox(f'st_bend_line_{k}', x - 0.2, y - 0.08, 0.0, x + 0.2, y + 0.08, 0.02, paint, r=0.01).rotation_euler.z = -a
+rbox('st_bend_line_down', SPLIT - 0.48, -0.6, 0.0, SPLIT - 0.33, CURB_ROAD - 3.1, 0.02, paint, r=0.01)
+# worn sidewalk detail: a tactile strip toward the crosswalk, a few cracked/odd slabs and a puddle stain
+tactile = R.mat('st_tactile', '#e8c448', rough=0.6, bump=0.6, scale=30)
+for k in range(4):
+    rbox(f'st_tactile_{k}', 31.0 + k * 0.75, CURB_ROAD + 0.25, 0.0, 31.65 + k * 0.75, CURB_ROAD + 0.9, 0.16, tactile, r=0.03)
+    for j in range(3):
+        for i in range(3):
+            blob(f'st_tactile_dot_{k}_{j}_{i}', 31.12 + k * 0.75 + i * 0.2, CURB_ROAD + 0.38 + j * 0.2, 0.17, 0.08, 0.08, 0.04, tactile)
+stain = R.mat('st_stain', '#b8ae9e', rough=0.3, coat=0.5)
+blob('st_puddle', 56.5, 6.0, 0.13, 1.6, 0.8, 0.02, stain)
+blob('st_puddle_b', 6.0, 9.2, 0.13, 1.1, 0.5, 0.02, stain)
+
+# ================================================================ backdrop: sky, hills, paddies and farmhouses
+BK = D + 9.0
+tp.sky(R, BK, X0 - 20, X1 + 20,
+       clouds=((-8.0, 3.6, 0.55), (1.0, 3.3, 0.5), (13.5, 3.7, 0.45), (21.6, 3.45, 0.6), (28.5, 3.8, 0.45),
+               (37.0, 3.3, 0.55), (45.5, 3.6, 0.5), (53.0, 3.4, 0.6), (61.0, 3.75, 0.45), (70.0, 3.4, 0.55)),
+       mountains=((-14, 16, 6.0), (2, 16, 6.4), (16, 18, 7.4), (25, 14, 6.6), (38, 16, 6.0), (50, 18, 7.0), (63, 16, 6.2), (76, 14, 6.0)),
+       ridges=((-10, 14, 4.2), (4, 14, 4.0), (19, 16, 4.8), (34, 14, 4.2), (47, 16, 4.6), (60, 14, 4.0), (73, 14, 4.2)),
+       grove=(X0 - 6, X1 + 6, BK - 2.6, 0.0), rng=RNG, tops=(0.5, 1.5, 2.6, 3.6, 80))
+rbox('st_fields', X0 - 10, D + 0.6, -0.25, X1 + 10, BK, 0.05, paddy, r=0.02)
+for k in range(8):
+    rbox(f'st_paddy_row_{k}', X0 - 10, D + 1.6 + k * 0.85, 0.05, X1 + 10, D + 1.68 + k * 0.85, 0.14, paddy_row, r=0.02)
+for k in range(3):                                             # earth levees between the paddies
+    rbox(f'st_levee_{k}', X0 - 10, D + 2.9 + k * 2.3, 0.0, X1 + 10, D + 3.3 + k * 2.3, 0.22, levee, r=0.08)
+for k in range(3):                                             # tall rice in the bus-stop gap (as on the old road)
+    for i in range(30):
+        x = TOWN_DX + 9.6 + i * 0.18 + RNG.uniform(-0.05, 0.05)
+        blob(f'st_rice_{k}_{i}', x, D + 0.9 + k * 0.45, 0.6, 0.22, 0.2, 1.1 + RNG.uniform(0, 0.25), rice if (i + k) % 3 else rice_dk)
+for i, (x, y, roof) in enumerate(((20.4, BK - 1.9, kawara_dk), (14.5, BK - 2.2, kawara_dk), (-3.0, BK - 2.4, kawara_g),
+                                  (40.5, BK - 2.0, kawara_g), (52.0, BK - 2.3, kawara_dk), (64.0, BK - 1.9, kawara_dk))):
+    rbox(f'st_farm_{i}', x - 0.9, y, 0.0, x + 0.9, y + 0.9, 1.1, board, r=0.04)
+    rbox(f'st_farm_roof_{i}', x - 1.15, y - 0.15, 1.1, x + 1.15, y + 1.05, 1.55, roof, r=0.12)
+    rbox(f'st_farm_ridge_{i}', x - 1.0, y + 0.35, 1.5, x + 1.0, y + 0.6, 1.75, roof, r=0.1)
+    for k in range(2):
+        rbox(f'st_farm_win_{i}_{k}', x - 0.6 + k * 0.8, y - 0.03, 0.35, x - 0.2 + k * 0.8, y, 0.8, timber_dk, r=0.02)
+    blob(f'st_farm_tree_{i}', x + 1.6, y + 0.4, 0.9, 1.2, 0.9, 1.8, leaves_dk)
+for i, x in enumerate((-6.0, 8.5, 33.0, 47.0, 62.5)):            # a white heron or two standing in the paddies
+    y = D + 3.0 + (i % 3) * 1.3
+    blob(f'st_heron_body_{i}', x, y, 0.75, 0.32, 0.18, 0.22, fox_white)
+    blob(f'st_heron_neck_{i}', x + 0.12, y, 0.98, 0.07, 0.07, 0.28, fox_white)
+    cyl(f'st_heron_leg_{i}', x, y, 0.1, 0.65, 0.015, black, verts=4)
+
+# ================================================================ west end (cols 0..7): the Inari shrine
+SX = 4.6                                                      # torii centre
+SY = D - 1.6                                                  # torii stands on the back sidewalk line
+# precinct: gravel, stepping stones toward a small hokora under the camphor tree
+rbox('st_precinct', -3.2, D - 2.0, 0.0, 9.4, D + 4.2, 0.12, gravel, r=0.05)
+for k in range(9):
+    for j in range(2):
+        blob(f'st_gravel_tone_{k}_{j}', -2.4 + k * 1.2 + RNG.uniform(-0.2, 0.2), D - 1.0 + j * 2.4 + RNG.uniform(-0.3, 0.3), 0.12,
+             1.3, 0.9, 0.03, gravel_dk)
+for k in range(6):
+    y = D - 1.8 + k * 0.85
+    rbox(f'st_sando_{k}', SX - 0.55, y, 0.1, SX + 0.55, y + 0.62, 0.17, granite, r=0.06, wobble=0.01)
+# tamagaki: low stone posts with a rail either side of the torii
+for side, xs in (('l', (-1.8, -0.7, 0.4, 1.5, 2.6)), ('r', (6.6, 7.7, 8.8))):
+    for k, x in enumerate(xs):
+        rbox(f'st_tamagaki_{side}_{k}', x - 0.16, D - 1.95, 0.1, x + 0.16, D - 1.65, 1.05, granite, r=0.04)
+        rbox(f'st_tamagaki_cap_{side}_{k}', x - 0.2, D - 1.99, 1.02, x + 0.2, D - 1.61, 1.12, granite_dk, r=0.04)
+    rbox(f'st_tamagaki_rail_{side}', xs[0], D - 1.9, 0.78, xs[-1], D - 1.7, 0.9, granite, r=0.03)
+    rbox(f'st_tamagaki_rail_lo_{side}', xs[0], D - 1.9, 0.28, xs[-1], D - 1.7, 0.36, granite, r=0.03)
+# the torii (myojin style, vermilion with black kasagi)
+TW, TH = 1.45, 3.6
+for s in (-1, 1):
+    cyl(f'st_torii_pillar_{s}', SX + s * TW, SY, 0.12, TH, 0.17, vermilion, verts=20, r_top=0.15)
+    cyl(f'st_torii_base_{s}', SX + s * TW, SY, 0.1, 0.45, 0.22, torii_black, verts=20)
+    cyl(f'st_torii_footing_{s}', SX + s * TW, SY, 0.05, 0.16, 0.32, granite, verts=20)
+rbox('st_torii_nuki', SX - TW - 0.45, SY - 0.1, TH - 0.95, SX + TW + 0.45, SY + 0.1, TH - 0.72, vermilion, r=0.04)
+rbox('st_torii_shimaki', SX - TW - 0.75, SY - 0.17, TH - 0.02, SX + TW + 0.75, SY + 0.17, TH + 0.25, vermilion_dk, r=0.06)
+rbox('st_torii_kasagi', SX - TW - 0.95, SY - 0.22, TH + 0.25, SX + TW + 0.95, SY + 0.22, TH + 0.5, torii_black, r=0.08)
+for s in (-1, 1):                                              # upswept kasagi ends
+    blob(f'st_torii_kasagi_tip_{s}', SX + s * (TW + 0.95), SY, TH + 0.47, 0.45, 0.42, 0.22, torii_black, rot=(0, s * 0.35, 0))
+rbox('st_torii_gakuzuka', SX - 0.07, SY - 0.12, TH - 0.72, SX + 0.07, SY + 0.12, TH - 0.02, vermilion, r=0.02)
+rbox('st_torii_gaku', SX - 0.32, SY - 0.18, TH - 0.62, SX + 0.32, SY - 0.12, TH - 0.08, torii_black, r=0.03)
+clay.text('st_torii_gaku_text', '稲荷', SX, SY - 0.19, TH - 0.36, 0.2, M['brass'])
+# shimenawa rope with paper streamers under the nuki
+for k in range(12):
+    a = k / 11
+    x = SX - TW + 0.15 + a * (2 * TW - 0.3)
+    blob(f'st_shimenawa_{k}', x, SY - 0.2, TH - 1.12 - 0.18 * math.sin(math.pi * a), 0.34, 0.16, 0.16, rope, rot=(0.0, 0.5, 0))
+for k, a in enumerate((0.2, 0.5, 0.8)):
+    x = SX - TW + 0.15 + a * (2 * TW - 0.3)
+    z = TH - 1.25 - 0.18 * math.sin(math.pi * a)
+    for j in range(3):
+        rbox(f'st_shide_{k}_{j}', x - 0.08 + (j % 2) * 0.07, SY - 0.23, z - 0.18 * (j + 1), x + 0.04 + (j % 2) * 0.07, SY - 0.21,
+             z - 0.18 * j, shide, r=0.005)
+R.sway(SX - TW, SY - 0.3, TH - 1.9, SX + TW, SY - 0.1, TH - 1.0, amp=1.4, hang=True)
+# stone lanterns and the two foxes on plinths flanking the approach
+for s in (-1, 1):
+    x = SX + s * 2.35
+    y = D - 1.2
+    rbox(f'st_lantern_base_{s}', x - 0.34, y - 0.34, 0.1, x + 0.34, y + 0.34, 0.32, granite_dk, r=0.05)
+    cyl(f'st_lantern_post_{s}', x, y, 0.32, 1.25, 0.12, granite, verts=12)
+    rbox(f'st_lantern_table_{s}', x - 0.3, y - 0.3, 1.25, x + 0.3, y + 0.3, 1.38, granite, r=0.04)
+    rbox(f'st_lantern_box_{s}', x - 0.22, y - 0.22, 1.38, x + 0.22, y + 0.22, 1.82, granite, r=0.03)
+    rbox(f'st_lantern_window_{s}', x - 0.12, y - 0.24, 1.48, x + 0.12, y - 0.2, 1.72, paper_glow, r=0.01)
+    blob(f'st_lantern_roof_{s}', x, y, 1.9, 0.82, 0.82, 0.24, granite_dk)
+    blob(f'st_lantern_jewel_{s}', x, y, 2.07, 0.16, 0.16, 0.18, granite)
+    clay.point_light(f'st_lantern_light_{s}', (x, y - 0.4, 1.6), 8, color=(1, 0.75, 0.42), radius=0.15)
+    R.glow(x, y - 0.3, 1.6)
+    blob(f'st_lantern_moss_{s}', x - 0.15, y - 0.2, 0.33, 0.4, 0.2, 0.07, moss)
+for s in (-1, 1):
+    x, y = SX + s * 1.0, D + 1.1
+    rbox(f'st_fox_plinth_{s}', x - 0.3, y - 0.3, 0.1, x + 0.3, y + 0.3, 0.85, granite_dk, r=0.05)
+    blob(f'st_fox_body_{s}', x, y, 1.12, 0.36, 0.3, 0.5, fox_white)
+    blob(f'st_fox_head_{s}', x + s * -0.04, y - 0.05, 1.47, 0.26, 0.24, 0.24, fox_white)
+    blob(f'st_fox_snout_{s}', x - s * 0.08, y - 0.16, 1.44, 0.14, 0.12, 0.09, fox_white)
+    for e in (-1, 1):
+        blob(f'st_fox_ear_{s}_{e}', x + e * 0.08, y - 0.03, 1.62, 0.07, 0.06, 0.13, fox_white)
+    blob(f'st_fox_tail_{s}', x + s * 0.2, y + 0.06, 1.25, 0.16, 0.14, 0.42, fox_white, rot=(0, s * 0.5, 0))
+    blob(f'st_fox_bib_{s}', x, y - 0.14, 1.25, 0.26, 0.08, 0.16, bib_red)
+# the hokora: a little gabled shrine on a stone base, with an offertory box and a bell rope
+HX, HY = SX, D + 2.6
+rbox('st_hokora_base', HX - 1.0, HY - 0.8, 0.1, HX + 1.0, HY + 0.8, 0.55, granite, r=0.05)
+rbox('st_hokora_step', HX - 0.6, HY - 1.15, 0.1, HX + 0.6, HY - 0.75, 0.32, granite_dk, r=0.04)
+rbox('st_hokora_body', HX - 0.62, HY - 0.45, 0.55, HX + 0.62, HY + 0.5, 1.75, wood_old, r=0.04)
+for s in (-1, 1):
+    rbox(f'st_hokora_post_{s}', HX + s * 0.62 - 0.07, HY - 0.5, 0.55, HX + s * 0.62 + 0.07, HY - 0.36, 1.8, timber_dk, r=0.02)
+rbox('st_hokora_doors', HX - 0.45, HY - 0.48, 0.7, HX + 0.45, HY - 0.44, 1.55, vermilion_dk, r=0.02)
+for k in range(5):
+    rbox(f'st_hokora_lattice_{k}', HX - 0.4 + k * 0.2, HY - 0.5, 0.75, HX - 0.37 + k * 0.2, HY - 0.47, 1.5, timber_dk, r=0.005)
+for s in (-1, 1):                                              # gable roof, two slopes
+    ob = rbox(f'st_hokora_slope_{s}', -0.55, -0.85, -0.05, 0.55, 0.85, 0.05, kawara_g, r=0.04)
+    ob.location = (HX + s * 0.45, HY, 2.0)
+    ob.rotation_euler.y = -s * 0.62
+rbox('st_hokora_ridge', HX - 0.08, HY - 0.9, 2.26, HX + 0.08, HY + 0.9, 2.38, kawara_g, r=0.04)
+rbox('st_saisen', HX - 0.42, HY - 1.15, 0.32, HX + 0.42, HY - 0.85, 0.72, offer_box, r=0.03)
+for k in range(5):
+    rbox(f'st_saisen_slat_{k}', HX - 0.38 + k * 0.17, HY - 1.17, 0.66, HX - 0.31 + k * 0.17, HY - 0.86, 0.74, timber_dk, r=0.01)
+blob('st_suzu', HX, HY - 0.8, 1.95, 0.2, 0.2, 0.2, M['brass'])
+for k in range(5):
+    blob(f'st_suzu_rope_{k}', HX + 0.02 * math.sin(k), HY - 0.82, 1.78 - k * 0.24, 0.1, 0.1, 0.26, flag_red if k % 2 else flag_white)
+R.sway(HX - 0.2, HY - 0.95, 0.6, HX + 0.2, HY - 0.7, 2.0, amp=1.2, hang=True)
+# nobori flags along the approach
+for k, x in enumerate((SX - 1.95, SX + 1.95, 7.9)):
+    y = D - 0.55 + (k == 2) * 0.4
+    cyl(f'st_nobori_pole_{k}', x, y, 0.1, 3.2, 0.03, timber_dk, verts=6)
+    rbox(f'st_nobori_{k}', x + 0.04, y - 0.02, 1.2, x + 0.5, y + 0.02, 3.05, flag_red, r=0.01)
+    rbox(f'st_nobori_head_{k}', x + 0.04, y - 0.03, 2.75, x + 0.5, y + 0.03, 3.05, flag_white, r=0.01)
+    clay.text(f'st_nobori_text_{k}', '奉納', x + 0.27, y - 0.04, 2.1, 0.2, flag_white)
+    R.sway(x, y - 0.1, 1.2, x + 0.55, y + 0.1, 3.1, amp=1.6, hang=True)
+# the camphor tree that shades the precinct, and a hedge closing the west edge
+tp.tree(R, 'st_camphor', SX + 3.0, D + 3.4, 0.0, 7.2, 4.4, [camphor, camphor_dk, leaves], bark, lean=-0.2, n_clumps=20, rng=RNG, depth=1.6)
+cyl('st_camphor_rope', SX + 3.0, D + 3.4, 1.2, 1.42, 0.52, rope, verts=24)
+for k in range(10):
+    blob(f'st_hedge_{k}', -3.0 + k * 0.32, D - 0.5 + k * 0.42, 0.55, 0.9, 0.8, 1.0, leaves_dk if k % 2 else camphor_dk)
+tp.tree(R, 'st_west_tree', -4.6, D + 1.4, 0.0, 6.0, 3.6, [leaves, leaves_dk, leaves_lt], bark, lean=0.25, n_clumps=14, rng=RNG)
+# a hydrangea row and a bucket at the tamagaki
+for k, x in enumerate((-1.2, 0.5, 8.0)):
+    tp.hydrangea(R, f'st_shrine_hydr_{k}', x, D - 1.35, 0.55, [hydr_b, hydr_v, hydr_p], size=0.9)
+cyl('st_bucket', 2.2, D - 1.2, 0.12, 0.5, 0.2, bucket_blue, verts=16, r_top=0.23)
+# the town notice board (keijiban) on the west sidewalk
+NX, NY = 0.9, D - 2.35
+for s in (-1, 1):
+    cyl(f'st_board_leg_{s}', NX + s * 0.85, NY, 0.12, 2.3, 0.05, timber_dk, verts=8)
+rbox('st_board_back', NX - 0.95, NY - 0.05, 1.05, NX + 0.95, NY + 0.05, 2.15, cork, r=0.03)
+rbox('st_board_frame', NX - 1.0, NY - 0.07, 2.1, NX + 1.0, NY + 0.08, 2.2, timber_dk, r=0.02)
+rbox('st_board_roof', NX - 1.15, NY - 0.3, 2.2, NX + 1.15, NY + 0.15, 2.32, kawara_g, r=0.04)
+for k, (x, z, w, h) in enumerate(((-0.75, 1.2, 0.5, 0.65), (-0.18, 1.35, 0.42, 0.55), (0.3, 1.15, 0.55, 0.42), (0.3, 1.62, 0.45, 0.4),
+                                  (-0.72, 1.9, 0.38, 0.16), (-0.18, 1.95, 0.34, 0.12))):
+    rbox(f'st_board_note_{k}', NX + x, NY - 0.09, z, NX + x + w, NY - 0.06, z + h, notes[k], r=0.01)
+    for j in range(int(h / 0.12)):
+        if z + h - 0.12 - j * 0.1 > z + 0.06:
+            rbox(f'st_board_line_{k}_{j}', NX + x + 0.06, NY - 0.1, z + h - 0.12 - j * 0.1, NX + x + w * (0.6 + 0.3 * (j % 2)), NY - 0.095,
+                 z + h - 0.1 - j * 0.1, ink, r=0.002)
+clay.text('st_board_title', 'お知らせ', NX - 0.4, NY - 0.1, 1.98, 0.13, ink)
+# the round red post box in front of the bathhouse planter
+PX, PY = 11.5, D - 2.45
+cyl('st_post_body', PX, PY, 0.12, 1.45, 0.3, post_red, verts=28)
+blob('st_post_cap', PX, PY, 1.5, 0.68, 0.68, 0.24, post_red)
+rbox('st_post_slot', PX - 0.17, PY - 0.31, 1.18, PX + 0.17, PY - 0.27, 1.25, black, r=0.01)
+rbox('st_post_plate', PX - 0.12, PY - 0.31, 0.7, PX + 0.12, PY - 0.28, 1.0, M['white'], r=0.01)
+cyl('st_post_foot', PX, PY, 0.1, 0.2, 0.34, M['charcoal'], verts=28)
+clay.text('st_post_mark', '〒', PX, PY - 0.32, 0.85, 0.16, post_red)
+# a street lamp on a concrete pole where the shrine path meets the road
+for i, (x, y) in enumerate(((-1.6, D - 2.2), (36.7, D - 1.8), (63.4, D - 1.75))):
+    cyl(f'st_lamp_pole_{i}', x, y, 0.12, 5.2, 0.09, pole, verts=12, r_top=0.07)
+    tp.rod(f'st_lamp_arm_{i}', (x, y, 5.0), (x + 0.75, y - 0.35, 5.35), 0.05, metal, verts=8)
+    rbox(f'st_lamp_head_{i}', x + 0.5, y - 0.55, 5.2, x + 1.1, y - 0.2, 5.4, metal, r=0.05)
+    rbox(f'st_lamp_glass_{i}', x + 0.56, y - 0.5, 5.14, x + 1.04, y - 0.25, 5.22, lamp_glow, r=0.03)
+    clay.point_light(f'st_lamp_light_{i}', (x + 0.8, y - 0.6, 4.8), 40, color=(1, 0.86, 0.62), radius=0.2)
+    R.glow(x + 0.8, y - 0.4, 5.1)
+
+# ================================================================ the corner (cols 36..41): farm path, jizo hut, mirror
+# the gravel farm path heading north between the grocery and the pachinko hall, a bit of grass either side
+rbox('st_farm_path', 37.2, D - 2.0, 0.0, 41.4, D + 9.0, 0.1, gravel, r=0.05)
+for k in range(14):
+    blob(f'st_path_rut_{k}', 38.4 + (k % 2) * 1.6, D - 1.4 + k * 0.7, 0.1, 0.35, 0.55, 0.02, gravel_dk)
+for side, x in (('l', 36.8), ('r', 41.8)):
+    for k in range(16):
+        blob(f'st_verge_{side}_{k}', x + RNG.uniform(-0.2, 0.2), D - 1.6 + k * 0.62, 0.15, 0.6, 0.5, 0.35 + RNG.uniform(0, 0.25), grass)
+for k in range(7):                                             # cosmos and sunflowers on the verge
+    x = 36.9 + (k % 2) * 0.2
+    y = D + 0.6 + k * 0.9
+    cyl(f'st_cosmos_stem_{k}', x, y, 0.1, 1.0 + 0.2 * (k % 3), 0.015, grass, verts=4)
+    blob(f'st_cosmos_{k}', x, y, 1.05 + 0.2 * (k % 3), 0.2, 0.05, 0.2, cosmos if k % 3 else sunflower)
+# Jizo in a little wooden hut, with a red bib, a cap, flowers and a cup of water
+JX, JY = 39.3, D - 1.0
+rbox('st_jizo_base', JX - 0.7, JY - 0.6, 0.1, JX + 0.7, JY + 0.5, 0.42, granite_dk, r=0.05)
+for s in (-1, 1):
+    rbox(f'st_jizo_post_{s}', JX + s * 0.62 - 0.06, JY - 0.55, 0.42, JX + s * 0.62 + 0.06, JY - 0.43, 2.0, wood_old, r=0.02)
+    rbox(f'st_jizo_post_b_{s}', JX + s * 0.62 - 0.06, JY + 0.32, 0.42, JX + s * 0.62 + 0.06, JY + 0.44, 2.0, wood_old, r=0.02)
+rbox('st_jizo_back', JX - 0.62, JY + 0.38, 0.42, JX + 0.62, JY + 0.46, 1.95, wood_old, r=0.02)
+ob = rbox('st_jizo_roof_l', -0.48, -0.7, -0.05, 0.48, 0.7, 0.05, kawara_g, r=0.04)
+ob.location, ob.rotation_euler.y = (JX - 0.38, JY - 0.05, 2.18), 0.55
+ob = rbox('st_jizo_roof_r', -0.48, -0.7, -0.05, 0.48, 0.7, 0.05, kawara_g, r=0.04)
+ob.location, ob.rotation_euler.y = (JX + 0.38, JY - 0.05, 2.18), -0.55
+rbox('st_jizo_ridge', JX - 0.07, JY - 0.75, 2.36, JX + 0.07, JY + 0.65, 2.46, kawara_g, r=0.03)
+blob('st_jizo_body', JX, JY - 0.05, 0.85, 0.42, 0.36, 0.85, granite)
+blob('st_jizo_head', JX, JY - 0.08, 1.42, 0.3, 0.28, 0.32, granite)
+blob('st_jizo_cap', JX, JY - 0.06, 1.58, 0.34, 0.3, 0.16, bib_red)
+blob('st_jizo_bib', JX, JY - 0.2, 1.1, 0.4, 0.12, 0.28, bib_red)
+for s in (-1, 1):
+    cyl(f'st_jizo_vase_{s}', JX + s * 0.48, JY - 0.4, 0.42, 0.68, 0.07, M['celadon'], verts=10)
+    blob(f'st_jizo_flower_{s}', JX + s * 0.48, JY - 0.42, 0.8, 0.18, 0.12, 0.18, cosmos if s < 0 else sunflower)
+cyl('st_jizo_cup', JX, JY - 0.45, 0.42, 0.52, 0.05, M['white'], verts=10)
+for k in range(3):                                             # little pinwheels in the gravel
+    x = JX - 0.5 + k * 0.5
+    cyl(f'st_pinwheel_stick_{k}', x, JY - 0.75, 0.1, 0.62, 0.012, timber, verts=4)
+    for j in range(4):
+        blob(f'st_pinwheel_{k}_{j}', x + 0.07 * math.cos(j * 1.57), JY - 0.78, 0.62 + 0.07 * math.sin(j * 1.57), 0.1, 0.02, 0.06,
+             (flag_red, sunflower, bucket_blue, cosmos)[(j + k) % 4], rot=(0, j * 1.57, 0))
+# a low concrete block wall along the far side of the path, wire fence, and a field sign
+cblock = R.mat('st_cblock', '#cfc6b6', rough=0.85, bump=0.6, scale=8)
+for k in range(5):
+    rbox(f'st_cblock_{k}', 41.45, D - 1.6 + k * 0.8, 0.1, 41.75, D - 0.85 + k * 0.8, 0.9, cblock, r=0.03)
+rbox('st_field_sign', 37.4, D + 1.6, 0.9, 38.4, D + 1.66, 1.5, M['white'], r=0.03)
+cyl('st_field_sign_post', 37.9, D + 1.7, 0.1, 1.0, 0.04, timber_dk, verts=6)
+clay.text('st_field_sign_text', 'たんぼ', 37.9, D + 1.58, 1.2, 0.18, ink)
+# the corner gets the long wire run's last pole and a scarecrow out in the field
+tp.utility_pole(R, 'st_util_pole_c', 41.0, D - 0.5, 9.4, pole, yellow_band, black, metal, timber_dk, trim)
+# one run of wires along the whole street, pole to pole (the back street's poles stand a little higher)
+WIRE_POLES = [(X0, D - 0.3, 8.75), (TOWN_DX + 10.65, D - 0.3, 8.75), (41.0, D - 0.5, 8.75),
+              (LANES_DX + 7.65, LANES_DY + 10.35, 9.35), (LANES_DX + 23.5, LANES_DY + 9.55, 9.35), (X1, D - 1.0, 9.35)]
+for k, dz in enumerate((0.0, -0.3, -0.6)):
+    for s in range(len(WIRE_POLES) - 1):
+        (xa, ya, za), (xb, yb, zb) = WIRE_POLES[s], WIRE_POLES[s + 1]
+        n = 10
+        for j in range(n):
+            a0, a1 = j / n, (j + 1) / n
+            p0 = (xa + (xb - xa) * a0, ya + (yb - ya) * a0, za + (zb - za) * a0 + dz - 0.5 * 4 * a0 * (1 - a0))
+            p1 = (xa + (xb - xa) * a1, ya + (yb - ya) * a1, za + (zb - za) * a1 + dz - 0.5 * 4 * a1 * (1 - a1))
+            tp.rod(f'st_wire_{k}_{s}_{j}', p0, p1, 0.018, black, verts=5)
+SCX, SCY = 44.0, D + 4.0
+cyl('st_scarecrow_post', SCX, SCY, 0.0, 2.2, 0.05, timber, verts=6)
+rbox('st_scarecrow_arms', SCX - 0.7, SCY - 0.04, 1.6, SCX + 0.7, SCY + 0.04, 1.68, timber, r=0.02)
+blob('st_scarecrow_head', SCX, SCY, 2.15, 0.34, 0.3, 0.34, flag_white)
+blob('st_scarecrow_hat', SCX, SCY, 2.35, 0.7, 0.6, 0.12, rope)
+rbox('st_scarecrow_coat', SCX - 0.45, SCY - 0.12, 1.05, SCX + 0.45, SCY + 0.12, 1.75, bucket_blue, r=0.08)
+# a bigger tree behind the corner (shared by the grocery and the hall)
+tp.tree(R, 'st_corner_tree', 37.0, D + 3.0, 0.0, 6.4, 4.0, [leaves, leaves_dk, leaves_lt], bark, lean=0.15, n_clumps=16, rng=RNG)
+
+# ================================================================ back street extras: a parked kei truck, a bench and a cat
+truck_w = R.mat('st_truck_white', '#eeeae2', rough=0.3, coat=0.8, bump=0.1)
+truck_glass = R.mat('st_truck_glass', '#7a98a8', rough=0.1, coat=1.0)
+tire = R.mat('st_tire', '#2a2828', rough=0.7, bump=0.4, scale=20)
+KX, KY = 50.0, 1.35                                           # parked on the lane, nose to the west
+rbox('st_kei_bed_floor', KX + 0.2, KY - 0.75, 0.45, KX + 2.6, KY + 0.75, 0.62, truck_w, r=0.05)
+for yy in (KY - 0.78, KY + 0.68):
+    rbox(f'st_kei_side_{yy:.1f}', KX + 0.2, yy, 0.62, KX + 2.6, yy + 0.1, 1.05, truck_w, r=0.03)
+rbox('st_kei_tail', KX + 2.5, KY - 0.75, 0.62, KX + 2.62, KY + 0.75, 1.05, truck_w, r=0.03)
+rbox('st_kei_cab', KX - 1.25, KY - 0.75, 0.45, KX + 0.25, KY + 0.75, 1.95, truck_w, r=0.18)
+rbox('st_kei_window', KX - 0.9, KY - 0.77, 1.25, KX + 0.1, KY - 0.7, 1.82, truck_glass, r=0.05)
+rbox('st_kei_bumper', KX - 1.32, KY - 0.72, 0.35, KX - 1.2, KY + 0.72, 0.62, metal, r=0.04)
+blob('st_kei_lamp', KX - 1.28, KY - 0.55, 0.85, 0.06, 0.2, 0.18, lamp_glow)
+for x in (KX - 0.65, KX + 1.9):
+    for yy in (KY - 0.75, KY + 0.75):
+        cyl(f'st_kei_tire_{x:.1f}_{yy:.1f}', x, yy, 0.18, 0.42, 0.3, tire, verts=20, rot=(math.pi / 2, 0, 0))
+for k, (dx, m_) in enumerate(((0.6, R.M['green']), (1.3, crate_ := R.mat('st_crate', '#e0c43a', rough=0.55)), (1.95, R.M['green']))):
+    rbox(f'st_kei_crate_{k}', KX + dx - 0.3, KY - 0.35, 0.62, KX + dx + 0.3, KY + 0.35, 1.0, m_, r=0.04)
+    for j in range(3):
+        blob(f'st_kei_veg_{k}_{j}', KX + dx - 0.15 + j * 0.15, KY - 0.1 + (j % 2) * 0.2, 1.04, 0.2, 0.2, 0.16,
+             (cosmos, sunflower, grass)[(k + j) % 3])
+BX = 49.2                                                      # a wooden bench and two planters on the deep paving
+for k, dy in enumerate((0.0, 0.42)):
+    rbox(f'st_bench_slat_{k}', BX, 8.25 + dy, 0.55, BX + 1.7, 8.55 + dy, 0.62, timber, r=0.03)
+rbox('st_bench_back', BX, 8.95, 0.75, BX + 1.7, 9.05, 1.15, timber, r=0.03)
+for x in (BX + 0.15, BX + 1.55):
+    rbox(f'st_bench_leg_{x:.1f}', x - 0.06, 8.3, 0.12, x + 0.06, 9.0, 0.55, M['charcoal'], r=0.02)
+for k, x in enumerate((BX - 0.55, BX + 2.25)):
+    cyl(f'st_planter_{k}', x, 8.65, 0.12, 0.75, 0.32, terracotta_ := R.mat('st_terracotta', '#c07a58', rough=0.6, bump=0.5), verts=16, r_top=0.38)
+    tp.hydrangea(R, f'st_planter_hydr_{k}', x, 8.65, 0.95, [hydr_b, hydr_p, hydr_v], size=0.85)
+cat = R.mat('st_cat', '#e8a860', rough=0.8, bump=0.6, scale=30, sheen=0.5)
+blob('st_cat_body', BX + 0.95, 8.55, 0.78, 0.55, 0.32, 0.26, cat)                # a ginger cat asleep on the bench
+blob('st_cat_head', BX + 0.6, 8.5, 0.84, 0.26, 0.24, 0.2, cat)
+for e in (-1, 1):
+    blob(f'st_cat_ear_{e}', BX + 0.6 + e * 0.07, 8.5, 0.96, 0.07, 0.05, 0.08, cat)
+blob('st_cat_tail', BX + 1.3, 8.4, 0.72, 0.4, 0.1, 0.08, cat)
+
+# ================================================================ east end: the river path
+for k in range(8):                                             # stepping stones off the paving toward the river
+    blob(f'st_river_step_{k}', C + 0.6 + k * 0.7, 5.6 - k * 0.25, 0.1, 0.55, 0.4, 0.1, granite)
+rbox('st_east_grass', C + 0.3, CURB_LANE, 0.0, X1, D + 0.6, 0.1, grass, r=0.04)
+for k in range(12):
+    blob(f'st_east_bush_{k}', C + 1.2 + (k % 4) * 0.9, D - 0.4 - (k // 4) * 2.6, 0.5, 1.0, 0.8, 0.9, leaves_dk if k % 2 else camphor_dk)
+rbox('st_river_sign', C + 0.5, 7.2, 1.1, C + 1.6, 7.26, 1.65, M['white'], r=0.03)
+cyl('st_river_sign_post', C + 1.05, 7.3, 0.1, 1.2, 0.04, timber_dk, verts=6)
+clay.text('st_river_sign_text', '川辺 →', C + 1.05, 7.18, 1.33, 0.17, ink)
+tp.tree(R, 'st_east_tree', C + 3.4, D + 0.6, 0.0, 6.4, 3.8, [leaves, leaves_dk, leaves_lt], bark, lean=-0.25, n_clumps=14, rng=RNG)
+
+# ================================================================ lights, map, camera
+R.lights(key=4.3, fill=420, rim=270)
+
+blocks = list(town.blocks) + list(lanes.blocks)
+blocks += [('shrine-precinct', 0.0, D - 2.0, TOWN_DX, D),
+           ('notice-board', 0.0, D - 3.0, 2.0, D - 2.0), ('post-box', 11.0, D - 3.0, 12.0, D - 2.0),
+           ('bench', 48.0, 8.0, 52.0, 9.0),
+           ('corner-jizo', 36.0, D - 2.0, SPLIT, D),
+           ('lanes-backs', LANES_DX, D - 2.0, C, D),
+           ('road-far-west', 0.0, 0.0, TOWN_DX, CURB_ROAD), ('road-corner', 36.0, 0.0, SPLIT, CURB_ROAD),
+           ('lane-road', SPLIT, 0.0, C, CURB_LANE), ('lane-pole-east', 65.0, 12.0, 66.0, 13.0)]
+
+spots = []
+for sp in town.spots:
+    if sp['id'] == 'lanes-door':
+        continue
+    sp = dict(sp, at=[sp['at'][0] + TOWN_DX, sp['at'][1]])
+    if 'fixture3d' in sp:
+        sp['fixture3d'] = town.o(sp['fixture3d'])
+    spots.append(sp)
+for sp in lanes.spots:
+    if sp['id'] in ('entry', 'road-door'):
+        continue
+    sp = dict(sp, at=[sp['at'][0] + LANES_DX, sp['at'][1] + 2])
+    spots.append(sp)
+byid = {sp['id']: sp for sp in spots}
+byid['entry']['label'], byid['entry']['note'] = '県道沿いの歩道', '銭湯の前から、裏通りの店まで続く一本の通り。'
+new_spots = [
+    {'id': 'shrine', 'label': '小さなお稲荷さん', 'at': [4, 2],
+     'note': '朱い鳥居の奥に、苔むした祠と白いきつね。お賽銭箱に十円玉の音がする。'},
+    {'id': 'notice-board', 'label': '町内の掲示板', 'at': [1, 3],
+     'note': '夏祭りの手伝い募集、迷い猫、ラジオ体操の時間。字の癖で誰が書いたか分かる。'},
+    {'id': 'postbox', 'label': '丸い郵便ポスト', 'at': [11, 3],
+     'note': '昔ながらの丸ポスト。取集は一日二回、最後は夕方の五時。'},
+    {'id': 'jizo', 'label': '角のお地蔵さん', 'at': [39, 2],
+     'note': '赤い前かけと、だれかが替えた新しい花。風車がからから回っている。'},
+]
+spots += new_spots
+for oid, pts in list(town.openings.items()) + list(lanes.openings.items()):
+    if oid in byid:
+        R.openings_world[oid] = pts
+R.openings_world['shrine'] = [(SX - TW - 0.2, SY, 0.1), (SX + TW + 0.2, SY, TH + 0.5)]
+R.openings_world['jizo'] = [(JX - 0.7, JY - 0.6, 0.1), (JX + 0.7, JY - 0.6, 2.4)]
+R.openings_world['notice-board'] = [(NX - 1.0, NY, 1.0), (NX + 1.0, NY, 2.3)]
+R.openings_world['postbox'] = [(PX - 0.35, PY - 0.3, 0.1), (PX + 0.35, PY - 0.3, 1.7)]
+byid['river-path']['note'] = byid['river-path'].get('note') or '草の間の踏み石を下りると、川辺の小公園。'
+for oid, x0, y0, x1, y1 in blocks:
+    R.block(oid, x0, y0, x1, y1)
+
+def street_camera(back=(0.03125, 0.42), front=(0.022, 0.955)):
+    """Level camera (verticals stay vertical) solved in closed form: a long telephoto shot so the
+    whole street reads with the same, nearly parallel perspective from end to end."""
+    from bpy_extras.object_utils import world_to_camera_view
+    from mathutils import Vector
+    wb, wf = 1 - 2 * back[0], 1 - 2 * front[0]                 # floor width as a fraction of the plate
+    dist = D / (wf / wb - 1)                                   # camera distance to the front edge
+    k = wb * (dist + D) / C                                    # focal length / sensor width
+    aspect = PLATE_H / PLATE_W
+    vb, vf = (0.5 - back[1]) * aspect, (0.5 - front[1]) * aspect
+    cz = (vb - vf) / (k * (1 / dist - 1 / (dist + D)))
+    cd = bpy.data.cameras.new('Camera')
+    cd.sensor_fit, cd.sensor_width, cd.lens = 'HORIZONTAL', 36.0, 36.0 * k
+    cd.clip_start, cd.clip_end = 1.0, dist * 3
+    cam = bpy.data.objects.new('Camera', cd)
+    R.scene.collection.objects.link(cam)
+    R.scene.camera = cam
+    cam.rotation_euler = (math.pi / 2, 0, 0)
+    cam.location = (C / 2, -dist, cz)
+    lo, hi = -10.0, 10.0                                        # shift_y: bisect the back edge onto its row
+    for _ in range(80):
+        cd.shift_y = (lo + hi) / 2
+        bpy.context.view_layer.update()
+        y = 1 - world_to_camera_view(R.scene, cam, Vector((0, D, 0))).y
+        lo, hi = (lo, cd.shift_y) if y > back[1] else (cd.shift_y, hi)
+    print('STREET CAMERA', dict(dist=round(dist, 1), cz=round(cz, 1), lens=round(cd.lens, 1), shift=round(cd.shift_y, 4)))
+    return cam
+
+
+R.cam = street_camera()
+
+
+def resolve(v):
+    if isinstance(v, tuple) and len(v) == 2 and v[0] == 'px':
+        return R.px(v[1])
+    if isinstance(v, dict):
+        return {k: resolve(x) for k, x in v.items()}
+    return v
+
+
+meta = resolve(town.meta)
+data, m = R.finish(spots, spawn=byid['entry']['at'], meta=meta, extra={'plate': [PLATE_W, PLATE_H]})

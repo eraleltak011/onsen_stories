@@ -35,7 +35,7 @@ test('walkable hallway physically reaches all eight rooms with exact return loca
  assert.equal(outfitFor('hallway'),'bathwear');
 });
 test('river joins the end of the backstreet and wears casual clothes',()=>{
- assert.equal(entrance('lanes','river').room,'lanes');
- assert.equal(entrance('river','lanes').room,'river');
+ assert.equal(entrance('town','river').room,'town');
+ assert.equal(entrance('river','town').room,'river');
  assert.equal(outfitFor('river'),'casual');
 });

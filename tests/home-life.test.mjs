@@ -9,16 +9,16 @@ import {walkPortal} from '../src/walk-portals.js';
 import {HOME_KEY,createHomeLife,homeActionLabel,useHomeSpot} from '../src/home-life.js';
 import {SAVE_KEY} from '../src/engine/game-state.js';
 const raw=id=>JSON.parse(readFileSync(new URL('../public/maps/'+id+'.json',import.meta.url)));
-const home=raw('home'),lanes=raw('lanes');
+const home=raw('home'),lanes=raw('town'); // the back street is part of the town street
 const spot=id=>home.spots.find(s=>s.id===id);
 const storage=()=>{const saved=new Map();return {getItem:key=>saved.get(key),setItem:(key,v)=>saved.set(key,v)};};
 
 test('home is connected both ways and returns clear of the automatic doorway',()=>{
- const rooms={home,lanes};
+ const rooms={home,town:lanes};
  const door=lanes.spots.find(s=>s.id==='home-lane');
- const back=lanes.spots.find(s=>s.id===arrivingAt('lanes','home'));
- assert.deepEqual(walkPortal('lanes',door,rooms),{to:'home',arrive:'genkan'});
- assert.deepEqual(walkPortal('home',spot('exit'),rooms),{to:'lanes',arrive:'from-home'});
+ const back=lanes.spots.find(s=>s.id===arrivingAt('town','home'));
+ assert.deepEqual(walkPortal('town',door,rooms),{to:'home',arrive:'genkan'});
+ assert.deepEqual(walkPortal('home',spot('exit'),rooms),{to:'town',arrive:'from-home'});
  assert.notEqual(back.room,'home');
  assert.ok(route(lanes,lanes.spawn,door.at).length);
  assert.ok(route(lanes,back.at,door.at).length);

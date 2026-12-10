@@ -6,12 +6,12 @@ import {townfolk,createCrowd} from '../src/townfolk.js';
 import {AREA_GROUPS} from '../src/area-picker.js';
 import {readFileSync} from 'node:fs';
 
-test('notebook includes all 17 fixed and 6 roaming actors, in actual areas',()=>{
+test('notebook includes all 16 fixed and 7 roaming actors, in actual areas',()=>{
  const {people,groups}=peopleCatalog(cast,AREA_GROUPS,townfolk);
  assert.equal(people.length,23);
  assert.equal(new Set(people.map(p=>p.id)).size,23);
  assert.deepEqual(groups.map(g=>g.id),['road','bathhouse','center']);
- assert.equal(people.filter(p=>!p.walks&&p.art).length,17);
+ assert.equal(people.filter(p=>!p.walks&&p.art).length,16);
  for(const [room,actors] of Object.entries(townfolk)){
   const map=JSON.parse(readFileSync(new URL('../public/maps/'+room+'.json',import.meta.url)));
   assert.deepEqual(createCrowd(withCast(map,cast[room]),room).people.map(p=>p.bio.id),actors.map(p=>p.id));
@@ -27,5 +27,5 @@ test('experimental maps and duplicate identities never inflate the notebook coun
  const {people}=peopleCatalog({...cast,'lab-top':{id:'lab',name:'テストだけ'}},AREA_GROUPS,{town:[twin,...townfolk.town]});
  assert.equal(people.find(p=>p.id==='keeper').room,'entry');
  assert.equal(people.some(p=>p.id==='lab'),false);
- assert.equal(people.length,19);
+ assert.equal(people.length,21);
 });

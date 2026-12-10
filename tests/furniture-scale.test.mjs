@@ -207,22 +207,6 @@ test.skip('roadside vending comparison moves the glow with the pickup slot, not 
  assert.equal(map.spots.find(x=>x.id==='market-door').room,'market');
 });
 
-test.skip('alley trigger geometry is preserved while door hardware overlays are independent',async()=>{
- const {scaleProfiles,createScaleSettings}=await import('../src/furniture-scale.js');
- const {ROOM_ZOOM}=await import('../src/walk-camera.js');
- const map=JSON.parse(readFileSync(new URL('../public/maps/lanes.json',import.meta.url)));
- assert.deepEqual(createScaleSettings('lanes'),{officeDoor:true,reuseDoor:true});
- assert.equal(ROOM_ZOOM.lanes,1.76);
- for(const {id,art} of Object.values(scaleProfiles.lanes.steps)){
-   const s=map.spots.find(x=>x.id===id);
-   assert.ok(route(map,map.spawn,s.at)!==null,id);
-   if(art)assert.ok(existsSync(new URL('../public/'+art.slice(2),import.meta.url)));
- }
- assert.deepEqual(map.spots.find(x=>x.id==='office-door').hit,[.711,.381,.793,.638]);
- assert.deepEqual(map.spots.find(x=>x.id==='reuse-door').hit,[.45,.373,.565,.638]);
- assert.deepEqual(map.spots.filter(x=>x.room).map(x=>x.room),['pachinko','reuse','office','town','river','home']);
-});
-
 test('market checkout and rest of the basket loop remain available after the counter overlay',async()=>{
  const {scaleProfiles,createScaleSettings}=await import('../src/furniture-scale.js');
  const {createMarketState,marketAction,applyMarketAction,marketBasket}=await import('../src/market.js');
@@ -253,7 +237,7 @@ test.skip('gallery stool A/B remains separate from the display light and alley e
    if(art)assert.ok(existsSync(new URL('../public/'+art.slice(2),import.meta.url)));
  }
  assert.deepEqual(map.spots.find(x=>x.id==='demo').fixture,[897,222]);
- assert.equal(map.spots.find(x=>x.id==='lanes-door').room,'lanes');
+ assert.equal(map.spots.find(x=>x.id==='lanes-door').room,'town');
 });
 
 test('reuse radio lights the appropriate height in A/B and still plays its original broadcasts',async()=>{
@@ -270,7 +254,7 @@ test('reuse radio lights the appropriate height in A/B and still plays its origi
  assert.equal(reuseRadioAnchor(false),null);
  assert.deepEqual(reuseRadioAnchor(true),[525,378]);
  assert.match(useFacility(createFacilityState(),facilityAt(map,[4,2]),0),/川沿い/);
- assert.equal(map.spots.find(x=>x.id==='lanes-door').room,'lanes');
+ assert.equal(map.spots.find(x=>x.id==='lanes-door').room,'town');
 });
 
 test.skip('office desk and frosted door compare independently; the phone anchor and tap target follow the desk',async()=>{
@@ -290,7 +274,7 @@ test.skip('office desk and frosted door compare independently; the phone anchor 
  assert.deepEqual(officePhoneAnchor(true),[1046,350]);
  assert.match(useFacility(createFacilityState(),facilityAt(map,[13,3]),0),/忘れもの課/);
  assert.equal(map.spots.find(x=>x.id==='back-door').room,undefined);
- assert.equal(map.spots.find(x=>x.id==='lanes-door').room,'lanes');
+ assert.equal(map.spots.find(x=>x.id==='lanes-door').room,'town');
 });
 
 test.skip('river preserves bench, river event and road return while the notice board is independently comparable',async()=>{
@@ -304,7 +288,7 @@ test.skip('river preserves bench, river event and road return while the notice b
    if(art)assert.ok(existsSync(new URL('../public/'+art.slice(2),import.meta.url)));
  }
  assert.deepEqual(map.spots.find(x=>x.id==='river-edge').fixture,[745,330]);
- assert.equal(map.spots.find(x=>x.id==='river-entry').room,'lanes');
+ assert.equal(map.spots.find(x=>x.id==='river-entry').room,'town');
 });
 
 test('station bench and gates compare separately without affecting the timetable, mall or bus links',async()=>{
