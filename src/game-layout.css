@@ -1,0 +1,99 @@
+/* Game-first layout: the stage fits the window, the notebook sits beside it,
+   developer tools only show with ?debug. Phone mode keeps its own stacking. */
+kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border:1px solid #c79b78;border-bottom-width:2px;border-radius:4px;background:#3c2a23;color:#ffe9c9;font:700 .78em/1.45 system-ui,sans-serif;text-align:center}
+
+/* --- developer-only things ------------------------------------------------ */
+body:not([data-debug]) :is(.dev-tools,#map-download){display:none!important}
+.dev-tools{display:grid;gap:8px;margin:12px 0}
+.dev-tools:not(:has(> :not([hidden]))){display:none}
+
+/* --- header ---------------------------------------------------------------- */
+.game-header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-bottom:8px}
+.game-header .brand{display:flex;flex-direction:column}
+.game-header h1{font-size:clamp(26px,3.2vw,38px);margin:2px 0 0}
+.game-header .lede{flex:1 1 260px;margin:0;color:var(--wash);font-size:12px;line-height:1.6}
+.hud-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto}
+.hud-tools .time-switch{padding:3px}
+.hud-tools .time-switch button{min-height:36px}
+.hud-tools>button{min-height:40px;font-size:.8rem;padding:.2rem .7rem;border-color:#c5a277}
+#season-toggle[aria-pressed=true]{background:#eccb85;color:#462e25;border-color:#f6dca6}
+.season-strip:not(:has(#season-note:not([hidden]))){display:none}
+
+/* --- map picker as a popover (lives in the header) ------------------------- */
+#map-shortcuts{position:relative;z-index:8}
+body:not([data-phone-mode=on]) #map-shortcuts{flex:none}
+#map-shortcuts>summary{display:inline-flex!important;align-items:center;gap:.4em;list-style:none;min-height:40px;padding:.35rem .9rem;border:1px solid #c5a277;border-radius:999px;background:#5d3f31;color:#fff0d9;font-weight:750;font-size:.86rem;cursor:pointer;user-select:none}
+#map-shortcuts>summary::-webkit-details-marker{display:none}
+#map-shortcuts>summary::after{content:"▾";font-size:.8em;opacity:.8}
+#map-shortcuts[open]>summary{background:#ffd4a5;color:#432b23;border-color:#fedbb1}
+#map-shortcuts>summary:focus-visible{outline:2px solid #ffc98a;outline-offset:2px}
+body:not([data-phone-mode=on]) #map-shortcuts[open]>nav{position:absolute;top:calc(100% + 6px);left:0;width:min(980px,calc(100vw - 40px));box-shadow:0 14px 40px #1a0f0fb3}
+[data-phone-mode=on] #map-shortcuts{order:5}
+[data-phone-mode=on] #map-shortcuts[open]>nav{margin-top:6px}
+
+/* --- play area -------------------------------------------------------------- */
+.play-layout{display:block}
+.play-main{min-width:0}
+body:not([data-phone-mode=on]) main{max-width:1500px;padding-top:clamp(8px,1.4vw,16px)}
+@media(min-width:900px){
+ body:not([data-phone-mode=on]) .play-main .panel{
+  /* Keep the whole stage, its status bar and the gesture row inside the window. */
+  max-width:max(560px,calc((100dvh - 190px) * 1.7756));margin-inline:auto}
+ body:not([data-phone-mode=on]) .play-main .control-sheet{max-width:max(560px,calc((100dvh - 190px) * 1.7756));margin-inline:auto}
+}
+@media(min-width:1180px){
+ body:not([data-phone-mode=on]) .play-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,22vw,330px);gap:14px;align-items:start}
+ body:not([data-phone-mode=on]) .notebook{position:sticky;top:10px;max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ body:not([data-phone-mode=on]) .notebook>*{margin-top:0}
+}
+.notebook{display:grid;gap:8px;align-content:start;margin-top:8px}
+@media(min-width:1180px){.notebook{margin-top:0}}
+/* Phone mode stacks children of <main> with `order`; let the wrappers dissolve. */
+[data-phone-mode=on] :is(.play-layout,.play-main,.notebook){display:contents}
+
+/* --- the stage carries the room's actions ---------------------------------- */
+.stage canvas{cursor:pointer}
+body[data-moving=true] .stage canvas{cursor:default}
+/* With a mouse, the dock (on the stage) replaces the row of buttons under it. */
+body:not([data-phone-mode=on]) .control-sheet .details>button{display:none}
+body:not([data-phone-mode=on]) .control-sheet .details>#basket-panel>#market-use{display:none}
+@media(hover:hover) and (pointer:fine){body:not([data-phone-mode=on]):not([data-lab=true]) .control-sheet .pad{display:none}}
+.control-sheet .instruction{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
+.instruction__keys{color:#d9b9a2;font-weight:400}
+@media(hover:none){.instruction__keys{display:none}}
+#spots button{min-height:34px;font-size:.76rem;padding:3px 9px;border-radius:999px;background:#5f4033}
+
+/* Talk windows always sit over the stage (phone-mode.js moves them there). */
+#stage-dialogue{display:block;position:absolute;inset:0;z-index:4;pointer-events:none}
+#stage :is(#folk-chat,#cast-chat):not([hidden]){position:absolute;inset:auto 10px 10px;width:auto;max-width:min(46rem,calc(100% - 20px));margin:0 auto;max-height:60%;overflow:auto;overscroll-behavior:contain;
+ display:flex;align-items:center;gap:10px;padding:.65rem .8rem;border-radius:12px;
+ background:rgba(42,28,26,.86);color:#fff4e5;box-shadow:0 6px 20px #170e0d70;border:1px solid #f0c49c92;backdrop-filter:blur(3px);pointer-events:auto;animation:talk-in .18s ease-out both}
+#stage #folk-chat:not([hidden])>div{flex:1 1 auto}
+#stage #folk-chat p{margin:.1rem 0 0;font-size:.95rem;line-height:1.55}
+#stage :is(#folk-name,#cast-name){color:#ffd8ad}
+#stage #cast-chat .cast-tools{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+#stage #cast-chat p{font-size:.95rem}
+@keyframes talk-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#stage :is(#folk-chat,#cast-chat){animation:none!important}}
+@media(max-width:700px){#stage :is(#folk-chat,#cast-chat):not([hidden]){flex-wrap:wrap;inset:auto 6px 6px}}
+
+/* Timetables open as a sheet over the game instead of far below it. */
+:is(#bus-card,#station-card):not([hidden]){position:fixed;z-index:9;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));margin:0 auto;width:min(460px,calc(100% - 20px));max-height:min(70dvh,460px);overflow:auto;box-shadow:0 0 0 100vmax #18111270,0 -8px 24px #170e0d80}
+/* The hallway's door list is mirrored in the dock; keep the strip for phone mode. */
+body:not([data-phone-mode=on]) #bath-passage{display:none}
+
+/* Phone: one slim row of tools that scrolls sideways instead of wrapping. */
+[data-phone-mode=on] .game-header{flex-wrap:wrap}
+[data-phone-mode=on] .hud-tools{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;margin-left:0;padding-bottom:2px;scrollbar-width:none}
+[data-phone-mode=on] .hud-tools::-webkit-scrollbar{display:none}
+[data-phone-mode=on] .hud-tools>button,[data-phone-mode=on] .hud-tools .time-switch button{min-height:36px;font-size:.74rem;padding:.15rem .55rem;flex:none}
+[data-phone-mode=on] .hud-tools .time-switch{flex:none}
+
+/* Arrival title card */
+.place-banner{position:absolute;z-index:3;top:clamp(10px,4%,28px);left:50%;transform:translateX(-50%);display:grid;justify-items:center;padding:.4rem 1.4rem .5rem;border-radius:10px;background:linear-gradient(90deg,#2a1c1a00,#2a1c1acc 18%,#2a1c1acc 82%,#2a1c1a00);color:#fff4e5;pointer-events:none;white-space:nowrap}
+.place-banner[hidden]{display:none}
+.place-banner small{font-size:.7rem;letter-spacing:.18em;color:#f3c99c}
+.place-banner strong{font:700 clamp(1.05rem,2.2vw,1.5rem)/1.3 serif;letter-spacing:.12em}
+.place-banner.is-in{animation:banner 2.2s ease both}
+@keyframes banner{0%{opacity:0;transform:translate(-50%,-6px)}12%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.place-banner.is-in{animation:none}}

@@ -1,0 +1,13 @@
+/* Contextual actions float at the bottom of the stage (desktop / landscape). */
+.action-dock{position:absolute;z-index:3;left:50%;bottom:clamp(8px,2.2%,18px);transform:translateX(-50%);display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:calc(100% - 20px);pointer-events:none}
+.action-dock[hidden]{display:none}
+.action-dock__chip{pointer-events:auto;display:inline-flex;align-items:center;gap:.45em;min-height:40px;padding:.3rem .85rem;border-radius:999px;border:1px solid #f0c49c92;background:rgba(42,28,26,.82);color:#fff4e5;font-size:.84rem;box-shadow:0 4px 14px #170e0d66;backdrop-filter:blur(3px);animation:dock-in .18s ease-out both}
+.action-dock__chip:hover{background:rgba(74,48,38,.92)}
+.action-dock__chip.is-primary{min-height:46px;padding:.35rem 1.05rem .35rem .45rem;background:#e3b079;color:#2b1c15;border-color:#fde0b7;font-size:.95rem}
+.action-dock__chip.is-primary:hover{background:#f0c592}
+.action-dock__chip kbd{display:grid;place-items:center;min-width:1.75em;height:1.75em;border-radius:50%;background:#311f18;color:#fff0d9;font:800 .8rem/1 system-ui,sans-serif}
+@keyframes dock-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.action-dock__chip{animation:none}}
+[data-phone-mode=on] .action-dock{display:none}
+/* On a touch screen the key hint means nothing. */
+@media(hover:none){.action-dock__chip kbd{display:none}.action-dock__chip.is-primary{padding-left:1.05rem}}

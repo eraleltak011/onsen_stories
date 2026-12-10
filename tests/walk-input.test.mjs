@@ -51,3 +51,14 @@ test('bath tubs: the tub rims block the floor they stand on, and the stools and 
   assert.notEqual(route(m,m.spawn,t),null,'reach '+t.join(','));
  }
 });
+test('two perpendicular held keys alternate into a diagonal, facing the newest key',()=>{
+ const open={cols:5,rows:5,projection:[[0,0],[1,0],[1,1],[0,1]],blocked:[]};
+ const first=pickHeldDirection(open,[1,3],['up','right'],undefined,{last:null});
+ assert.equal(first.dir,'right');
+ const second=pickHeldDirection(open,[2,3],['up','right'],undefined,{last:'right'});
+ assert.deepEqual(second,{dir:'up',slide:false,diagonal:true,face:'right'});
+ const third=pickHeldDirection(open,[2,2],['up','right'],undefined,{last:'up'});
+ assert.equal(third.dir,'right');
+ // Against a wall the diagonal falls back to sliding.
+ assert.deepEqual(pickHeldDirection(box,[1,1],['up','right'],undefined,{last:'up'}),{dir:'up',slide:true});
+});

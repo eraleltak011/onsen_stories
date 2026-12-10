@@ -5,11 +5,18 @@ const opposite={up:'down',down:'up',left:'right',right:'left'};
 // Held directions arrive oldest first. The newest press wins; if a wall is in
 // the way, an older held key that is not its opposite slides along the wall,
 // so holding ↑+→ into a counter keeps walking instead of stopping dead.
-export function pickHeldDirection(map,cell,held,allowed=()=>true){
+// With `last` (the previous held step), two perpendicular keys alternate, so
+// ↑+→ walks a diagonal staircase; `face` stays on the newest key meanwhile.
+export function pickHeldDirection(map,cell,held,allowed=()=>true,{last=null}={}){
  const dirs=[...held].filter(d=>deltas[d]&&allowed(d));
  const want=dirs.at(-1);
  if(!want)return null;
  const can=d=>canTraverse(map,cell,[cell[0]+deltas[d][0],cell[1]+deltas[d][1]]);
+ if(last){
+  const other=[...dirs].reverse().find(d=>d!==want&&d!==opposite[want]);
+  if(other&&last===want&&can(other)&&can(want))return {dir:other,slide:false,diagonal:true,face:want};
+  if(other&&can(want)&&can(other))return {dir:want,slide:false,diagonal:true,face:want};
+ }
  if(can(want))return {dir:want,slide:false};
  for(let i=dirs.length-2;i>=0;i--){
   const d=dirs[i];

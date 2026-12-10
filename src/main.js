@@ -1,4 +1,4 @@
-import {bathCanCross,bathLanding,isBathCollisionRoom} from './bath-collision.js';
+import {bathCanCross,bathFloorTarget,bathLanding,isBathCollisionRoom} from './bath-collision.js';
 import {mountThresholdScene,passagePose,thresholdStyle} from './threshold-scene.js';
 import './threshold-scene.css';
 import {mountStrollMusic} from './stroll-music.js';
@@ -21,6 +21,9 @@ import './dialogue-art.css';
 import {createLostStory,beats as lostBeats} from './lost-and-found.js';
 import './lost-and-found.css';
 import {mountPhoneMode} from './phone-mode.js';
+import {mountActionDock} from './action-dock.js';
+import {mountPlaceBanner} from './place-banner.js';
+import './action-dock.css';
 import {stageFrame,stageToWorld} from './portrait-stage.js';
 import './phone-mode.css';
 import {busStopAnchor,busStopHit,changingTagAnchor,composeFurniture,createScaleSettings,entryBellAnchor,fixtureMask,hallwayCurtainHit,hallwayPostcardAnchor,loungeTeaAnchor,mallBookAnchor,mountScaleCheck,officePhoneAnchor,officePhoneHit,reuseRadioAnchor,scaleProfiles,townVendAnchor} from './furniture-scale.js';
@@ -73,6 +76,7 @@ import {STEP_MS,carryOver,pickHeldDirection} from './walk-input.js';
 import {rooms} from './rooms.js';
 import {createWalkControls,keyDirection} from './walk-controls.js';
 import {bathTapTarget} from './tap-target.js';
+import './game-layout.css'; // last: the game-first layout overrides the per-feature sheets
 const $=s=>document.querySelector(s),canvas=$('#view'),g=canvas.getContext('2d');
 // The single game save (flags, money, inventory). UI reads and changes it only
 // through this object; see docs/engine-contract.md.
@@ -81,7 +85,8 @@ const homeLife=createHomeLife(gameState);
 // With ?debug in the URL, the console and the debug menu can reach the engine.
 // The wallet text follows the state at once, whoever changed it (shop, talk, debug menu).
 gameState.subscribe(change=>{if(change.type==='wallet'||change.type==='load'||change.type==='reset')queueMicrotask(refreshHome);});
-if(new URLSearchParams(location.search).has('debug'))window.konetsuchi=Object.freeze({state:gameState,items:ITEMS});
+const debug=new URLSearchParams(location.search).has('debug');
+if(debug){window.konetsuchi=Object.freeze({state:gameState,items:ITEMS});document.body.dataset.debug='true';}
 const homeWallet=$('#home-wallet');
 const music=mountStrollMusic($('#bgm-toggle')),inspection=mountInspectBubble($('#stage')),inspectButton=$('#inspect-action');
 const showExamineMarker=mountExamineMarker($('#stage'),()=>examine(true));
@@ -105,7 +110,7 @@ const marketState=createMarketState(),basketPanel=$('#basket-panel'),basketText=
 const gestureButtons=[...document.querySelectorAll('[data-gesture]')];
 let propWasAnimating=false;
 let m,P,room,visitor,casualVisitor,tealVisitor,topVisitor,cell,face='down',segment=null,queue=[],destination=null,spotTarget=null,walkTick=0,last=0,waterPulses=[];
-const picker=mountAreaPicker($('#area-picker'),{activeRoom:'town',disabled:true,availableRooms:Object.keys(rooms),onRoom(slug){if(goShortcut(slug)!==false)phone.closeShortcuts();}});
+const picker=mountAreaPicker($('#area-picker'),{activeRoom:'town',disabled:true,availableRooms:Object.keys(rooms).filter(r=>debug||!LAB_MODES[r]||new URLSearchParams(location.search).get('room')===r),onRoom(slug){if(goShortcut(slug)!==false)phone.closeShortcuts();}});
 const roomButtons=picker.roomButtons;
 const cache=new Map(),positions=new Map(),renderCache=new Map();
 const timeButtons=[...document.querySelectorAll('.time-switch button')];
@@ -357,11 +362,37 @@ function talkTo(){
 talkButton.addEventListener('click',talkTo);
 $('#cast-close').addEventListener('click',()=>closeChat());
 
-const phone=mountPhoneMode({doc:document,win:window,onChange(){needsPaint=true;},available(id){
+function actionAvailable(id){
  if(id==='game')return !!m&&!loading&&!riding&&!segment&&!queue.length;
  if(id==='cast')return chat.hidden&&!!actor&&beside(actor,cell);
  return true;
-}});
+}
+const phone=mountPhoneMode({doc:document,win:window,onChange(){needsPaint=true;},available:actionAvailable});
+// Desktop: the room's buttons float over the stage, and E / Space presses the first one.
+const placeBanner=mountPlaceBanner($('#stage'));
+const dock=mountActionDock($('#stage'),{available:id=>chat.hidden&&folkChat.hidden&&!inspection.isOpen()&&actionAvailable('game')&&actionAvailable(id)});
+// Anything open over the stage that Esc (or E with nothing else to do) should close.
+function closeOverlay(){
+ if(!timeTable.hidden||!stationCard.hidden){closeBus();return true;}
+ if(!chat.hidden){closeChat();return true;}
+ if(!folkChat.hidden){closeFolk();refreshFolk();return true;}
+ if(inspection.close())return true;
+ const map=$('#map-shortcuts');if(map.open){map.open=false;return true;}
+ return false;
+}
+// E / Space / Enter: inside a talk, its story or errand button; otherwise the dock's first action.
+function primaryAction(){
+ if(!chat.hidden){
+  if(!lostAnswer.hidden)return false; // a question is waiting for a choice
+  const inner=[lostTell,questButton].find(b=>!b.hidden&&!b.disabled);
+  if(inner)inner.click();else closeChat();
+  return true;
+ }
+ if(!folkChat.hidden||inspection.isOpen()){closeOverlay();return true;}
+ const target=dock.primary();
+ if(target){target.click();return true;}
+ return false;
+}
 
 function chooseLayers(){
  const scene=sceneFor(activeRoom),key=scene+':'+tone+(scaleProfiles[activeRoom]?':'+fixtureMask(furniture):'');
@@ -756,14 +787,17 @@ function clean(){clearHeld();}
 const controls=createWalkControls({moving:()=>Boolean(segment)});
 function clearHeld(){controls.clear();}
 function press(id,dir){if(controls.press(id,dir))step(dir);}
+let lastHeld=null;
 function walkHeld(dirs){
- const pick=pickHeldDirection(m,cell,dirs,d=>!isSide(activeRoom)||d==='left'||d==='right');
+ const pick=pickHeldDirection(m,cell,dirs,d=>!isSide(activeRoom)||d==='left'||d==='right',{last:lastHeld});
  if(!pick)return false;
  if(pick.slide&&isBathCollisionRoom(activeRoom)){
   const want=dirs.at(-1);face=want;
   if(automaticCrossing(want))return true;
  }
- step(pick.dir);return true;
+ step(pick.dir);lastHeld=pick.dir;
+ if(pick.face&&segment)face=pick.face; // a diagonal keeps looking the way of the newest key
+ return true;
 }
 function mountSpots(){
  buttons.clear();$('#spots').replaceChildren();
@@ -772,7 +806,36 @@ function mountSpots(){
   b.addEventListener('click',()=>{if(isBathCollisionRoom(activeRoom)&&same(spot.at,cell)&&automaticCrossing(face,true))return;if(!isBathCollisionRoom(activeRoom)&&spot.room&&same(spot.at,cell)&&leaveHere(exitDirection(m,spot)))return;choose(spot.at,spot);});$('#spots').append(b);buttons.set(spot.id,b);
  }
 }
+// Press and hold on the floor: after a beat, the hero keeps walking toward the pointer.
+const STEER_DELAY=230;
+let steer=null;
+function pointerCell(clientX,clientY){
+ if(!P||!m)return null;
+ const box=canvas.getBoundingClientRect();
+ const pointer=stageToWorld(currentStage(),(clientX-box.left)*canvas.width/box.width,(clientY-box.top)*canvas.height/box.height);
+ if(!pointer)return null;
+ const [u,v]=P.floor(pointer[0]/W,(isSide(activeRoom)?xy(cell)[1]:pointer[1])/H);
+ if(!Number.isFinite(u)||!Number.isFinite(v))return null;
+ const cu=Math.min(.999,Math.max(0,u)),cv=Math.min(.999,Math.max(0,v));
+ return nearWalkable(m,pathFrom(),cu*m.cols,cv*m.rows);
+}
+function steerWalk(){
+ if(!steer||riding||loading||!m||steer.room!==activeRoom)return false;
+ if(!steer.on){
+  if(performance.now()-steer.since<STEER_DELAY)return false;
+  steer.on=true;closeChat();closeFolk();inspection.close();closeBus();
+ }
+ const to=pointerCell(steer.x,steer.y);
+ if(!to||same(to,cell))return false;
+ const path=route(m,cell,to);
+ if(!path?.length)return false;
+ queue=[];destination=to;spotTarget=null;talkTarget=null;
+ start(path[0]);document.body.dataset.moving='true';
+ return Boolean(segment);
+}
 function bind(){
+ const mapPicker=$('#map-shortcuts');
+ document.addEventListener('pointerdown',e=>{if(mapPicker.open&&!mapPicker.contains(e.target)&&document.body.dataset.phoneMode!=='on')mapPicker.open=false;});
 
  for(const b of timeButtons)b.addEventListener('click',()=>setTone(b.dataset.time));
  action.addEventListener('click',touchWater);
@@ -785,8 +848,11 @@ function bind(){
  window.addEventListener('keydown',e=>{
   if(riding||loading||!m||e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLButtonElement&&e.key===' ')return;
   const k=e.key,dir=keyDirection(k);
-  if(k==='Escape'){if(!timeTable.hidden||!stationCard.hidden)closeBus();else inspection.close();return;}
-  if(k.toLowerCase()==='e'&&!e.repeat){if(doorAt())goDoor();else if(roadAt())useRoad();else if(funAt())useFun();else if(marketAt())useMarket();else if(propAt())useProp();else if(waterAt())touchWater();else examine();return;}
+  if(k==='Escape'){closeOverlay();return;}
+  const typing=e.target instanceof HTMLElement&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+  if(typing)return;
+  const onControl=e.target instanceof HTMLButtonElement||e.target instanceof HTMLAnchorElement||e.target instanceof HTMLElement&&e.target.tagName==='SUMMARY';
+  if((k.toLowerCase()==='e'||(!onControl&&(k===' '||k==='Enter')))&&!e.repeat){if(primaryAction())e.preventDefault();return;}
   if(!dir||(isSide(activeRoom)&&dir!=='left'&&dir!=='right'))return;e.preventDefault();
   press(e.code,dir);
  });
@@ -800,9 +866,18 @@ function bind(){
   b.addEventListener('click',e=>{if(e.detail===0&&!segment)step(dir);});
  }
  let down=null;
- canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY,activeRoom,e.pointerId];});
- canvas.addEventListener('pointercancel',()=>{down=null;});
+ canvas.addEventListener('pointerdown',e=>{
+  down=[e.clientX,e.clientY,activeRoom,e.pointerId];
+  if(e.button>0)return;
+  steer={id:e.pointerId,x:e.clientX,y:e.clientY,since:performance.now(),on:false,room:activeRoom,touch:e.pointerType==='touch'};
+  if(!steer.touch)try{canvas.setPointerCapture(e.pointerId);}catch{}
+ });
+ canvas.addEventListener('pointermove',e=>{if(steer?.id===e.pointerId){steer.x=e.clientX;steer.y=e.clientY;}});
+ canvas.addEventListener('pointercancel',()=>{down=null;steer=null;});
+ canvas.addEventListener('lostpointercapture',e=>{if(steer?.id===e.pointerId&&!steer.touch)steer=null;});
  canvas.addEventListener('pointerup',e=>{
+  const steered=steer?.id===e.pointerId&&steer.on;if(steer?.id===e.pointerId)steer=null;
+  if(steered){down=null;return;}
   if(riding||loading||!P){down=null;return;}
   if(!down||down[2]!==activeRoom||down[3]!==e.pointerId||Math.hypot(e.clientX-down[0],e.clientY-down[1])>(e.pointerType==='touch'?18:11)){down=null;return;}down=null;
   const box=canvas.getBoundingClientRect();
@@ -1092,9 +1167,10 @@ function frame(ms){
   }
  }
  if(!segment){
-  const input=controls.next();
+  const input=controls.next();if(!input?.held)lastHeld=null;
   if(input?.tap)step(input.tap);
   else if(input?.held&&walkHeld(input.held)){/* a held key or pad keeps walking */}
+  else if(steer&&steerWalk()){/* a held pointer keeps walking toward itself */}
   else if(queue.length)start(queue.shift());
   else if(document.body.dataset.moving==='true')finished();
   if(segment&&over)segment.t=over;
@@ -1104,7 +1180,7 @@ function frame(ms){
  heroMotion.update(dt,{moving:Boolean(segment),reduced:reduce.matches,active:ambientMotion&&outfitFor(activeRoom)==='bathwear'});
  refreshProps();refreshExtras();action.disabled=!waterAt();tapButton.hidden=!nearTap();
  if(actor&&actorImage)talkButton.disabled=loading;
- phone.update();
+ phone.update();dock.update();
  const cameraWasMoving=camera.moving;
  const cam=camera.update(...playerFoot(),dt,{reduced:reduce.matches,face});
  if(document.body.dataset.face!==face)document.body.dataset.face=face;
@@ -1197,6 +1273,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   if(landmark)describe(landmark);else finished();
   action.hidden=!m.water.length;tapButton.hidden=!nearTap();$('#map-download').href=wanted.map;
   picker.setActive(slug);
+  if(!LAB_MODES[slug])placeBanner(wanted.label,{group:AREA_GROUPS.find(a=>a.rooms.some(([id])=>id===slug))?.label??'',tone});
   people.setRoom(slug);
   delete document.body.dataset.neighborhoodEvent;
   if(slug==='bus'&&!riding)document.body.dataset.bus=busRequested?'requested':'aboard';

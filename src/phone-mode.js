@@ -20,7 +20,7 @@ export function mountPhoneMode({doc, win, available=()=>true,onChange=()=>{}}){
  const stageDialogue=doc.querySelector('#stage-dialogue');
  const boxes=['cast','folk'].map(id=>[doc.querySelector('#'+id+'-chat'),doc.querySelector('#'+id+'-anchor')]);
  let pref=new URL(win.location.href).searchParams.get('mode'),previous=null,wasOn=null;
- function closeShortcuts(){if(wasOn&&shortcuts)shortcuts.open=false;}
+ function closeShortcuts(){if(shortcuts)shortcuts.open=false;}
  if(jump&&shortcuts){
   shortcuts.addEventListener('toggle',()=>jump.setAttribute('aria-expanded',String(shortcuts.open)));
   jump.addEventListener('click',()=>{
@@ -53,10 +53,12 @@ export function mountPhoneMode({doc, win, available=()=>true,onChange=()=>{}}){
   tray.hidden=!on;toggle.setAttribute('aria-pressed',String(on));
   toggle.textContent=on?'通常表示':'スマホ縦持ち';
   if(on!==wasOn){
-   if(shortcuts)shortcuts.open=!on;
-   for(const [box,anchor] of boxes)if(box&&anchor&&stageDialogue){
+   // Talk windows sit over the stage in both layouts, so a conversation never
+   // happens below the fold. The anchors stay as a fallback when there is no stage.
+   if(shortcuts)shortcuts.open=false;
+   for(const [box,anchor] of boxes)if(box&&anchor){
     const focus=box.contains(doc.activeElement)?doc.activeElement:null;
-    if(on)stageDialogue.append(box);else anchor.after(box);
+    if(stageDialogue)stageDialogue.append(box);else anchor.after(box);
     focus?.focus({preventScroll:true});
    }
    wasOn=on;onChange(on);
