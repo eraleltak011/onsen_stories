@@ -20,9 +20,33 @@
       "frames": [
         {
           "frame": 1,
-          "key": "chouchin/float/01",
-          "file": "float/01.webp",
-          "duration_ms": 155
+          "key": "chouchin/float-cycle/01",
+          "file": "float-cycle/01.webp",
+          "duration_ms": 145
+        },
+        {
+          "frame": 2,
+          "key": "chouchin/float-cycle/02",
+          "file": "float-cycle/02.webp",
+          "duration_ms": 140
+        },
+        {
+          "frame": 3,
+          "key": "chouchin/float-cycle/03",
+          "file": "float-cycle/03.webp",
+          "duration_ms": 165
+        },
+        {
+          "frame": 4,
+          "key": "chouchin/float-cycle/04",
+          "file": "float-cycle/04.webp",
+          "duration_ms": 140
+        },
+        {
+          "frame": 5,
+          "key": "chouchin/float-cycle/05",
+          "file": "float-cycle/05.webp",
+          "duration_ms": 150
         }
       ]
     },
@@ -53,9 +77,33 @@
       "frames": [
         {
           "frame": 1,
-          "key": "chouchin/spit/01",
-          "file": "spit/01.webp",
-          "duration_ms": 106
+          "key": "chouchin/spit-sequence/01",
+          "file": "spit-sequence/01.webp",
+          "duration_ms": 85
+        },
+        {
+          "frame": 2,
+          "key": "chouchin/spit-sequence/02",
+          "file": "spit-sequence/02.webp",
+          "duration_ms": 125
+        },
+        {
+          "frame": 3,
+          "key": "chouchin/spit-sequence/03",
+          "file": "spit-sequence/03.webp",
+          "duration_ms": 70
+        },
+        {
+          "frame": 4,
+          "key": "chouchin/spit-sequence/04",
+          "file": "spit-sequence/04.webp",
+          "duration_ms": 80
+        },
+        {
+          "frame": 5,
+          "key": "chouchin/spit-sequence/05",
+          "file": "spit-sequence/05.webp",
+          "duration_ms": 110
         }
       ]
     },
@@ -89,5 +137,24 @@
       ]
     }
   },
-  "spit_note": "Fire is drawn in the spit key. No separate projectile supplied. Use without spawning another visible fire over the same area."
+  "spit_note": "spit-sequence has no baked fire. Optionally pair with the independent kitsunebi loop at frame 3. Legacy spit/01.webp still includes fire. Animation cues are not hitboxes.",
+  "legacy_keys": {
+    "float": "float/01.webp",
+    "spit": "spit/01.webp"
+  },
+  "attacks": {
+    "spit": {
+      "active_frames": [
+        3
+      ],
+      "projectile_anchor_px": [
+        126,
+        80
+      ],
+      "projectile_anchor_relative_px": [
+        30,
+        -131
+      ]
+    }
+  }
 }
