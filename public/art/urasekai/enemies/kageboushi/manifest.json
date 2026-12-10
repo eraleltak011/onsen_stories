@@ -1,0 +1,130 @@
+{
+  "id": "kageboushi",
+  "label_ja": "かげぼうし",
+  "direction": "right",
+  "canvas_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "px_axes": {
+    "x": "right",
+    "y": "down"
+  },
+  "animations": {
+    "walk": {
+      "loop": true,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "kageboushi/walk/01",
+          "file": "walk/01.webp",
+          "duration_ms": 115
+        },
+        {
+          "frame": 2,
+          "key": "kageboushi/walk/02",
+          "file": "walk/02.webp",
+          "duration_ms": 115
+        },
+        {
+          "frame": 3,
+          "key": "kageboushi/walk/03",
+          "file": "walk/03.webp",
+          "duration_ms": 115
+        },
+        {
+          "frame": 4,
+          "key": "kageboushi/walk/04",
+          "file": "walk/04.webp",
+          "duration_ms": 115
+        }
+      ]
+    },
+    "attack": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "kageboushi/attack/01",
+          "file": "attack/01.webp",
+          "duration_ms": 125
+        },
+        {
+          "frame": 2,
+          "key": "kageboushi/attack/02",
+          "file": "attack/02.webp",
+          "duration_ms": 160
+        },
+        {
+          "frame": 3,
+          "key": "kageboushi/attack/03",
+          "file": "attack/03.webp",
+          "duration_ms": 96
+        },
+        {
+          "frame": 4,
+          "key": "kageboushi/attack/04",
+          "file": "attack/04.webp",
+          "duration_ms": 155
+        }
+      ]
+    },
+    "hurt": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "kageboushi/hurt/01",
+          "file": "hurt/01.webp",
+          "duration_ms": 130
+        }
+      ]
+    },
+    "vanish": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "kageboushi/vanish/01",
+          "file": "vanish/01.webp",
+          "duration_ms": 90
+        },
+        {
+          "frame": 2,
+          "key": "kageboushi/vanish/02",
+          "file": "vanish/02.webp",
+          "duration_ms": 90
+        },
+        {
+          "frame": 3,
+          "key": "kageboushi/vanish/03",
+          "file": "vanish/03.webp",
+          "duration_ms": 95
+        },
+        {
+          "frame": 4,
+          "key": "kageboushi/vanish/04",
+          "file": "vanish/04.webp",
+          "duration_ms": 125
+        }
+      ]
+    }
+  },
+  "attack": {
+    "pose": "attack",
+    "active_frames": [
+      3
+    ],
+    "hit_rect_px": {
+      "x": 37,
+      "y": -65,
+      "w": 40,
+      "h": 43
+    },
+    "note": "Rect matches the visible distal arm at source scale. Tune in battle code; mirror when facing left."
+  }
+}

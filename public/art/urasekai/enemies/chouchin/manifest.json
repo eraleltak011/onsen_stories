@@ -1,0 +1,126 @@
+{
+  "id": "chouchin",
+  "label_ja": "ちょうちんおばけ",
+  "direction": "right",
+  "canvas_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "px_axes": {
+    "x": "right",
+    "y": "down"
+  },
+  "animations": {
+    "float": {
+      "loop": true,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "chouchin/float/01",
+          "file": "float/01.webp",
+          "duration_ms": 125
+        },
+        {
+          "frame": 2,
+          "key": "chouchin/float/02",
+          "file": "float/02.webp",
+          "duration_ms": 130
+        },
+        {
+          "frame": 3,
+          "key": "chouchin/float/03",
+          "file": "float/03.webp",
+          "duration_ms": 125
+        },
+        {
+          "frame": 4,
+          "key": "chouchin/float/04",
+          "file": "float/04.webp",
+          "duration_ms": 135
+        }
+      ]
+    },
+    "spit": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "chouchin/spit/01",
+          "file": "spit/01.webp",
+          "duration_ms": 135
+        },
+        {
+          "frame": 2,
+          "key": "chouchin/spit/02",
+          "file": "spit/02.webp",
+          "duration_ms": 145
+        },
+        {
+          "frame": 3,
+          "key": "chouchin/spit/03",
+          "file": "spit/03.webp",
+          "duration_ms": 100
+        },
+        {
+          "frame": 4,
+          "key": "chouchin/spit/04",
+          "file": "spit/04.webp",
+          "duration_ms": 200
+        }
+      ]
+    },
+    "hurt": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "chouchin/hurt/01",
+          "file": "hurt/01.webp",
+          "duration_ms": 130
+        }
+      ]
+    },
+    "vanish": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "chouchin/vanish/01",
+          "file": "vanish/01.webp",
+          "duration_ms": 85
+        },
+        {
+          "frame": 2,
+          "key": "chouchin/vanish/02",
+          "file": "vanish/02.webp",
+          "duration_ms": 85
+        },
+        {
+          "frame": 3,
+          "key": "chouchin/vanish/03",
+          "file": "vanish/03.webp",
+          "duration_ms": 105
+        },
+        {
+          "frame": 4,
+          "key": "chouchin/vanish/04",
+          "file": "vanish/04.webp",
+          "duration_ms": 140
+        }
+      ]
+    }
+  },
+  "projectile": {
+    "pose": "spit",
+    "spawn_frame": 3,
+    "id": "kitsunebi",
+    "spawn_offset_px": [
+      48,
+      -139
+    ]
+  }
+}
