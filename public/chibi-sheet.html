@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>chibi sheet</title>
+<style>body{margin:0;background:#3a3148;color:#eee;font:12px sans-serif}canvas{display:block}</style></head>
+<body><canvas id="c" width="1500" height="620"></canvas>
+<script type="module">
+import {drawChibi,heroPose,POSES,REST} from '/src/urasekai/chibi.js';
+import {HERO} from '/src/urasekai/combat.js';
+const c=document.getElementById('c'),g=c.getContext('2d');
+const shots=[
+ ['idle',{state:'idle',timer:0,walk:0},1000],['idle blink',{state:'idle',timer:0,walk:0},3300],
+ ['run 1',{state:'walk',walk:0}],['run 2',{state:'walk',walk:110}],['run 3',{state:'walk',walk:215}],['run 4',{state:'walk',walk:320}],
+ ['a1 wind',{state:'attack',combo:0,timer:80}],['a1 hit',{state:'attack',combo:0,timer:140}],['a2 wind',{state:'attack',combo:1,timer:95}],['a2 hit',{state:'attack',combo:1,timer:160}],
+ ['a3 wind',{state:'attack',combo:2,timer:150}],['a3 hit',{state:'attack',combo:2,timer:230}],
+ ['dodge',{state:'dodge',timer:100}],['dodge 2',{state:'dodge',timer:200}],['hurt',{state:'hurt',timer:60}],['down',{state:'down',timer:900}]
+];
+function draw(){
+ g.clearRect(0,0,c.width,c.height);
+ shots.forEach(([name,h,t],i)=>{
+  const x=95+(i%8)*180,y=260+Math.floor(i/8)*300;
+  g.fillStyle='rgba(255,255,255,.06)';g.fillRect(x-85,y-230,170,260);
+  g.strokeStyle='rgba(255,255,255,.25)';g.beginPath();g.moveTo(x-80,y);g.lineTo(x+80,y);g.stroke();
+  drawChibi(g,heroPose(h,t??0,HERO.combo),{x,y,k:1.5});
+  g.fillStyle='#ddd';g.fillText(name,x-80,y+22);
+ });
+}
+draw();
+</script></body></html>
