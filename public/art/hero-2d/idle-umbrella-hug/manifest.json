@@ -1,0 +1,54 @@
+{
+  "id": "casual/idle-umbrella-hug",
+  "direction": "right",
+  "mirror_left": true,
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "loop": false,
+  "duration_ms": 2480,
+  "frames": [
+    {
+      "key": "casual/idle-umbrella-hug/right/01",
+      "file": "right/01.webp",
+      "phase": "rest",
+      "duration_ms": 1160
+    },
+    {
+      "key": "casual/idle-umbrella-hug/right/02",
+      "file": "right/02.webp",
+      "phase": "lift",
+      "duration_ms": 140
+    },
+    {
+      "key": "casual/idle-umbrella-hug/right/03",
+      "file": "right/03.webp",
+      "phase": "hug",
+      "duration_ms": 150
+    },
+    {
+      "key": "casual/idle-umbrella-hug/right/04",
+      "file": "right/04.webp",
+      "phase": "smile",
+      "duration_ms": 740
+    },
+    {
+      "key": "casual/idle-umbrella-hug/right/03",
+      "file": "right/03.webp",
+      "phase": "hug-return",
+      "duration_ms": 130
+    },
+    {
+      "key": "casual/idle-umbrella-hug/right/02",
+      "file": "right/02.webp",
+      "phase": "lower",
+      "duration_ms": 160
+    }
+  ],
+  "note": "Optional idle gesture only; keep the normal idle state and cancel this gesture on movement."
+}

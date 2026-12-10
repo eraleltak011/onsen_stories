@@ -4,7 +4,11 @@ export const ANCHOR=[96,211];
 // The casual pack is drawn at this scale next to the town (see hero-pack.js: size/220*199/172).
 export const HERO_K=165/220*199/172;
 
-const HERO_ANIMS=['guard','run','attack1','attack2','attack3','dodge','hurt','down','getup'];
+const Q=typeof location!=='undefined'?new URL(location.href).searchParams:new URLSearchParams();
+// ?hero=2d: dot's 2D pack (guard / walk / run / idle-umbrella-hug); every other motion stays on the casual set
+const TWO_D=['guard','walk','run','idle-umbrella-hug'];
+export const HERO_2D=Q.get('hero')==='2d';
+const HERO_ANIMS=['guard','run','attack1','attack2','attack3','dodge','hurt','down','getup',...(HERO_2D?['walk','idle-umbrella-hug']:[])];
 const ENEMIES=['kageboushi','chouchin','bakegitsune','kitsunebi'];
 const sets={hero:{},kageboushi:null,chouchin:null,bakegitsune:null,kitsunebi:null};
 let loading=null;
@@ -19,8 +23,9 @@ export function loadSprites(){
  loading??=Promise.allSettled([
   ...HERO_ANIMS.map(async a=>{
    // ?hero=claude uses blender/hero_action.py's frames; ?rig dot's rig preview (guard / run only)
-   const q=typeof location!=='undefined'?new URL(location.href).searchParams:new URLSearchParams();
-   const base=q.get('hero')==='claude'?`./art/hero-claude/${a}/`
+   const q=Q;
+   const base=HERO_2D&&TWO_D.includes(a)?`./art/hero-2d/${a}/`
+    :q.get('hero')==='claude'?`./art/hero-claude/${a}/`
     :q.has('rig')&&['guard','run'].includes(a)?`./art/hero-rig-preview/${a}/`:`./art/hero/casual/${a}/`;
    const m=await json(base+'manifest.json');
    const fr=frames(m.frames,base);

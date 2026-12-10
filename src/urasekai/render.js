@@ -7,7 +7,7 @@ import {drawPixelHero,pixelHeroPose} from './pixel-hero.js';
 import {drawCelHero,celHeroPose} from './cel-hero.js';
 const HERO_STYLE=typeof location!=='undefined'?new URL(location.href).searchParams.get('hero'):null;
 const CHIBI=HERO_STYLE==='chibi';
-import {loadSprites,heroAnim,enemyAnim,enemyScale,playAt,stretchAt,phasedAt,drawFrame,HERO_K} from './sprites.js';
+import {HERO_2D,loadSprites,heroAnim,enemyAnim,enemyScale,playAt,stretchAt,phasedAt,drawFrame,HERO_K} from './sprites.js';
 
 export const VIEW_W=ALLEY.view,VIEW_H=540;
 const FLOOR_TOP=300,FLOOR_K=1.25;
@@ -238,9 +238,17 @@ function paintUmbrella(ctx,{angle,reach,open}){
 }
 
 // dot's action frames, timed to the battle states.
+let idleSince=null;
 function heroFrame(h,t){
+ if(h.state!=='idle')idleSince=null;
  switch(h.state){
-  case 'walk':return playAt(heroAnim('run'),h.walk);
+  case 'walk':return HERO_2D&&Math.abs(h.vx)<1?playAt(heroAnim('walk'),h.walk):playAt(heroAnim('run'),h.walk);
+  case 'idle':{
+   // 2D pack: after 3 s of standing still, hug the umbrella once, then every 7 s
+   const hug=HERO_2D&&heroAnim('idle-umbrella-hug');
+   if(hug){idleSince??=t;const i=t-idleSince-3000;if(i>=0&&i%7000<2480)return playAt(hug,i%7000);}
+   return playAt(heroAnim('guard'),t);
+  }
   case 'attack':{const s=HERO.combo[h.combo];return phasedAt(heroAnim('attack'+(h.combo+1)),h.timer,s.active,s.ms);}
   case 'dodge':return stretchAt(heroAnim('dodge'),h.timer,HERO.dodge.ms);
   case 'hurt':return playAt(heroAnim('hurt'),h.timer);
