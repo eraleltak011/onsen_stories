@@ -1,0 +1,32 @@
+{
+  "id": "landing-dust",
+  "canvas_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "layer_hint": "foreground",
+  "mirror": "none",
+  "loop": false,
+  "frames": [
+    {
+      "file": "01.webp",
+      "duration_ms": 58
+    },
+    {
+      "file": "02.webp",
+      "duration_ms": 73
+    },
+    {
+      "file": "03.webp",
+      "duration_ms": 84
+    },
+    {
+      "file": "04.webp",
+      "duration_ms": 102
+    }
+  ]
+}

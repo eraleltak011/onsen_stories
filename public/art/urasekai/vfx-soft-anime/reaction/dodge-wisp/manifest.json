@@ -1,0 +1,32 @@
+{
+  "id": "dodge-wisp",
+  "canvas_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "layer_hint": "behind",
+  "mirror": "with-movement",
+  "loop": false,
+  "frames": [
+    {
+      "file": "01.webp",
+      "duration_ms": 48
+    },
+    {
+      "file": "02.webp",
+      "duration_ms": 55
+    },
+    {
+      "file": "03.webp",
+      "duration_ms": 60
+    },
+    {
+      "file": "04.webp",
+      "duration_ms": 69
+    }
+  ]
+}
