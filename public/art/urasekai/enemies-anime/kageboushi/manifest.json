@@ -27,13 +27,31 @@
       ]
     },
     "walk": {
-      "loop": false,
+      "loop": true,
       "frames": [
         {
           "frame": 1,
-          "key": "kageboushi/walk/01",
-          "file": "walk/01.webp",
-          "duration_ms": 128
+          "key": "kageboushi/walk-cycle/01",
+          "file": "walk-cycle/01.webp",
+          "duration_ms": 95
+        },
+        {
+          "frame": 2,
+          "key": "kageboushi/walk-cycle/02",
+          "file": "walk-cycle/02.webp",
+          "duration_ms": 94
+        },
+        {
+          "frame": 3,
+          "key": "kageboushi/walk-cycle/03",
+          "file": "walk-cycle/03.webp",
+          "duration_ms": 101
+        },
+        {
+          "frame": 4,
+          "key": "kageboushi/walk-cycle/04",
+          "file": "walk-cycle/04.webp",
+          "duration_ms": 111
         }
       ]
     },
@@ -53,9 +71,35 @@
       "frames": [
         {
           "frame": 1,
-          "key": "kageboushi/attack/01",
-          "file": "attack/01.webp",
-          "duration_ms": 95
+          "key": "kageboushi/attack-sequence/01",
+          "file": "attack-sequence/01.webp",
+          "duration_ms": 144,
+          "phase": "windup",
+          "active": false
+        },
+        {
+          "frame": 2,
+          "key": "kageboushi/attack-sequence/02",
+          "file": "attack-sequence/02.webp",
+          "duration_ms": 155,
+          "phase": "windup",
+          "active": false
+        },
+        {
+          "frame": 3,
+          "key": "kageboushi/attack-sequence/03",
+          "file": "attack-sequence/03.webp",
+          "duration_ms": 95,
+          "phase": "active",
+          "active": true
+        },
+        {
+          "frame": 4,
+          "key": "kageboushi/attack-sequence/04",
+          "file": "attack-sequence/04.webp",
+          "duration_ms": 283,
+          "phase": "recovery",
+          "active": false
         }
       ]
     },
@@ -89,5 +133,21 @@
       ]
     }
   },
-  "attack_note": "Attack extension key only. Choose timing / bounds using the existing game code; no anticipation and recover supplied."
+  "attack_note": "Windup, active and recovery illustration cels. Third cel is active for renderer phasing; actual reach and timing stay owned by combat code.",
+  "previous_key_poses": {
+    "walk": "walk/01.webp",
+    "attack": "attack/01.webp"
+  },
+  "completed_sequences": [
+    "walk",
+    "attack",
+    "vanish"
+  ],
+  "attacks": {
+    "attack": {
+      "active_frames": [
+        3
+      ]
+    }
+  }
 }
