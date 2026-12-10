@@ -853,6 +853,8 @@ function bind(){
   if(typing)return;
   const onControl=e.target instanceof HTMLButtonElement||e.target instanceof HTMLAnchorElement||e.target instanceof HTMLElement&&e.target.tagName==='SUMMARY';
   if((k.toLowerCase()==='e'||(!onControl&&(k===' '||k==='Enter')))&&!e.repeat){if(primaryAction())e.preventDefault();return;}
+  if(k.toLowerCase()==='m'&&!e.repeat){const map=$('#map-shortcuts');map.open=!map.open;if(map.open)map.querySelector('[aria-selected=true]')?.focus({preventScroll:true});return;}
+  if(/^[1-5]$/.test(k)&&!e.repeat){const b=document.querySelector('#hero-actions [data-gesture="'+['wave','bow','stretch','dab','skip'][k-1]+'"]');if(b&&!b.hidden&&!b.disabled)b.click();return;}
   if(!dir||(isSide(activeRoom)&&dir!=='left'&&dir!=='right'))return;e.preventDefault();
   press(e.code,dir);
  });
