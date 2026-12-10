@@ -1,6 +1,6 @@
 // Reflect existing gameplay buttons rather than copying game rules into a second UI.
 export const PHONE_PRIMARY_ACTIONS=Object.freeze([
- ['ride','#bus-board'],['portal','#door-use'],['passage','#passage-links button'],
+ ['ride','#bus-board'],['torii','#torii-enter'],['portal','#door-use'],['passage','#passage-links button'],
  ['story','#lost-tell'],['errand','#cast-quest'],['errand-item','#errand-prop'],['market','#market-use'],
  ['facility','#facility-use'],['road','#road-use'],['wardrobe','#wardrobe'],['prop','#prop-toggle'],
  ['event','#neighborhood-event'],['photo','#photo-capture'],

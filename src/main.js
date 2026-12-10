@@ -59,6 +59,7 @@ import './people.css';
 import {paintNeighborhoodAmbient} from './neighborhood-ambient.js';
 import {createNeighborhoodEvents,eventNear,playNeighborhoodEvent,paintNeighborhoodEvents,neighborhoodEventMoving} from './neighborhood-events.js';
 import './area-picker.css';
+import {toriiNear,mountToriiGate} from './urasekai/entry.js';
 import {createFacilityState,facilityAt,useFacility,facilityMoving,paintFacility,stationBoard,arrivingAt} from './facilities.js';
 import {createRoadside,roadsideAt,roadmapAction,roadsideMoving,busStops,paintVendor,paintRamune,paintBusSign} from './roadside.js';
 import {createMarketState,marketAction,applyMarketAction,marketBasket} from './market.js';
@@ -112,6 +113,7 @@ const funState=createFacilityState(),funButton=$('#facility-use'),journey=$('#bu
 const stationCard=$('#station-card'),busStrip=$('#bus-strip');let riding=false;
 const initialBound=new URL(location.href).searchParams.get('bound');let busBound=initialBound==='town'?'town':'station',busRequested=false;
 const arrivalLabel=()=>busBound==='town'?'湯屋前':'こね土中央駅';
+const toriiButton=$('#torii-enter');
 const roadState=createRoadside(),roadButton=$('#road-use'),timeTable=$('#bus-card'),busRows=$('#bus-rows');
 const marketState=createMarketState(),basketPanel=$('#basket-panel'),basketText=$('#basket-text'),marketButton=$('#market-use'),doorButton=$('#door-use');
 const gestureButtons=[...document.querySelectorAll('[data-gesture]')];
@@ -781,6 +783,7 @@ function refreshExtras(){
  const visible=activeRoom==='market',p=marketAt(),d=doorAt(),k=marketBasket(marketState),road=roadAt(),fun=funAt();
  funButton.hidden=!fun;if(fun&&funButton.textContent!==fun.label)funButton.textContent=fun.label;
  roadButton.hidden=!road;if(road&&roadButton.textContent!==road.label)roadButton.textContent=road.label;
+ toriiButton.hidden=!(activeRoom==='town'&&toriiNear(m,cell));
  basketPanel.hidden=!(visible||(k.wrapped&&['town','entry'].includes(activeRoom)));marketButton.hidden=!p;marketButton.disabled=!p||p.disabled;
  if(basketText.textContent!==k.label)basketText.textContent=k.label;
  if(p&&marketButton.textContent!==p.label)marketButton.textContent=p.label;
@@ -891,12 +894,13 @@ function bind(){
  action.addEventListener('click',touchWater);
  propButton.addEventListener('click',useProp);wardrobeButton.addEventListener('click',useWardrobe);
  doorButton.addEventListener('click',goDoor);marketButton.addEventListener('click',useMarket);roadButton.addEventListener('click',useRoad);
+ mountToriiGate(toriiButton,{stage:$('#stage'),state:gameState,clean,onReturn(){needsPaint=true;canvas.focus?.({preventScroll:true});}});
  $('#bus-close').addEventListener('click',()=>{closeBus();if(!roadButton.hidden)roadButton.focus({preventScroll:true});});
  busButton.addEventListener('click',()=>ride('station'));funButton.addEventListener('click',useFun);
  $('#station-close').addEventListener('click',()=>{closeBus();if(!funButton.hidden)funButton.focus({preventScroll:true});});
  for(const b of gestureButtons)b.addEventListener('click',()=>gesture(b.dataset.gesture));
  window.addEventListener('keydown',e=>{
-  if(riding||loading||!m||e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLButtonElement&&e.key===' ')return;
+  if(document.body.dataset.urasekai||riding||loading||!m||e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLButtonElement&&e.key===' ')return;
   const k=e.key,dir=keyDirection(k);
   if(k==='Escape'){closeOverlay();return;}
   const typing=e.target instanceof HTMLElement&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));

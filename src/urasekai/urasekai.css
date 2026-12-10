@@ -1,0 +1,17 @@
+.urasekai{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:#0d0918;overflow:hidden;}
+.urasekai__view{width:100%;height:100%;object-fit:contain;display:block;outline:none;image-rendering:auto;}
+.urasekai__help{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);margin:0;padding:4px 12px;border-radius:999px;
+ background:rgba(16,10,28,.6);color:#e8dcc8;font-size:12px;white-space:nowrap;pointer-events:none;}
+.urasekai__help kbd{font:inherit;padding:0 4px;border-radius:4px;background:rgba(255,255,255,.14);}
+.urasekai__pad{display:none;}
+@media (pointer:coarse){
+ .urasekai__help{display:none;}
+ .urasekai__pad{display:flex;position:absolute;inset:auto 10px 10px 10px;justify-content:space-between;align-items:flex-end;pointer-events:none;}
+ .urasekai__pad button{pointer-events:auto;touch-action:none;border:0;border-radius:50%;background:rgba(240,230,210,.22);color:#fff;font-weight:700;}
+ .urasekai__dpad{display:grid;grid-template:repeat(3,44px)/repeat(3,44px);gap:2px;}
+ .urasekai__dpad [data-u-dir=up]{grid-area:1/2;}.urasekai__dpad [data-u-dir=left]{grid-area:2/1;}
+ .urasekai__dpad [data-u-dir=right]{grid-area:2/3;}.urasekai__dpad [data-u-dir=down]{grid-area:3/2;}
+ .urasekai__buttons{display:flex;gap:12px;}
+ .urasekai__buttons button{width:68px;height:68px;font-size:14px;}
+ .urasekai__buttons [data-u-act=attack]{width:80px;height:80px;background:rgba(232,83,62,.5);}
+}
