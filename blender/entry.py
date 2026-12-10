@@ -274,6 +274,14 @@ meta = {
     },
     'anchors': {'entryBell': [round(bell[0] * 1440), round(bell[1] * 811)]},
 }
+# the two noren panels sway a little from the rod (hanging sway patches, src/ambient.js)
+_pw = (DOOR_X1 - DOOR_X0 - 0.1) / 2
+_sway = []
+for i in range(2):
+    b = clay.screen_box(scene, cam, [(x, BY0 - 0.25, z) for x in (DOOR_X0 + 0.05 + i * _pw, DOOR_X0 + 0.05 + (i + 1) * _pw)
+                                     for z in (NZ - 1.6, NZ)])
+    _sway.append([b[0], b[1], round(b[2] - b[0], 4), round(b[3] - b[1], 4), 2.2, 0.6 + i * 0.5, 1])
+meta['ambient'] = {'rocks': _sway, 'lamps': []}
 print('PROJECTION', proj)
 print('BLOCKED', blocked)
 clay.write_outputs('entry', 'entry', scene, data, meta, BG, PREVIEW)

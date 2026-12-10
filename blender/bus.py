@@ -321,4 +321,9 @@ panes = []
 for x0, x1 in (WINDOWS[0], WINDOWS[1], WINDOWS[4]):
     a, b = R.S((x0 + 0.05, D, WZ1 - 0.05)), R.S((x1 - 0.05, D, WZ0 + 0.05))
     panes.append([round(a[0], 3), round(a[1], 3), round(b[0], 3), round(b[1], 3)])
+# ambient: the roadside runs past the windows, sun patches cross the floor, the straps swing together
+R.passing([(x0 + 0.05, D, WZ0 + 0.05, x1 - 0.05, D, WZ1 - 0.05) for x0, x1 in WINDOWS],
+          floor=(2.5, 1.0, FZ, 23.0, D - 3.0, FZ), speed=0.3, direction=-1)
+for i, x in enumerate((7.2, 9.6, 14.6, 17.0)):
+    R.sway(x - 0.4, GRY - 0.1, TOP - 2.75, x + 0.4, GRY + 0.1, TOP - 1.2, amp=2.2, phase=i * 0.25, hang=True)
 R.finish(spots, spawn=src_map['spawn'], extra={'panes': panes})

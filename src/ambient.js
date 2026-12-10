@@ -43,24 +43,33 @@ const style={
  }
 };
 Object.assign(style,blenderAmbient); // Blender rooms: no painted-plate patches, lamps from the scene
-function patch(image,W,H,[x,y,w,h,amplitude,phase]){
+function patch(image,W,H,[x,y,w,h,amplitude,phase,hang=0]){
+ if(hang){x-=w*.32;w*=1.64;y-=h*.05;h*=1.14;} // a hanging cloth's own edges stay inside the opaque middle
  const px=Math.round(x*W),py=Math.round(y*H),pw=Math.round(w*W),ph=Math.round(h*H);
  const c=document.createElement('canvas');c.width=pw;c.height=ph;const g=c.getContext('2d');
  g.drawImage(image,px,py,pw,ph,0,0,pw,ph);
+ if(hang){                                   // fade only sideways: a short margin below the hem, nothing more
+  g.globalCompositeOperation='destination-in';const f=g.createLinearGradient(0,0,pw,0);
+  f.addColorStop(0,'#fff0');f.addColorStop(.18,'#fff');f.addColorStop(.82,'#fff');f.addColorStop(1,'#fff0');
+  g.fillStyle=f;g.fillRect(0,0,pw,ph);return {c,px,py,pw,ph,amplitude,phase,hang};
+ }
  g.globalCompositeOperation='destination-in';g.save();g.translate(pw/2,ph/2);g.scale(pw*.5,ph*.5);
  const fade=g.createRadialGradient(0,0,.24,0,0,1);fade.addColorStop(0,'#fff');fade.addColorStop(.72,'#fff');fade.addColorStop(1,'#fff0');
  g.fillStyle=fade;g.fillRect(-1,-1,2,2);g.restore();
- return {c,px,py,pw,ph,amplitude,phase};
+ return {c,px,py,pw,ph,amplitude,phase,hang};
 }
 export function prepareAmbient(image,slug,W,H){
- const s=style[slug];return s?{s,layers:s.rocks.map(p=>patch(image,W,H,p))}:null;
+ const s=style[slug];return s?{s,layers:(s.rocks??[]).map(p=>patch(image,W,H,p))}:null;
 }
-function rock(g,{c,px,py,pw,ph,amplitude,phase},t){
+// Rooted things (tree canopies) swing most at the top; hanging things (noren, lanterns, straps)
+// pivot at the top and swing most at the bottom.
+function rock(g,{c,px,py,pw,ph,amplitude,phase,hang},t){
  const sway=amplitude*(S(t*1.28+phase)*.76+S(t*.49+phase*1.7)*.35);
  const dy=C(t*1.1+phase)*Math.abs(amplitude)*.17;
  for(let i=0;i<11;i++){
   const from=Math.round(i*ph/11),end=Math.round((i+1)*ph/11),top=1-i/11;
-  g.drawImage(c,0,from,pw,end-from,px+sway*(.16+top*.93),py+from+dy,pw,end-from);
+  const reach=hang?(i+.5)/11:.16+top*.93;
+  g.drawImage(c,0,from,pw,end-from,px+sway*reach,py+from+(hang?dy*.4*reach:dy),pw,end-from);
  }
 }
 function lit(g,x,y,r,alpha){
@@ -167,14 +176,62 @@ function belts(g,list,W,H,t){
   }
  }
 }
-export function paintAmbient(g,ambient,W,H,t,night=false){
+// Machine bulbs (plate px points): 'chase' runs a lit wave along the list, 'twinkle' gives each
+// bulb its own slow clock so a row of machines blinks out of step.
+function bulbs(g,list,W,H,t){
+ const X=W/1440,Y=H/811;
+ g.save();g.globalCompositeOperation='screen';
+ for(const b of list){
+  const r=(b.r??10)*X,[cr,cg,cb]=b.rgb??[255,226,170],sp=b.speed??1;
+  for(const [k,[x,y]] of b.pts.entries()){
+   let on;
+   if(b.mode==='twinkle'){const p=unit(t*sp*.3+unit(k*.6180339+.21));on=.12+.88*(p<.18?Math.sin(p/.18*PI):0);}
+   else on=.14+.86*Math.max(0,Math.cos(2*PI*(k/(b.period??5)-t*sp)))**6;
+   const u=x*X,v=y*Y,a=g.createRadialGradient(u,v,0,u,v,r);
+   a.addColorStop(0,`rgba(${cr},${cg},${cb},${on})`);a.addColorStop(.3,`rgba(${cr},${cg},${cb},${.55*on})`);a.addColorStop(1,`rgba(${cr},${cg},${cb},0)`);
+   g.fillStyle=a;g.fillRect(u-r,v-r,2*r,2*r);
+  }
+ }
+ g.restore();
+}
+// Scenery running past a moving vehicle's windows (normalized pane rects): roadside bushes and
+// utility poles slide backwards at two depths, and patches of sun sweep across the floor.
+function passing(g,p,W,H,t){
+ const dir=p.dir??-1,v=(p.speed??.3)*W,L=W*1.5,X=W/1440;
+ const top=Math.min(...p.panes.map(q=>q[1]))*H,bot=Math.max(...p.panes.map(q=>q[1]+q[3]))*H,ph=bot-top;
+ const run=(base,rate)=>((base*L+dir*t*v*rate)%L+L)%L-.25*W;
+ g.save();g.beginPath();for(const [x,y,w,h] of p.panes)g.rect(x*W,y*H,w*W,h*H);g.clip();
+ for(let k=0;k<3;k++){                                  // poles + crossarms, mid distance
+  const x=run(k/3+.11,1);g.fillStyle='rgba(78,70,64,.5)';
+  g.fillRect(x,top-4,6*X,ph+8);g.fillRect(x-18*X,top+ph*.14,42*X,4*X);g.fillRect(x-12*X,top+ph*.24,30*X,3*X);
+ }
+ for(let k=0;k<7;k++){                                  // bushes right outside, fastest and blurred
+  const x=run(unit(k*.6180339),1.9),rx=(46+unit(k*.37)*60)*X,ry=rx*(.55+unit(k*.71)*.3),y=bot-ry*.35;
+  for(const [o,al] of [[0,.72],[-dir*rx*.35,.3],[-dir*rx*.7,.14]]){
+   const a=g.createRadialGradient(x+o,y,0,x+o,y,rx);
+   a.addColorStop(0,`rgba(40,72,38,${al})`);a.addColorStop(.7,`rgba(46,80,40,${al*.8})`);a.addColorStop(1,'rgba(46,80,40,0)');
+   g.save();g.translate(x+o,y);g.scale(1,ry/rx);g.translate(-x-o,-y);g.fillStyle=a;g.fillRect(x+o-rx,y-rx,2*rx,2*rx);g.restore();
+  }
+ }
+ g.restore();
+ if(p.floor){
+  const [fx,fy,fw,fh]=p.floor;g.save();g.beginPath();g.rect(fx*W,fy*H,fw*W,fh*H);g.clip();g.globalCompositeOperation='screen';
+  for(let k=0;k<3;k++){
+   const x=run(k/3+.4,.7),w=(90+unit(k*.43)*120)*X,sk=fh*H*.35;
+   const a=g.createLinearGradient(x,0,x+w,0);a.addColorStop(0,'rgba(255,236,190,0)');a.addColorStop(.5,'rgba(255,236,190,.12)');a.addColorStop(1,'rgba(255,236,190,0)');
+   g.fillStyle=a;g.beginPath();g.moveTo(x,fy*H);g.lineTo(x+w,fy*H);g.lineTo(x+w-sk,(fy+fh)*H);g.lineTo(x-sk,(fy+fh)*H);g.closePath();g.fill();
+  }
+  g.restore();
+ }
+}
+export function paintAmbient(g,ambient,W,H,t,night=false,parked=false){
  if(!ambient)return;
  const {s,layers}=ambient;
  for(const layer of layers)rock(g,layer,t);
  if(s.reeds)reedShadows(g,s,W,H,t);
  if(s.shafts&&!night)sunlight(g,W,H,s.shafts,t);
  g.save();g.globalCompositeOperation='screen';
- for(const [i,[x,y,r]] of s.lamps.entries()){
+ for(const [i,[x,y,r]] of (s.lamps??[]).entries()){
   const flicker=.15+.044*S(t*2.1+i*2.31)+.027*S(t*3.9+i*.59)+.018*S(t*1.14+i);
   lit(g,x*W,y*H,r*W,flicker*(night?1.36:1));
  }
@@ -184,4 +241,6 @@ export function paintAmbient(g,ambient,W,H,t,night=false){
  if(s.wind2)floaters(g,s.wind2,W,H,t);
  if(s.dust)motes(g,s.dust,W,H,t);
  if(s.belts)belts(g,s.belts,W,H,t);
+ if(s.bulbs)bulbs(g,s.bulbs,W,H,t);
+ if(s.passing&&!parked)passing(g,s.passing,W,H,t);
 }

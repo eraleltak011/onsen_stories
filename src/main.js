@@ -1179,7 +1179,7 @@ function render(ms){
  if(ambientEver){
   paintSurface(g,surfaceLayer,t);
   if(groveLayer)paintGrove(g,groveLayer,t);
-  if(ambientLayer)paintAmbient(g,ambientLayer,W,H,t,tone==='night');
+  if(ambientLayer)paintAmbient(g,ambientLayer,W,H,t,tone==='night',activeRoom==='bus'&&busRequested);
  }
  if(ambientMotion&&!reduce.matches){
   const options={night:tone==='night',bellAnchor},scene=sceneFor(activeRoom);
