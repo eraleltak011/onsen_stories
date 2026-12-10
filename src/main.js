@@ -2,6 +2,7 @@ import {bathCanCross,bathFloorTarget,bathLanding,isBathCollisionRoom} from './ba
 import {mountThresholdScene,passagePose,thresholdStyle} from './threshold-scene.js';
 import './threshold-scene.css';
 import {mountStrollMusic} from './stroll-music.js';
+import {mountRoadside} from './roadside-life.js';
 import {mountInspectBubble} from './inspect-bubble.js';
 import './inspect-bubble.css';
 import './examine-marker.css';
@@ -9,7 +10,7 @@ import './narrative.css';
 import {inspectableAt,overheadAnchor,markerPosition,mountExamineMarker} from './examine-marker.js';
 import {walkPortal,exitDirection} from './walk-portals.js';
 import {rideFor,rideHero,playRide} from './rides.js';
-import {blenderRooms} from './blender-art.js';
+import {blenderAmbient,blenderRooms} from './blender-art.js';
 const BLENDER_LIFE=new Set(['entry','bath','outdoor','sauna']); // life-bath cases with Blender data
 import {paintSteam} from './steam.js';
 import {seatsFor,seatAt,paintSeat,preloadSeats,sitFoot,propsFor,paintPropSprite} from './seats.js';
@@ -88,7 +89,11 @@ gameState.subscribe(change=>{if(change.type==='wallet'||change.type==='load'||ch
 const debug=new URLSearchParams(location.search).has('debug');
 if(debug){window.konetsuchi=Object.freeze({state:gameState,items:ITEMS});document.body.dataset.debug='true';}
 const homeWallet=$('#home-wallet');
-const music=mountStrollMusic($('#bgm-toggle')),inspection=mountInspectBubble($('#stage')),inspectButton=$('#inspect-action');
+const music=mountStrollMusic($('#bgm-toggle')),roadside=mountRoadside();
+// Street sounds (canal, swings, the passing car) follow the BGM switch; this click is the gesture that may start audio.
+$('#bgm-toggle')?.addEventListener('click',e=>roadside.setEnabled(e.currentTarget.getAttribute('aria-pressed')==='true'));
+document.addEventListener('visibilitychange',()=>roadside.suspend(document.hidden));
+const inspection=mountInspectBubble($('#stage')),inspectButton=$('#inspect-action');
 const showExamineMarker=mountExamineMarker($('#stage'),()=>examine(true));
 const status=$('#current'),note=$('#spot-note'),action=$('#interact'),live=$('#action-note');
 const buttons=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -1153,6 +1158,17 @@ function paintHoverName(){
  g.beginPath();g.roundRect(-w/2,-14,w,28,14);g.fill();g.stroke();
  g.fillStyle='#fff4e5';g.fillText(who.name,0,1);g.restore();
 }
+// The town swings' sway (a hanging rock from the Blender export), so creaks land on its turning points.
+let swingRock=null;
+function swingSway(t){
+ if(activeRoom!=='town')return null;
+ if(!swingRock||swingRock.room!==m){
+  const [sx,sy]=xy([45.5,20]),u=sx/W,v=sy/H;
+  const rocks=(blenderAmbient.town?.rocks??[]).filter(r=>r[6]&&u>=r[0]&&u<=r[0]+r[2]&&v>=r[1]-.05&&v<=r[1]+r[3]+.05);
+  swingRock={room:m,phase:rocks[0]?.[5]??0};
+ }
+ return {t,phase:swingRock.phase};
+}
 function currentStage(){
  return stageFrame(camera.current,{worldWidth:W,worldHeight:H,viewWidth:VIEW_W,viewHeight:VIEW_H,portrait:document.body.dataset.phoneMode==='on',
   centered:document.body.dataset.camera==='center'&&!LAB_MODES[activeRoom],foot:playerFoot()});
@@ -1227,6 +1243,7 @@ function render(ms){
  if(crowd&&folkArt)for(const guest of crowd.people){
   const [gx,gy]=folkFoot(guest);painters.push([gy,()=>paintFolk(guest,gx,gy,ms)]);
  }
+ const car=activeRoom==='town'?roadside.painter(g,{toPx:xy,night:tone==='night'}):null;if(car)painters.push(car);
  painters.sort((a,b)=>a[0]-b[0]);for(const [,draw] of painters)draw();
  foreground(painters.at(-1)[0]);
  paintHoverName();
@@ -1265,6 +1282,9 @@ function frame(ms){
  phone.update();dock.update();
  const cameraWasMoving=camera.moving;
  const cam=camera.update(...playerFoot(),dt,{reduced:reduce.matches,face});
+ const carMoving=roadside.update(dt,{room:activeRoom,hero:cell,toPx:xy,view:{x:cam.x,w:VIEW_W/cam.zoom},moving:ambientMotion&&!reduce.matches,
+  people:[cell,segment?.to,...(crowd?.people??[]).flatMap(p=>[p.cell,p.walk?.to])].filter(Boolean),swing:swingSway(ambientClock/1000)});
+ const carTrace=roadside.car?roadside.car.at.map(v=>v.toFixed(1)).join(','):'';if((document.body.dataset.roadsideCar??'')!==carTrace)document.body.dataset.roadsideCar=carTrace;
  if(document.body.dataset.face!==face)document.body.dataset.face=face;
  const cameraKey=[cam.x.toFixed(2),cam.y.toFixed(2),cam.zoom].join(',');if(document.body.dataset.cameraView!==cameraKey)document.body.dataset.cameraView=cameraKey;
  updateInspectMarker();
@@ -1275,7 +1295,7 @@ function frame(ms){
  const manualChanged=isManual||wasManualGesture;
  wasManualGesture=isManual;
  const propMoving=manualChanged||facilityMoving(funState,activeRoom,ms)||propsAnimating(propState,activeRoom,ms)||(ambientMotion&&!reduce.matches&&neighborhoodEventMoving(events,activeRoom,ms))||(activeRoom==='town'&&roadsideMoving(roadState,ms));
- if(needsPaint||doorMoving()||didMove||crowdMoving||segment||camera.moving||cameraWasMoving||waterPulses.length||heroMotion.animating||propMoving||propWasAnimating||(ambientMotion&&ms-lastDraw>=32)){
+ if(needsPaint||doorMoving()||didMove||crowdMoving||carMoving||segment||camera.moving||cameraWasMoving||waterPulses.length||heroMotion.animating||propMoving||propWasAnimating||(ambientMotion&&ms-lastDraw>=32)){
    render(ms);lastDraw=ms;needsPaint=false;
  }
  propWasAnimating=propMoving;requestAnimationFrame(frame);

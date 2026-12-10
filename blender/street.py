@@ -886,6 +886,67 @@ R.cam.data.shift_y -= (PLATE_H - 811) / 2 / PLATE_W
 shift_world(SOUTH)
 
 
+if '--car-sprites' in sys.argv:
+    # Sprites for the kei car that drives along the road in the game (src/roadside-audio.js draws it):
+    # the same car, side-on, nose to the camera and tail to the camera, rendered by the street camera
+    # with everything else hidden, cropped to its alpha and saved with its ground anchor.
+    import numpy as np
+    from mathutils import Vector
+    others = [o for o in bpy.data.objects if o.type == 'MESH']
+    views = {'side': (20.0, SOUTH + 4.0, math.pi / 2), 'front': (39.0, 6.0, 0.0), 'back': (37.6, 4.0, math.pi)}
+    for o in others:
+        o.hide_render = True
+    out_dir = os.path.join(clay.DEMO, 'public', 'art', 'sprites')
+    os.makedirs(out_dir, exist_ok=True)
+    meta = {}
+    sc = R.scene
+    sc.render.film_transparent = True
+    sc.render.resolution_percentage = 100
+    for view, (x, y, rot) in views.items():
+        before = set(bpy.data.objects)
+        kei_car(f'sprite_{view}', 0.0, 0.0, car_cols[0])
+        pivot = bpy.data.objects.new(f'sprite_{view}_pivot', None)
+        sc.collection.objects.link(pivot)
+        for o in set(bpy.data.objects) - before - {pivot}:
+            o.parent = pivot
+        pivot.location, pivot.rotation_euler.z = (x, y, 0.0), rot
+        bpy.context.view_layer.update()
+        pts = [o.matrix_world @ Vector(c) for o in pivot.children for c in o.bound_box]
+        box = clay.px_rect(sc, R.cam, [tuple(v) for v in pts], pad=10, W=PLATE_W, H=PLATE_H)
+        bx, by, bw, bh = box
+        r = sc.render
+        r.use_border, r.use_crop_to_border = True, True
+        r.border_min_x, r.border_max_x = bx / PLATE_W, (bx + bw) / PLATE_W
+        r.border_min_y, r.border_max_y = 1 - (by + bh) / PLATE_H, 1 - by / PLATE_H
+        path = os.path.join(clay.DEMO, 'out', f'town-car-{view}.png')
+        r.filepath = path
+        r.image_settings.file_format, r.image_settings.color_mode = 'PNG', 'RGBA'
+        bpy.ops.render.render(write_still=True)
+        img = bpy.data.images.load(path)
+        w, h = img.size
+        a = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(a)
+        bpy.data.images.remove(img)
+        a = a.reshape(h, w, 4)
+        ys, xs = np.nonzero(a[:, :, 3] > 0.02)
+        x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+        part = a[y0:y1, x0:x1].copy()
+        o = bpy.data.images.new(f'car_{view}', x1 - x0, y1 - y0, alpha=True)
+        o.pixels.foreach_set(part.ravel())
+        o.filepath_raw, o.file_format = os.path.join(out_dir, f'town-car-{view}.webp'), 'WEBP'
+        sc.render.image_settings.quality = 92
+        o.save()
+        foot = R.px((x, y, 0.0))
+        left, top = bx + x0, by + (h - y1)                     # Blender rows run bottom-up
+        meta[view] = {'w': int(x1 - x0), 'h': int(y1 - y0), 'anchor': [int(foot[0] - left), int(foot[1] - top)]}
+        for c in list(pivot.children):
+            c.hide_render = True
+        print('CAR SPRITE', view, meta[view])
+    with open(os.path.join(out_dir, 'town-car.json'), 'w') as f:
+        json.dump(meta, f)
+    sys.exit(0)
+
+
 def resolve(v):
     if isinstance(v, tuple) and len(v) == 2 and v[0] == 'px':
         return R.px((v[1][0], v[1][1] + SOUTH) + tuple(v[1][2:]))
