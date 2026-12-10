@@ -4,6 +4,7 @@ import {ALLEY,HERO,ENEMY_KINDS,SECTIONS,swingBox,seeded} from './combat.js';
 import {drawPack,preloadPack} from '../hero-pack.js';
 import {drawChibi,heroPose} from './chibi.js';
 import {drawPixelHero,pixelHeroPose} from './pixel-hero.js';
+import {drawCelHero,celHeroPose} from './cel-hero.js';
 const HERO_STYLE=typeof location!=='undefined'?new URL(location.href).searchParams.get('hero'):null;
 const CHIBI=HERO_STYLE==='chibi';
 import {loadSprites,heroAnim,enemyAnim,enemyScale,playAt,stretchAt,phasedAt,drawFrame,HERO_K} from './sprites.js';
@@ -296,6 +297,7 @@ function paintHero(ctx,b,cam,t){
  const h=b.hero,x=h.x-cam,y=groundY(h.z),s=depthScale(h.z),f=h.face;
  shadow(ctx,x,h.z,26*s);
  const blink=h.inv>0&&h.state!=='dodge'&&h.state!=='down'&&Math.floor(t/70)%2===0;
+ if(HERO_STYLE==='cel'){drawCelHero(ctx,celHeroPose(h,t,HERO.combo),{x,y,face:f,k:s,alpha:blink?.45:1,flash:h.flash>0});return;}
  if(HERO_STYLE==='pixel'){drawPixelHero(ctx,pixelHeroPose(h,t,HERO.combo),{x,y,face:f,alpha:blink?.45:1,flash:h.flash>0});return;}
  if(CHIBI){drawChibi(ctx,heroPose(h,t,HERO.combo),{x,y,face:f,k:s,alpha:blink?.45:1,flash:h.flash>0});return;}
  if(drawFrame(ctx,heroFrame(h,t),x,y,{face:f,k:HERO_K*s,alpha:blink?.45:1,filter:h.flash>0?'brightness(1.9) saturate(.4)':'none'}))return;
