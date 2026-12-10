@@ -1,0 +1,50 @@
+{
+ "id": "casual/attack1",
+ "outfit": "casual",
+ "direction": "right",
+ "mirror_left": true,
+ "frame_px": [
+  192,
+  240
+ ],
+ "anchor_px": [
+  96,
+  211
+ ],
+ "loop": false,
+ "frames": [
+  {
+   "key": "casual/attack1/right/01",
+   "file": "right/01.webp",
+   "frame": 1,
+   "duration_ms": 90,
+   "phase": "windup",
+   "active": false
+  },
+  {
+   "key": "casual/attack1/right/02",
+   "file": "right/02.webp",
+   "frame": 2,
+   "duration_ms": 70,
+   "phase": "windup",
+   "active": false
+  },
+  {
+   "key": "casual/attack1/right/03",
+   "file": "right/03.webp",
+   "frame": 3,
+   "duration_ms": 90,
+   "phase": "active",
+   "active": true
+  },
+  {
+   "key": "casual/attack1/right/04",
+   "file": "right/04.webp",
+   "frame": 4,
+   "duration_ms": 95,
+   "phase": "recovery",
+   "active": false
+  }
+ ],
+ "source": "blender/hero_action.py"
+}

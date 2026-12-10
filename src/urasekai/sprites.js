@@ -18,7 +18,11 @@ async function json(url){const r=await fetch(url);if(!r.ok)throw Error(url+' '+r
 export function loadSprites(){
  loading??=Promise.allSettled([
   ...HERO_ANIMS.map(async a=>{
-   const base=`./art/hero/casual/${a}/`,m=await json(base+'manifest.json');
+   // ?hero=claude uses blender/hero_action.py's frames; ?rig dot's rig preview (guard / run only)
+   const q=typeof location!=='undefined'?new URL(location.href).searchParams:new URLSearchParams();
+   const base=q.get('hero')==='claude'?`./art/hero-claude/${a}/`
+    :q.has('rig')&&['guard','run'].includes(a)?`./art/hero-rig-preview/${a}/`:`./art/hero/casual/${a}/`;
+   const m=await json(base+'manifest.json');
    const fr=frames(m.frames,base);
    for(const i of m.hit_frames_1_based??[])if(fr[i-1])fr[i-1].active=true;
    sets.hero[a]={frames:fr,loop:!!m.loop};

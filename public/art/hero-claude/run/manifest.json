@@ -1,0 +1,54 @@
+{
+ "id": "casual/run",
+ "outfit": "casual",
+ "direction": "right",
+ "mirror_left": true,
+ "frame_px": [
+  192,
+  240
+ ],
+ "anchor_px": [
+  96,
+  211
+ ],
+ "loop": true,
+ "frames": [
+  {
+   "key": "casual/run/right/01",
+   "file": "right/01.webp",
+   "frame": 1,
+   "duration_ms": 78
+  },
+  {
+   "key": "casual/run/right/02",
+   "file": "right/02.webp",
+   "frame": 2,
+   "duration_ms": 73
+  },
+  {
+   "key": "casual/run/right/03",
+   "file": "right/03.webp",
+   "frame": 3,
+   "duration_ms": 72
+  },
+  {
+   "key": "casual/run/right/04",
+   "file": "right/04.webp",
+   "frame": 4,
+   "duration_ms": 78
+  },
+  {
+   "key": "casual/run/right/05",
+   "file": "right/05.webp",
+   "frame": 5,
+   "duration_ms": 73
+  },
+  {
+   "key": "casual/run/right/06",
+   "file": "right/06.webp",
+   "frame": 6,
+   "duration_ms": 72
+  }
+ ],
+ "source": "blender/hero_action.py"
+}
