@@ -5,6 +5,8 @@
 <script type="module">
 import {drawChibi,heroPose,POSES,REST} from '/src/urasekai/chibi.js';
 import {HERO} from '/src/urasekai/combat.js';
+import {drawPixelHero,pixelHeroPose} from '/src/urasekai/pixel-hero.js';
+const PIXEL=new URL(location.href).searchParams.has('pixel');
 const c=document.getElementById('c'),g=c.getContext('2d');
 const shots=[
  ['idle',{state:'idle',timer:0,walk:0},1000],['idle blink',{state:'idle',timer:0,walk:0},3300],
@@ -19,7 +21,7 @@ function draw(){
   const x=95+(i%8)*180,y=260+Math.floor(i/8)*300;
   g.fillStyle='rgba(255,255,255,.06)';g.fillRect(x-85,y-230,170,260);
   g.strokeStyle='rgba(255,255,255,.25)';g.beginPath();g.moveTo(x-80,y);g.lineTo(x+80,y);g.stroke();
-  drawChibi(g,heroPose(h,t??0,HERO.combo),{x,y,k:1.5});
+  if(PIXEL)drawPixelHero(g,pixelHeroPose({timer:0,walk:0,...h},t??0,HERO.combo),{x,y});else drawChibi(g,heroPose(h,t??0,HERO.combo),{x,y,k:1.5});
   g.fillStyle='#ddd';g.fillText(name,x-80,y+22);
  });
 }
