@@ -23,7 +23,7 @@ export const ENEMY_KINDS=Object.freeze({
  chochin:{label:'ちょうちんおばけ',hp:2,speed:80,width:34,height:70,float:78,keep:280,windup:720,recover:900,damage:1,
   shot:{speed:250,life:2600,radius:14},stunMs:420,weight:.8,drop:.5},
  kitsune:{label:'化けぎつね',hp:24,speed:120,width:64,height:118,reach:96,depth:40,windup:620,active:160,recover:560,damage:2,
-  dash:{windup:760,speed:560,ms:520,damage:2},stunMs:240,weight:3,drop:0,boss:true}
+  dash:{windup:760,speed:560,ms:520,damage:2},stunMs:240,weight:3,drop:0,boss:true,vanishMs:1100}
 });
 
 // Sections of the alley. Reaching `trigger` spawns the wave and shuts the alley at `gate`
@@ -202,7 +202,7 @@ function updateEnemy(b,e,dt,free){
      b.shots.push({x:e.x+dir*20,z:e.z,y:k.float*.6,vx:dx/len*k.shot.speed,vz:dz/len*k.shot.speed*.6,life:k.shot.life,r:k.shot.radius});
      emit(b,'shot');e.state='recover';e.timer=0;
     }else if(e.dashing){e.state='dash';e.timer=0;e.vx=e.face*k.dash.speed;e.hit=new Set();emit(b,'dash');}
-    else{e.state='strike';e.timer=0;e.hit=new Set();}
+    else{e.state='strike';e.timer=0;e.hit=new Set();e.lastMove='strike';}
    }
    break;
   case 'strike':
@@ -213,7 +213,7 @@ function updateEnemy(b,e,dt,free){
    break;
   case 'dash':
    if(!e.hit.has('hero')&&Math.abs(dz)<=k.depth&&Math.abs(dx)<=k.width*.6){e.hit.add('hero');hurtHero(b,k.dash.damage,e.x);}
-   if(e.timer>=k.dash.ms){e.state='recover';e.timer=0;e.vx=0;e.dashing=false;}
+   if(e.timer>=k.dash.ms){e.state='recover';e.timer=0;e.vx=0;e.dashing=false;e.lastMove='dash';}
    break;
   case 'recover':e.vx*=Math.pow(.001,dt);if(e.timer>=k.recover){e.state='walk';e.timer=0;e.cool=(ENEMY_KINDS[e.kind].boss?200:300)+b.rng()*450;}break;
   default:{// walk
@@ -280,7 +280,7 @@ export function step(b,dt,input={}){
  heroSwing(b);
  const free=attackers(b,b.section>=2?3:2);
  for(const e of b.enemies)updateEnemy(b,e,dt,free.has(e.id));
- b.enemies=b.enemies.filter(e=>!(e.state==='vanish'&&e.timer>=520));
+ b.enemies=b.enemies.filter(e=>!(e.state==='vanish'&&e.timer>=(ENEMY_KINDS[e.kind].vanishMs??520)));
  updateShots(b,dt);updatePickups(b,dt);
  for(const p of b.props)p.flash=Math.max(0,p.flash-dt*1000);
  for(const f of b.fx)f.t+=dt*1000;

@@ -71,7 +71,7 @@ test('clearing the last section wins',()=>{
  run(b,100,{mx:1});
  assert.equal(b.section,SECTIONS.length-1);
  for(const e of b.enemies)e.hp=0,e.state='vanish',e.timer=0;
- run(b,600);
+ run(b,1200);
  assert.equal(b.phase,'won');
 });
 

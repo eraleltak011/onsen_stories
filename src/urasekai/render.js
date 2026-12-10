@@ -2,6 +2,7 @@
 // the casual hero pack (stand / walk) with pose transforms for the swings and the dodge.
 import {ALLEY,HERO,ENEMY_KINDS,SECTIONS,swingBox,seeded} from './combat.js';
 import {drawPack,preloadPack} from '../hero-pack.js';
+import {loadSprites,heroAnim,enemyAnim,enemyScale,playAt,stretchAt,phasedAt,drawFrame,HERO_K} from './sprites.js';
 
 export const VIEW_W=ALLEY.view,VIEW_H=540;
 const FLOOR_TOP=300,FLOOR_K=1.25;
@@ -20,7 +21,7 @@ function sprite(path){
 const propSprite=p=>sprite(`./art/urasekai/props/${PROP_ART[p.kind]}-${p.broken?'broken':'intact'}.webp`);
 const pickupSprite=p=>sprite(`./art/urasekai/pickups/${p.kind}.webp`);
 export function preloadUrasekai(){
- preloadPack('casual/');
+ preloadPack('casual/');loadSprites();
  for(const k of Object.values(PROP_ART))for(const st of ['intact','broken'])sprite(`./art/urasekai/props/${k}-${st}.webp`);
  for(const k of ['milk','coin'])sprite(`./art/urasekai/pickups/${k}.webp`);
 }
@@ -195,10 +196,67 @@ function paintUmbrella(ctx,{angle,reach,open}){
  ctx.restore();
 }
 
+// dot's action frames, timed to the battle states.
+function heroFrame(h,t){
+ switch(h.state){
+  case 'walk':return playAt(heroAnim('run'),h.walk);
+  case 'attack':{const s=HERO.combo[h.combo];return phasedAt(heroAnim('attack'+(h.combo+1)),h.timer,s.active,s.ms);}
+  case 'dodge':return stretchAt(heroAnim('dodge'),h.timer,HERO.dodge.ms);
+  case 'hurt':return playAt(heroAnim('hurt'),h.timer);
+  case 'down':return playAt(heroAnim('down'),h.timer);
+  default:return playAt(heroAnim('guard'),t);
+ }
+}
+function enemyFrame(e,t){
+ const k=ENEMY_KINDS[e.kind];
+ if(e.kind==='kage'){
+  const id='kageboushi',hit=[k.windup,k.windup+k.active],total=k.windup+k.active+k.recover;
+  switch(e.state){
+   case 'enter':return stretchAt(enemyAnim(id,'vanish'),420-Math.min(419,e.timer),420);
+   case 'windup':return phasedAt(enemyAnim(id,'attack'),e.timer,hit,total);
+   case 'strike':return phasedAt(enemyAnim(id,'attack'),k.windup+e.timer,hit,total);
+   case 'recover':return phasedAt(enemyAnim(id,'attack'),hit[1]+e.timer,hit,total);
+   case 'stun':return playAt(enemyAnim(id,'hurt'),e.timer);
+   case 'vanish':return stretchAt(enemyAnim(id,'vanish'),e.timer,520);
+   default:return playAt(enemyAnim(id,'walk'),t+e.id*97);
+  }
+ }
+ if(e.kind==='chochin'){
+  const id='chouchin',hit=[k.windup,k.windup+100],total=k.windup+400;
+  switch(e.state){
+   case 'enter':return stretchAt(enemyAnim(id,'vanish'),420-Math.min(419,e.timer),420);
+   case 'windup':return phasedAt(enemyAnim(id,'spit'),e.timer,hit,total);
+   case 'recover':if(e.timer<400)return phasedAt(enemyAnim(id,'spit'),k.windup+e.timer,hit,total);break;
+   case 'stun':return playAt(enemyAnim(id,'hurt'),e.timer);
+   case 'vanish':return stretchAt(enemyAnim(id,'vanish'),e.timer,520);
+  }
+  return playAt(enemyAnim(id,'float'),t+e.id*131);
+ }
+ const id='bakegitsune',d=k.dash;
+ const charge=[d.windup,d.windup+d.ms],chargeTotal=d.windup+d.ms+k.recover;
+ const sweep=[k.windup,k.windup+k.active],sweepTotal=k.windup+k.active+k.recover;
+ switch(e.state){
+  case 'windup':return e.dashing?phasedAt(enemyAnim(id,'charge'),e.timer,charge,chargeTotal):phasedAt(enemyAnim(id,'tail-sweep'),e.timer,sweep,sweepTotal);
+  case 'dash':return phasedAt(enemyAnim(id,'charge'),d.windup+e.timer,charge,chargeTotal);
+  case 'strike':return phasedAt(enemyAnim(id,'tail-sweep'),k.windup+e.timer,sweep,sweepTotal);
+  case 'recover':return e.lastMove==='dash'?phasedAt(enemyAnim(id,'charge'),charge[1]+e.timer,charge,chargeTotal):phasedAt(enemyAnim(id,'tail-sweep'),sweep[1]+e.timer,sweep,sweepTotal);
+  case 'stun':return playAt(enemyAnim(id,'hurt'),e.timer);
+  case 'vanish':return stretchAt(enemyAnim(id,'restore'),e.timer,k.vanishMs);
+  default:return playAt(enemyAnim(id,'idle'),t);
+ }
+}
+const enemyArt={kage:'kageboushi',chochin:'chouchin',kitsune:'bakegitsune'};
+function paintEnemySprite(ctx,e,x,y,s,t){
+ const fr=enemyFrame(e,t);
+ const alpha=e.state==='vanish'&&e.kind!=='kitsune'?Math.max(0,1-e.timer/520*.5):1;
+ return drawFrame(ctx,fr,x,y,{face:e.face,k:HERO_K*s*enemyScale(enemyArt[e.kind]),alpha,filter:e.flash?'brightness(1.8)':'none'});
+}
+
 function paintHero(ctx,b,cam,t){
  const h=b.hero,x=h.x-cam,y=groundY(h.z),s=depthScale(h.z),f=h.face;
  shadow(ctx,x,h.z,26*s);
  const blink=h.inv>0&&h.state!=='dodge'&&h.state!=='down'&&Math.floor(t/70)%2===0;
+ if(drawFrame(ctx,heroFrame(h,t),x,y,{face:f,k:HERO_K*s,alpha:blink?.45:1,filter:h.flash>0?'brightness(1.9) saturate(.4)':'none'}))return;
  if(blink)ctx.globalAlpha=.45;
  const view=f>0?'right':'left';
  let key=`casual/stand/${view}`,pose={sway:0,lift:0,lean:0,breathe:0};
@@ -355,6 +413,7 @@ function paintPickup(ctx,p,x,y,t){
 }
 
 function paintShot(ctx,sh,x,y,t){
+ if(drawFrame(ctx,playAt(enemyAnim('kitsunebi','loop'),t),x,y,{face:Math.sign(sh.vx)||1,k:HERO_K}))return;
  const fy=y-sh.y,fl=1+Math.sin(t/40)*.15;
  ctx.save();ctx.globalCompositeOperation='lighter';
  const g=ctx.createRadialGradient(x,fy,1,x,fy,sh.r*2.2*fl);
@@ -403,7 +462,8 @@ export function paintBattle(ctx,b,t,ui={}){
   const x=e.x-cam,y=groundY(e.z),s=depthScale(e.z),k=ENEMY_KINDS[e.kind];
   items.push([e.z,()=>{
    shadow(ctx,x,e.z,k.width*.9*s,e.kind==='chochin'?.25:.42);
-   if(e.kind==='kage')paintKage(ctx,e,x,y,s,t);else if(e.kind==='chochin')paintChochin(ctx,e,x,y,s,t);else paintKitsune(ctx,e,x,y,s,t);
+   if(paintEnemySprite(ctx,e,x,y,s,t)){}
+   else if(e.kind==='kage')paintKage(ctx,e,x,y,s,t);else if(e.kind==='chochin')paintChochin(ctx,e,x,y,s,t);else paintKitsune(ctx,e,x,y,s,t);
   }]);
  }
  items.push([b.hero.z+.01,()=>paintHero(ctx,b,cam,t)]);
