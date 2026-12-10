@@ -8,7 +8,7 @@ import {drawCelHero,celHeroPose} from './cel-hero.js';
 const HERO_STYLE=typeof location!=='undefined'?new URL(location.href).searchParams.get('hero'):null;
 const CHIBI=HERO_STYLE==='chibi';
 import {paintSky2d,paintStreet2d,foreStone2d,forePole2d,prop2d,pickup2d} from './painted-bg.js';
-import {HERO_2D,loadSprites,heroAnim,enemyAnim,enemyScale,playAt,stretchAt,phasedAt,drawFrame,HERO_K} from './sprites.js';
+import {HERO_2D,loadSprites,heroAnim,enemyAnim,enemyScale,enemyIsAnime,playAt,stretchAt,phasedAt,drawFrame,HERO_K} from './sprites.js';
 
 export const VIEW_W=ALLEY.view,VIEW_H=540;
 // ?hero=2d also paints the alley to match dot's 2D pack (&bg=clay keeps the clay street)
@@ -300,7 +300,55 @@ function enemyFrame(e,t){
  }
 }
 const enemyArt={kage:'kageboushi',chochin:'chouchin',kitsune:'bakegitsune'};
+// dot's soft-anime enemies come as one key pose per state: pick the pose, then move it by hand
+// (bob, squash and stretch, lean, shake, fade) so it still reads as animation.
+function enemyPose2d(e,t){
+ const id=enemyArt[e.kind],k=ENEMY_KINDS[e.kind],pose=n=>enemyAnim(id,n)?.frames[0]??null;
+ const ph=t/1000+e.id*.7,moving=Math.hypot(e.vx,e.vz)>8,o={sx:1,sy:1,rot:0,lift:0,alpha:1,dx:0};
+ const ease=v=>Math.min(1,Math.max(0,v));
+ if(e.state==='stun'){const sh=Math.sin(e.timer/22)*(1-ease(e.timer/k.stunMs));return {fr:pose('hurt'),...o,dx:sh*4,rot:-.06};}
+ if(e.kind==='kage'){
+  switch(e.state){
+   case 'enter':{const p=ease(e.timer/420);return {fr:pose('idle'),...o,sy:.3+.7*p,sx:1.3-.3*p,alpha:p};}
+   case 'vanish':{const p=ease(e.timer/520);return {fr:pose('hurt'),...o,sy:1-.8*p,sx:1+.5*p,alpha:1-p};}
+   case 'windup':{const p=ease(e.timer/k.windup);return {fr:pose('idle'),...o,sy:1-.12*p,sx:1+.08*p,rot:-.12*p,dx:Math.sin(e.timer/30)*p*1.5};}
+   case 'strike':return {fr:pose('attack'),...o,sx:1.12,sy:.94,rot:.08};
+   case 'recover':return {fr:pose(e.timer<180?'attack':'idle'),...o,sy:1+.04*Math.sin(e.timer/60)};
+   default:return moving?{fr:pose('walk'),...o,lift:Math.abs(Math.sin(ph*7))*5,sy:1-.05*Math.abs(Math.cos(ph*7)),rot:.04}
+    :{fr:pose('idle'),...o,sy:1+.03*Math.sin(ph*3),sx:1-.02*Math.sin(ph*3)};
+  }
+ }
+ if(e.kind==='chochin'){
+  const bob=Math.sin(ph*2.6)*6;
+  switch(e.state){
+   case 'enter':{const p=ease(e.timer/420);return {fr:pose('float'),...o,alpha:p,lift:bob-20*(1-p)};}
+   case 'vanish':{const p=ease(e.timer/520);return {fr:pose('hurt'),...o,alpha:1-p,rot:p*1.2,lift:-p*30};}
+   case 'windup':{const p=ease(e.timer/k.windup);return {fr:pose('float'),...o,lift:bob,sx:1+.14*p+.03*Math.sin(e.timer/25),sy:1+.14*p};}
+   case 'recover':if(e.timer<400)return {fr:pose('spit'),...o,lift:bob,sx:.94,sy:1.04,rot:-.05};break;
+  }
+  return {fr:pose(moving?'glide':'float'),...o,lift:bob,rot:moving?.08:Math.sin(ph*1.3)*.05};
+ }
+ const d=k.dash;
+ switch(e.state){
+  case 'windup':{
+   const p=ease(e.timer/(e.dashing?d.windup:k.windup));
+   return e.dashing?{fr:pose('charge'),...o,sy:1-.1*p,sx:1+.06*p,dx:-p*10,rot:-.03*p}
+    :{fr:pose('idle'),...o,sy:1-.08*p,rot:-.1*p,dx:-p*6};
+  }
+  case 'dash':return {fr:pose('charge'),...o,sx:1.12,sy:.92,lift:Math.abs(Math.sin(e.timer/40))*4};
+  case 'strike':{const p=ease(e.timer/k.active);return {fr:pose('charge'),...o,rot:.12-.24*p,sx:1.08,dx:10*Math.sin(p*Math.PI)};}
+  case 'recover':return {fr:pose('idle'),...o,sy:1+.03*Math.sin(e.timer/80)};
+  case 'vanish':{const p=ease(e.timer/k.vanishMs);return {fr:pose(p<.25?'hurt':'restore'),...o,alpha:p<.7?1:1-(p-.7)/.3,lift:p>.25?(p-.25)*20:0};}
+  default:return moving?{fr:pose('idle'),...o,lift:Math.abs(Math.sin(ph*6))*4,rot:.03}
+   :{fr:pose('idle'),...o,sy:1+.02*Math.sin(ph*2.4),sx:1-.012*Math.sin(ph*2.4)};
+ }
+}
 function paintEnemySprite(ctx,e,x,y,s,t){
+ const id=enemyArt[e.kind];
+ if(enemyIsAnime(id)){
+  const p=enemyPose2d(e,t);
+  return drawFrame(ctx,p.fr,x+p.dx*e.face,y,{face:e.face,k:HERO_K*s*enemyScale(id),alpha:p.alpha,sx:p.sx,sy:p.sy,rot:p.rot,lift:p.lift,filter:e.flash?'brightness(1.8)':'none'});
+ }
  const fr=enemyFrame(e,t);
  const alpha=e.state==='vanish'&&e.kind!=='kitsune'?Math.max(0,1-e.timer/520*.5):1;
  return drawFrame(ctx,fr,x,y,{face:e.face,k:HERO_K*s*enemyScale(enemyArt[e.kind]),alpha,filter:e.flash?'brightness(1.8)':'none'});
@@ -473,6 +521,20 @@ function paintPickup(ctx,p,x,y,t){
 }
 
 function paintShot(ctx,sh,x,y,t){
+ if(PAINTED){
+  // a soft violet fox-fire like the one in the lantern's spit pose; hidden for its first moments,
+  // while the spit pose itself still shows the flame at the mouth
+  const age=ENEMY_KINDS.chochin.shot.life-sh.life;if(age<160)return;
+  const fy=y-sh.y,dir=Math.sign(sh.vx)||1,fl=1+Math.sin(t/50)*.1;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const g=ctx.createRadialGradient(x,fy,1,x,fy,sh.r*2.4*fl);g.addColorStop(0,'rgba(220,200,255,.7)');g.addColorStop(1,'rgba(150,110,240,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,fy,sh.r*2.4*fl,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.save();ctx.translate(x,fy);ctx.scale(dir,1);
+  ctx.beginPath();ctx.moveTo(10,0);ctx.bezierCurveTo(10,9,-6,11,-10,3);ctx.quadraticCurveTo(-22,-2+Math.sin(t/60)*4,-30,-8);ctx.quadraticCurveTo(-16,-6,-12,-10);ctx.bezierCurveTo(-6,-14,10,-10,10,0);ctx.closePath();
+  ctx.fillStyle='#b9a2f2';ctx.fill();ctx.strokeStyle='#5a4290';ctx.lineWidth=1.8;ctx.stroke();
+  ctx.fillStyle='#f2ecff';ctx.beginPath();ctx.ellipse(2,-1,5,4,0,0,Math.PI*2);ctx.fill();
+  ctx.restore();return;
+ }
  if(drawFrame(ctx,playAt(enemyAnim('kitsunebi','loop'),t),x,y,{face:Math.sign(sh.vx)||1,k:HERO_K}))return;
  const fy=y-sh.y,fl=1+Math.sin(t/40)*.15;
  ctx.save();ctx.globalCompositeOperation='lighter';

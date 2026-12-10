@@ -1,0 +1,64 @@
+{
+  "id": "chouchin",
+  "label_ja": "ちょうちんおばけ",
+  "style": "soft-anime-2d",
+  "facing": "right",
+  "canvas_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "poses_are_keyframes": true,
+  "full_frame_sequences_included": false,
+  "source_sheet": "lantern.png",
+  "animations": {
+    "float": {
+      "loop": true,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "chouchin/float/01",
+          "file": "float/01.webp",
+          "duration_ms": 155
+        }
+      ]
+    },
+    "glide": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "chouchin/glide/01",
+          "file": "glide/01.webp",
+          "duration_ms": 132
+        }
+      ]
+    },
+    "hurt": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "chouchin/hurt/01",
+          "file": "hurt/01.webp",
+          "duration_ms": 144
+        }
+      ]
+    },
+    "spit": {
+      "loop": false,
+      "frames": [
+        {
+          "frame": 1,
+          "key": "chouchin/spit/01",
+          "file": "spit/01.webp",
+          "duration_ms": 106
+        }
+      ]
+    }
+  },
+  "spit_note": "Fire is drawn in the spit key. No separate projectile supplied. Use without spawning another visible fire over the same area."
+}

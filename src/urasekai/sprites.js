@@ -33,7 +33,9 @@ export function loadSprites(){
    sets.hero[a]={frames:fr,loop:!!m.loop};
   }),
   ...ENEMIES.map(async id=>{
-   const base=`./art/urasekai/enemies/${id}/`,m=await json(base+'manifest.json'),anims={};
+   // ?hero=2d: dot's soft-anime key poses (one frame per pose); the fox-fire has none and stays
+   const anime=HERO_2D&&id!=='kitsunebi';
+   const base=anime?`./art/urasekai/enemies-anime/${id}/`:`./art/urasekai/enemies/${id}/`,m=await json(base+'manifest.json'),anims={};
    for(const [name,a] of Object.entries(m.animations)){
     const fr=frames(a.frames,base);
     const hits=m.attacks?.[name]?.active_frames??(m.attack?.pose===name?m.attack.active_frames:[]);
@@ -41,7 +43,7 @@ export function loadSprites(){
     if(m.projectile?.pose===name&&fr[m.projectile.spawn_frame-1])fr[m.projectile.spawn_frame-1].active=true;
     anims[name]={frames:fr,loop:!!a.loop};
    }
-   sets[id]={anims,scale:m.suggested_draw_scale_relative_to_hero??1,meta:m};
+   sets[id]={anims,scale:m.suggested_draw_scale_relative_to_hero??m.recommended_draw_scale_relative_to_hero??1,meta:m,anime};
   })
  ]);
  return loading;
@@ -51,6 +53,7 @@ const ready=img=>img&&img.complete&&img.naturalWidth>0;
 export const heroAnim=name=>sets.hero[name]??null;
 export const enemyAnim=(id,name)=>sets[id]?.anims[name]??null;
 export const enemyScale=id=>sets[id]?.scale??1;
+export const enemyIsAnime=id=>!!sets[id]?.anime;
 
 // A looping or once-through animation at its own pace.
 export function playAt(anim,ms,{speed=1}={}){
@@ -80,10 +83,11 @@ export function phasedAt(anim,ms,[a0,a1],total){
 }
 
 // Draw a frame standing on (x,y), facing +1 right / -1 left, at scale k.
-export function drawFrame(ctx,frame,x,y,{face=1,k=HERO_K,alpha=1,filter='none',lift=0}={}){
+// sx / sy stretch about the foot, rot tilts (radians, toward facing).
+export function drawFrame(ctx,frame,x,y,{face=1,k=HERO_K,alpha=1,filter='none',lift=0,sx=1,sy=1,rot=0}={}){
  if(!frame||!ready(frame.img))return false;
  ctx.save();ctx.globalAlpha*=alpha;if(filter!=='none')ctx.filter=filter;
- ctx.translate(x,y-lift);ctx.scale(face*k,k);
+ ctx.translate(x,y-lift);if(rot)ctx.rotate(rot*face);ctx.scale(face*k*sx,k*sy);
  ctx.drawImage(frame.img,-ANCHOR[0],-ANCHOR[1]);
  ctx.restore();
  return true;
