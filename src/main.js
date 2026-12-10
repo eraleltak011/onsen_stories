@@ -409,7 +409,7 @@ function actionAvailable(id){
 const phone=mountPhoneMode({doc:document,win:window,onChange(){needsPaint=true;},available:actionAvailable});
 // Desktop: the room's buttons float over the stage, and E / Space presses the first one.
 const placeBanner=mountPlaceBanner($('#stage'));
-const dock=mountActionDock($('#stage'),{available:id=>chat.hidden&&folkChat.hidden&&!inspection.isOpen()&&actionAvailable('game')&&actionAvailable(id)});
+const dock=mountActionDock($('#stage'),{available:id=>chat.hidden&&folkChat.hidden&&!inspection.isOpen()&&timeTable.hidden&&stationCard.hidden&&actionAvailable('game')&&actionAvailable(id)});
 // Anything open over the stage that Esc (or E with nothing else to do) should close.
 function closeOverlay(){
  if(!timeTable.hidden||!stationCard.hidden){closeBus();return true;}
@@ -917,9 +917,7 @@ function bind(){
  canvas.addEventListener('pointermove',e=>{
   if(steer?.id===e.pointerId){steer.x=e.clientX;steer.y=e.clientY;}
   if(e.pointerType!=='mouse'||!P)return;
-  const box=canvas.getBoundingClientRect();
-  hover=stageToWorld(currentStage(),(e.clientX-box.left)*canvas.width/box.width,(e.clientY-box.top)*canvas.height/box.height);
-  needsPaint=true;
+  hover=[e.clientX,e.clientY];needsPaint=true; // kept in screen space: the camera may move under a still mouse
  });
  canvas.addEventListener('pointerleave',()=>{hover=null;needsPaint=true;});
  canvas.addEventListener('pointercancel',()=>{down=null;steer=null;});
@@ -1126,7 +1124,10 @@ function paintFolk(guest,x,y,ms){
 let hover=null,hoverName='';
 function hoveredPerson(){
  if(!hover||!m||loading)return null;
- const [px,py]=hover;
+ const box=canvas.getBoundingClientRect();
+ const world=stageToWorld(currentStage(),(hover[0]-box.left)*canvas.width/box.width,(hover[1]-box.top)*canvas.height/box.height);
+ if(!world)return null;
+ const [px,py]=world;
  if(actor&&actorImage){
   const [ax,ay]=xy(actor.at),shape=actorGeometry(actor);
   if(hitsNpc(px-ax,py-ay,shape))return {name:actor.name,x:ax,y:ay-shape.visible-26};
