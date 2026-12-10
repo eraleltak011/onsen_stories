@@ -3,6 +3,7 @@ import {mountThresholdScene,passagePose,thresholdStyle} from './threshold-scene.
 import './threshold-scene.css';
 import {mountStrollMusic} from './stroll-music.js';
 import {mountRoadside} from './roadside-life.js';
+import {objectPainters,preloadObjects} from './scene-objects.js';
 import {mountInspectBubble} from './inspect-bubble.js';
 import './inspect-bubble.css';
 import './examine-marker.css';
@@ -1239,6 +1240,7 @@ function render(ms){
  const seatNow=seated();
  for(const s of seatsFor(activeRoom))painters.push([s.foot[1]-.5,()=>paintSeat(g,activeRoom,s)]);
  for(const s of propsFor(activeRoom))painters.push([s.foot[1]-.5,()=>paintPropSprite(g,activeRoom,s)]);
+ for(const o of objectPainters(g,m,room))painters.push(o); // street objects people can stand behind
  painters.push([seatNow?Math.max(y,seatNow.foot[1]):y,()=>person(x,y,z,ms)]);
  if(crowd&&folkArt)for(const guest of crowd.people){
   const [gx,gy]=folkFoot(guest);painters.push([gy,()=>paintFolk(guest,gx,gy,ms)]);
@@ -1342,7 +1344,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   if(ticket!==requestId)return;
   const nextProjector=projector(map.projection);
   actor=sprite?cast[sceneFor(slug)]??null:null;actorImage=sprite;greetingAt=-Infinity;
-  m=withCast(map,actor);P=nextProjector;[W,H]=plateSize(map);rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);preloadSeats(slug);enterRoom(slug);preloadPack('');
+  m=withCast(map,actor);P=nextProjector;[W,H]=plateSize(map);rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);preloadSeats(slug);preloadObjects(map);enterRoom(slug);preloadPack('');
   furniturePlates=fixturesLoaded;furniture=null;
   if(scaleProfiles[slug]){
    if(!furnitureStates.has(slug))furnitureStates.set(slug,createScaleSettings(slug));

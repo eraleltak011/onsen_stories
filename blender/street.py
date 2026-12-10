@@ -727,7 +727,7 @@ for k in range(3):                                             # shopping cart c
 rbox('st_cart_rail', 33.8, -4.6, 0.95, 35.2, -4.5, 1.02, rail_green, r=0.02)
 for k in range(5):
     torus(f'st_bike_rack_{k}', 27.0 + k * 0.5, -3.5, 0.4, 0.3, 0.03, metal, rot=(math.pi / 2, 0, math.pi / 2))
-tp.bicycle(R, 'st_bike_s', 28.6, -3.7, bike_ := R.mat('st_bike_red', '#c86a5a', rough=0.3, coat=0.6), black, metal, basket=metal, s=0.95)
+tp.bicycle(R, 'st_bike_s', 27.85, -3.7, bike_ := R.mat('st_bike_red', '#c86a5a', rough=0.3, coat=0.6), black, metal, basket=metal, s=0.95)
 sign_board = R.mat('st_lot_sign', '#4f8f5f', rough=0.5, coat=0.4)
 cyl('st_lot_sign_post', 26.6, -3.4, 0.0, 1.6, 0.04, metal, verts=8)
 rbox('st_lot_sign', 26.1, -3.46, 1.2, 27.1, -3.4, 1.8, sign_board, r=0.04)
@@ -816,7 +816,7 @@ spots += [
      'note': '石橋を渡った先のあぜ道。足もとの土がやわらかくて、稲の匂いが近い。'},
     {'id': 'car-park', 'label': 'スーパーの駐車場', 'at': [29, 18],
      'note': '軽自動車が二台。片方の運転席に、さっき買ったばかりの花束が置いてある。'},
-    {'id': 'swing', 'label': '公園のブランコ', 'at': [45, 19],
+    {'id': 'swing', 'label': '公園のブランコ', 'at': [45, 21],
      'note': '座るとまだ少しあたたかい。だれかがさっきまで漕いでいたらしい。'},
     {'id': 'sandbox', 'label': '砂場', 'at': [58, 19],
      'note': '赤いバケツとスコップが置きっぱなし。砂の山には小さなトンネルが掘ってある。'},
@@ -846,6 +846,75 @@ def shift_world(dy):
         specs.append((kind, a))
     R.amb_specs = specs
 
+
+# ---------------------------------------------------------------- objects
+# Things on the walkable ground that people can stand in front of or behind. Each one is named here
+# once and everything else follows from its meshes: its footprint becomes collision (so it cannot be
+# walked through), and its silhouette is rendered as a mask (--object-masks) that the game uses to
+# draw it again over anyone standing behind it (src/scene-objects.js). The id is how the game can
+# give an object something to do later; the label is what people call it.
+OBJECTS = [
+    ('curve-mirror', 'カーブミラー', ('T_mirror_',)),
+    ('parked-bikes', '駐輪の自転車', ('T_bike',)),
+    ('post-box', '郵便ポスト', ('st_post_',)),
+    ('notice-board', '町内の掲示板', ('st_board_',)),
+    ('lane-bench', '裏通りのベンチ', ('st_bench_', 'st_planter_', 'st_cat_')),
+    ('home-sign', '住宅の看板', ('L_home_sign',)),
+    ('kei-truck', '軽トラ', ('st_kei_',)),
+    ('canal-rail', '用水路の柵', ('st_canal_rail_', 'st_canal_post_')),
+    ('lot-sign', '駐車場の看板', ('st_lot_sign',)),
+    ('lot-bike', '赤い自転車', ('st_bike_s', 'st_bike_rack_')),
+    ('car-a', '白い軽自動車', ('st_car_a_',)),
+    ('car-b', '水色の軽自動車', ('st_car_b_',)),
+    ('cart-corral', 'カート置き場', ('st_cart_',)),
+    ('lamp-south', '街灯', ('st_lamp_pole_s', 'st_lamp_arm_s', 'st_lamp_head_s', 'st_lamp_glass_s')),
+    ('park-hedge', '公園の生け垣', ('st_park_hedge_', 'st_gate_post_', 'st_park_sign')),
+    ('swings', 'ブランコ', ('st_swing_',)),
+    ('slide', 'すべり台', ('st_slide_',)),
+    ('fountain', '水飲み場', ('st_fountain',)),
+    ('clock', '公園の時計', ('st_clock',)),
+    ('park-bench', '公園のベンチ', ('st_park_bench_',)),
+]
+
+
+def object_parts(prefixes):
+    """Meshes, and prop-library assets placed by kit.put (collection instances), named by prefix."""
+    return [o for o in bpy.data.objects if o.name.startswith(prefixes)
+            and (o.type == 'MESH' or (o.type == 'EMPTY' and o.instance_collection))]
+
+
+def corners(o):
+    """World corners of a mesh, or of every mesh inside a placed collection instance."""
+    from mathutils import Vector
+    if o.type == 'MESH':
+        return [o.matrix_world @ Vector(c) for c in o.bound_box]
+    inner = [m for m in o.instance_collection.all_objects if m.type == 'MESH']
+    return [o.matrix_world @ m.matrix_world @ Vector(c) for m in inner for c in m.bound_box]
+
+
+def world_box(parts, ground=False):
+    """xy(z) bounds of parts; ground=True keeps only parts that stand on the ground (the footprint)."""
+    if ground:
+        low = [o for o in parts if min(p.z for p in corners(o)) < 0.35]
+        parts = low or parts
+    return [p for o in parts for p in corners(o)]
+
+
+# long runs with gaps (the bridge, the park gate) keep the hand-made blocks above as their collision;
+# the home sign marks the lane home itself (spot home-lane), so its cell stays the way in
+OPEN_FOOTPRINT = {'canal-rail', 'park-hedge', 'home-sign'}
+bpy.context.view_layer.update()                                # parts moved after creation (mirror face, slide chute)
+for oid, _, prefixes in OBJECTS:
+    if oid in OPEN_FOOTPRINT:
+        continue
+    parts = object_parts(prefixes)
+    if not parts:
+        print('OBJECT WITHOUT MESHES', oid)
+        continue
+    pts = world_box(parts, ground=True)
+    print('FOOTPRINT', oid, *(round(v, 2) for v in (min(p.x for p in pts), max(p.x for p in pts), min(p.y for p in pts), max(p.y for p in pts))),
+          sorted({o.name.rsplit('_', 1)[0] for o in parts if min(q.z for q in corners(o)) < 0.35})[:6])
+    blocks.append(('obj-' + oid, min(p.x for p in pts), min(p.y for p in pts), max(p.x for p in pts), max(p.y for p in pts)))
 
 for oid, x0, y0, x1, y1 in blocks:
     R.block(oid, x0, y0, x1, y1)
@@ -884,6 +953,66 @@ R.cam = street_camera()
 R.scene.render.resolution_y = PLATE_H
 R.cam.data.shift_y -= (PLATE_H - 811) / 2 / PLATE_W
 shift_world(SOUTH)
+
+
+def object_meta():
+    """Plate rect (clipped to the plate), feet and cells of each object, once the camera is in place."""
+    bpy.context.view_layer.update()
+    out = []
+    for oid, label, prefixes in OBJECTS:
+        parts = object_parts(prefixes)
+        if not parts:
+            continue
+        pts = world_box(parts)
+        foot = world_box(parts, ground=True)
+        x0, x1 = min(p.x for p in foot), max(p.x for p in foot)
+        y0, y1 = min(p.y for p in foot), max(p.y for p in foot)
+        rx, ry, rw, rh = clay.px_rect(R.scene, R.cam, [tuple(p) for p in pts], pad=4, W=PLATE_W, H=PLATE_H)
+        x0p, y0p = max(rx, 0), max(ry, 0)
+        rect = [x0p, y0p, min(rx + rw, PLATE_W) - x0p, min(ry + rh, PLATE_H) - y0p]
+        out.append({'id': oid, 'label': label, 'cells': clay.cells_of(R.rows, R.cols, x0, y0, x1, y1),
+                    'rect': rect, 'foot': R.px(((x0 + x1) / 2, y0, 0.0)), 'mask': f'town-obj-{oid}'})
+    return out
+
+
+if '--object-masks' in sys.argv:
+    # Each object alone (everything else a holdout, so whatever stands in front still cuts it),
+    # rendered only inside its rect; the alpha is saved as a white mask.
+    import numpy as np
+    sc, r = R.scene, R.scene.render
+    sc.render.film_transparent = True
+    sc.eevee.taa_render_samples = 16
+    meshes = [o for o in sc.objects if o.type == 'MESH' or (o.type == 'EMPTY' and o.instance_collection)]
+    out_dir = os.path.join(clay.DEMO, 'public', 'art', 'sprites')
+    only = [a.split('=', 1)[1] for a in sys.argv if a.startswith('--only=')]
+    for ob in object_meta():
+        if only and ob['id'] not in only[0].split(','):
+            continue
+        prefixes = next(p for i, _, p in OBJECTS if i == ob['id'])
+        for o in meshes:
+            o.is_holdout = not o.name.startswith(prefixes)
+        bx, by, bw, bh = ob['rect']
+        r.use_border, r.use_crop_to_border = True, True
+        r.border_min_x, r.border_max_x = bx / PLATE_W, (bx + bw) / PLATE_W
+        r.border_min_y, r.border_max_y = 1 - (by + bh) / PLATE_H, 1 - by / PLATE_H
+        raw = os.path.join(clay.DEMO, 'out', f'town-obj-{ob["id"]}.png')
+        r.filepath = raw
+        r.image_settings.file_format, r.image_settings.color_mode = 'PNG', 'RGBA'
+        bpy.ops.render.render(write_still=True)
+        img = bpy.data.images.load(raw)
+        w, h = img.size
+        a = np.empty(w * h * 4, dtype=np.float32)
+        img.pixels.foreach_get(a)
+        bpy.data.images.remove(img)
+        a = a.reshape(h, w, 4)
+        a[..., :3] = 1.0
+        im = bpy.data.images.new('mask', w, h, alpha=True)
+        im.pixels.foreach_set(a.ravel())
+        r.image_settings.file_format, r.image_settings.color_mode, r.image_settings.quality = 'WEBP', 'RGBA', 90
+        im.save_render(os.path.join(out_dir, f'town-obj-{ob["id"]}.webp'), scene=sc)
+        bpy.data.images.remove(im)
+        print('OBJECT MASK', ob['id'], w, h, ob['rect'])
+    sys.exit(0)
 
 
 if '--car-sprites' in sys.argv:
@@ -956,4 +1085,4 @@ def resolve(v):
 
 
 meta = resolve(town.meta)
-data, m = R.finish(spots, spawn=byid['entry']['at'], meta=meta, extra={'plate': [PLATE_W, PLATE_H]})
+data, m = R.finish(spots, spawn=byid['entry']['at'], meta=meta, extra={'plate': [PLATE_W, PLATE_H], 'objects': object_meta()})
