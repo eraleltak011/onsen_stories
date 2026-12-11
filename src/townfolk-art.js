@@ -7,6 +7,10 @@ export async function loadFolkArt(loadImage){
  for(const wear of Object.keys(parts.wear))for(const layer of ['sleeve','far','near'])names.push('side-'+layer+'-'+wear);
  for(const skin of Object.keys(parts.skin))for(const layer of ['ear','hand'])names.push('side-'+layer+'-'+skin);
  const art=Object.fromEntries(await Promise.all(names.map(async id=>[id,await loadImage(source+id+'.webp')])));
+ // dot's hand props (gesture-props/): the prop and, per skin, the fingers that close over it
+ await Promise.all(Object.values(FOLK_PROPS).flatMap(prop=>[prop,...Object.keys(parts.skin).map(skin=>prop+'-fingers-'+skin)].map(async id=>{
+  try{art['gp-'+id]=await loadImage(`${source}gesture-props/${id}.webp`);}catch{/* the drawn prop stays */}
+ })));
  // dot's walking bodies (walk/): optional, the old stepped parts stay if one fails to load
  await Promise.all(Object.keys(parts.wear).flatMap(wear=>WALK_VIEWS.map(async view=>{
   try{art[`walk-${wear}-${view}`]=await loadImage(`${source}walk/${wear}-${view}.webp`);}catch{/* keep the parts */}
@@ -77,6 +81,20 @@ export function drawProfileParts(g,art,recipe,{moving=false,phase=0}={}){
  layer('hair-'+look.hair,0,-bob);
  layer('ear-'+look.skin,0,-bob);
  layer('face-'+look.face,0,-bob);g.restore();
+}
+// resident-gestures prop ids -> dot's sprites (64x80, held at [32,35], 1px = 1 sprite px)
+export const FOLK_PROPS={bag:'shopping-bag',ramune:'ramune',clipboard:'circular-board',memo:'shopping-memo'};
+// Draws a gesture's prop from dot's sprites where the drawn one used to sit; false if there is none.
+export function drawFolkProp(g,art,look,pose,{x,y,size,face='down',night=false}){
+ const id=FOLK_PROPS[pose?.spec?.prop],prop=id&&art?.['gp-'+id];
+ if(!prop||pose.alpha<=.015)return !!prop;
+ const fingers=art['gp-'+id+'-fingers-'+appearance(look).skin];
+ g.save();g.translate(x,y);g.scale(size/220*(face==='left'?-1:1),size/220);
+ if(night)g.filter='brightness(.83) saturate(.9)';
+ g.translate(pose.spec.x+pose.dx,pose.spec.y+pose.dy);g.rotate(pose.turn);g.globalAlpha*=pose.alpha;
+ g.drawImage(prop,-32,-35);if(fingers)g.drawImage(fingers,-32,-35);
+ g.restore();
+ return true;
 }
 export function drawTownfolk(g,art,look,{x,y,size,face='down',night=false,moving=false,gait=0,lean=0,compress=0}){
  const scale=size/220,view=folkView(face);

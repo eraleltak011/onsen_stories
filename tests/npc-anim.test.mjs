@@ -23,3 +23,16 @@ test('a greeting nods once, talks while the chat is open, then breathes',()=>{
 test('every townsfolk outfit has walking sheets front, right and back',()=>{
  for(const wear of Object.keys(parts.wear))for(const v of ['front','right','back'])assert.ok(existsSync(`public/art/townfolk/walk/${wear}-${v}.webp`),wear+v);
 });
+test('a gesture plays dot\'s prop cells once, then the idle comes back',()=>{
+ const {actions}=JSON.parse(readFileSync('public/art/npc-animations/senpai/manifest.json','utf8'));
+ assert.equal(npcCell(actions,0,{gesture:100}).state,'gesture');
+ const end=actions.gesture.frames.reduce((a,f)=>a+f.duration_ms,0);
+ assert.equal(npcCell(actions,0,{gesture:end+5}).state,'idle');
+});
+test('every townsfolk hand prop has its sprite and fingers for each skin',async()=>{
+ const {FOLK_PROPS}=await import('../src/townfolk-art.js');
+ for(const id of Object.values(FOLK_PROPS)){
+  assert.ok(existsSync(`public/art/townfolk/gesture-props/${id}.webp`),id);
+  for(const skin of Object.keys(parts.skin))assert.ok(existsSync(`public/art/townfolk/gesture-props/${id}-fingers-${skin}.webp`),id+skin);
+ }
+});

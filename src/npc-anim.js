@@ -16,13 +16,17 @@ export function npcAnim(id){
  return entry;
 }
 const total=frames=>frames.reduce((a,f)=>a+f.duration_ms,0);
-// Which cell shows: a nod right after a greeting, then a few seconds of talking while the
-// chat is open, else the breathing idle. ms: a running clock; since: ms since the greeting.
+const pick=(frames,t,loop)=>{let u=loop?t%total(frames):Math.min(t,total(frames)-1);for(const f of frames){if(u<f.duration_ms)return f.rect_px;u-=f.duration_ms;}return frames.at(-1).rect_px;};
+export const hasGesture=id=>!!cache.get(id)?.actions?.gesture;
+// Which cell shows: their prop gesture while one plays (gesture: ms into it), a nod right after
+// a greeting, then a few seconds of talking while the chat is open, else the breathing idle.
+// ms: a running clock; since: ms since the greeting.
 export const TALK_MS=2600;
-export function npcCell(actions,ms,{since=Infinity,talking=false}={}){
+export function npcCell(actions,ms,{since=Infinity,talking=false,gesture=null}={}){
  if(!actions)return null;
+ const move=actions.gesture?.frames;
+ if(move&&gesture!=null&&gesture>=0&&gesture<total(move))return {rect:pick(move,gesture,false),state:'gesture'};
  const nod=actions.nod?.frames,talk=actions.talk?.frames,idle=actions.idle?.frames;
- const pick=(frames,t,loop)=>{let u=loop?t%total(frames):Math.min(t,total(frames)-1);for(const f of frames){if(u<f.duration_ms)return f.rect_px;u-=f.duration_ms;}return frames.at(-1).rect_px;};
  const nodMs=nod?total(nod):0;
  if(nod&&since>=0&&since<nodMs)return {rect:pick(nod,since,false),state:'nod'};
  if(talk&&talking&&since>=nodMs&&since<nodMs+TALK_MS)return {rect:pick(talk,since-nodMs,true),state:'talk'};

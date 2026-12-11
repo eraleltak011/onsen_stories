@@ -33,7 +33,7 @@ import {busStopAnchor,busStopHit,changingTagAnchor,composeFurniture,createScaleS
 import './furniture-scale.css';
 import {gestures,paintGestureProp,residentGesture} from './resident-gestures.js';
 import {createCrowd,nearTownfolk,tickCrowd,townfolk} from './townfolk.js';
-import {drawTownfolk,folkView,loadFolkArt,mountParts} from './townfolk-art.js';
+import {drawFolkProp,drawTownfolk,folkView,loadFolkArt,mountParts} from './townfolk-art.js';
 import {npcAnim,npcCell,TALK_MS} from './npc-anim.js';
 import './townfolk.css';
 import {createFieldnotes,frameAt,makeSnapshot} from './fieldnotes.js';
@@ -1149,8 +1149,11 @@ function drawNpc(who,sprite,ms){
  const action=motionFor(who.id,ms);
  // dot's idle / talk / nod cells carry their own breath and nod, so the drawn squash is dropped
  const anim=npcAnim(who.id),since=(t-greetingAt)*1000;
- const cellNow=anim.ready?npcCell(anim.actions,ambientClock,{since,talking:!chat.hidden&&document.body.dataset.speaker===who.id}):null;
- const lean=(cellNow?0:pose.lean)+(action?.lean??0), breathe=(cellNow?1:pose.breathe)+(action?.compress??0);
+ // dot's gesture cells (prop in hand) play once at the gesture's start, in place of the drawn prop
+ const gestureMs=action&&anim.actions?.gesture?action.p*action.spec.duration*1000:null;
+ const cellNow=anim.ready?npcCell(anim.actions,ambientClock,{since,talking:!chat.hidden&&document.body.dataset.speaker===who.id,gesture:gestureMs}):null;
+ const drawnProp=!(anim.ready&&anim.actions?.gesture);
+ const lean=(cellNow?0:pose.lean)+(drawnProp?action?.lean??0:0), breathe=(cellNow?1:pose.breathe)+(drawnProp?action?.compress??0:0);
  if(cellNow&&(cellNow.state!=='idle'||since<TALK_MS+1000))needsPaint=true;
  const r=(shape.right-shape.left)*.47;
  const sh=g.createRadialGradient(x,y,1,x,y,r);
@@ -1160,7 +1163,7 @@ function drawNpc(who,sprite,ms){
  if(tone==='night')g.filter='brightness(.83) saturate(.88)';
  if(cellNow){const [sx,sy,sw,sh]=cellNow.rect;g.drawImage(anim.img,sx,sy,sw,sh,shape.drawX,shape.drawY,shape.width,shape.height);}
  else g.drawImage(sprite,shape.drawX,shape.drawY,shape.width,shape.height);
- paintGestureProp(g,action,{scale:shape.visible/200});g.restore();
+ if(drawnProp)paintGestureProp(g,action,{scale:shape.visible/200});g.restore();
  if(near||talkTarget===who){
   g.save();g.fillStyle='#fff3da';g.strokeStyle='#65422c';g.lineWidth=1.7;
   const bubbleY=y-shape.visible*breathe-13;
@@ -1183,6 +1186,7 @@ function paintFolk(guest,x,y,ms){
  g.fillStyle=sh;ellipse(x,y+1,radius,radius*.36);g.fill();
  const gesture=motionFor(guest.bio.id,ms,{walking:!!guest.walk,onlyManual:true,rest:guest.gestureAt});
  drawTownfolk(g,folkArt,guest.bio.look,{x,y,size,face:guest.facing,night:tone==='night',moving:!!guest.walk,gait:guest.gait,lean:gesture?.lean??0,compress:gesture?.compress??0});
+ if(drawFolkProp(g,folkArt,guest.bio.look,gesture,{x,y,size,face:guest.facing,night:tone==='night'}))return;
  g.save();g.translate(x,y);if(tone==='night')g.filter='brightness(.83) saturate(.9)';
  paintGestureProp(g,gesture,{scale:size/220,flip:guest.facing==='left'?-1:1});g.restore();
 }
