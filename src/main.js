@@ -21,7 +21,7 @@ import {wornIn,enterRoom,wardrobeAt,wardrobeLabel,toggleWardrobe} from './wardro
 import {hasSlidingDoor,slideDoor,paintDoors,doorMoving,clearDoors,preloadDoors} from './sliding-doors.js';
 import {mountDialogueArt} from './dialogue-art.js';
 import './dialogue-art.css';
-import {createLostStory,beats as lostBeats} from './lost-and-found.js';
+import {mountLostStory} from './lost-ui.js';
 import './lost-and-found.css';
 import {mountPhoneMode} from './phone-mode.js';
 import {mountActionDock} from './action-dock.js';
@@ -58,15 +58,15 @@ import {createSamples} from './sample-sound.js';
 import {createGameState} from './engine/game-state.js';
 import {ITEMS} from './engine/items.js';
 import {createSaveBridge} from './engine/save-bridge.js';
-import {payBath,leaveBathhouse,payForLife,payVending,helpCounter,helpedToday,reward,checkout,nextDay} from './economy.js';
+import {payBath,leaveBathhouse,payForLife,payVending,reward,checkout,nextDay} from './economy.js';
 import {mountWallet,mountPocket} from './pocket.js';
-import {folkLine,giftFor,giveGift} from './gifts.js';
+import {folkLine} from './gifts.js';
 import {countTalk,castChat} from './chatter.js';
 import {tab as tabOf} from './economy.js';
 import {equipped as umbrellaInHand} from './urasekai/gear.js';
 import {mountToday} from './today.js';
-import {requestOffer,fulfil} from './daily.js';
-import {mountUmbrellaShop} from './umbrella-shop.js';
+import {requestOffer} from './daily.js';
+import {mountTownTalk} from './town-talk.js';
 import './pocket.css';
 import {createAfterglow,lifeEnded,glowLabel,milkLine,blessing as bathBlessing,spend as spendGlow,warm as glowWarm,calm as glowCalm,paintGlow} from './afterglow.js';
 import {outfitFor,drawCasual} from './outfit.js';
@@ -161,7 +161,7 @@ const questButton=$('#cast-quest'),questCue=$('#cast-cue'),journalHost=$('#erran
 let legacyStorage=null;try{legacyStorage=localStorage;}catch{}
 // errands, the lost mitten and the people notebook keep their progress in the one game save
 const journalStorage=createSaveBridge(gameState,legacyStorage);
-const pocket=mountPocket($('#pocket'),gameState,{onUse(r){reportInspection(r.line,'持ち物');heroMotion.trigger('cheer');}});
+mountPocket($('#pocket'),gameState,{onUse(r){reportInspection(r.line,'持ち物');heroMotion.trigger('cheer');}});
 const errands=createErrands(journalStorage),updateJournal=mountErrandJournal(journalHost,errands,guideErrand);
 const people=mountPeople($('#people'),{cast,roaming:townfolk,areas:AREA_GROUPS,go:goShortcut,storage:journalStorage,
  paintPortraits(entries){ensureParts().then(art=>{
@@ -378,51 +378,14 @@ questButton.addEventListener('click',()=>{
   applyErrand({room:activeRoom,actor:actor.id},true);
  }
 });
-const lost=createLostStory(journalStorage);
-const lostTell=$('#lost-tell'),lostAnswer=$('#lost-answer');
-function renderLost(){
- const current=lost.beat,done=!current;
- $('#lost-count').textContent=done?'短編クリア':'忘れもの '+(lost.step+1)+' / '+lostBeats.length;
- $('#lost-goal').textContent=done?'青い手袋は、ちゃんと持ち主のもとへ。':current.name;
- $('#lost-guide').hidden=done;
- $('#lost-hint').textContent=current?.hint??'';
- $('#lost-restart').hidden=!done;
- document.body.dataset.lostStep=String(lost.step);
-}
-function syncLostConversation(who){
- const beat=lost.beat;
- lostAnswer.hidden=true;
- lostTell.hidden=!(beat&&who?.id===beat.actor&&activeRoom===beat.room);
- if(!lostTell.hidden)lostTell.textContent=beat.button;
-}
-function lostContext(){
- if(chat.hidden||loading||riding||segment||!actor||!beside(actor,cell)||document.body.dataset.speaker!==actor.id)return null;
- return {room:activeRoom,actor:actor.id};
-}
-function commitLost(answer){
- const ctx=lostContext();if(!ctx)return;
- const result=lost.advance({...ctx,answer});
- if(!result.line)return;
- $('#cast-line').textContent=result.line;
- if(result.changed){
-  if(result.done){const paid=reward(gameState,'lost-mitten');if(paid)$('#cast-line').textContent+=' '+paid.line;}
-  renderLost();syncLostConversation(actor);dialogueArt.expression();
-  $('#cast-close').focus({preventScroll:true});
-  if(result.done)heroMotion.trigger('cheer');
-  needsPaint=true;
- }
-}
-lostTell.addEventListener('click',()=>{
- if(!lostContext()||lostTell.hidden)return;
- if(lost.beat?.id==='return'){
-  lostTell.hidden=true;lostAnswer.hidden=false;
-  $('#cast-line').textContent='「青い手袋ですか。見せてもらえるかな。親指のところ、何色の糸で繕ってあった？」';
-  lostAnswer.querySelector('button').focus({preventScroll:true});
- }else commitLost();
+// 短編「青い片手袋」 (lost-ui.js)
+const lostStory=mountLostStory(document,gameState,journalStorage,{
+ room:()=>activeRoom,speaker:()=>chat.hidden?null:actor,
+ context:()=>chat.hidden||loading||riding||segment||!actor||!beside(actor,cell)||document.body.dataset.speaker!==actor.id?null:{room:activeRoom,actor:actor.id},
+ expression:()=>dialogueArt.expression(),cheer:()=>heroMotion.trigger('cheer'),repaint:()=>{needsPaint=true;}
 });
-for(const b of lostAnswer.querySelectorAll('button'))b.addEventListener('click',()=>commitLost(b.dataset.mittenAnswer));
-$('#lost-restart').addEventListener('click',()=>{lost.reset();renderLost();syncLostConversation(chat.hidden?null:actor);});
-renderLost();
+const syncLostConversation=lostStory.sync;
+const lostTell=$('#lost-tell'),lostAnswer=$('#lost-answer');
 function closeChat(){
  if(!chat.hidden){chat.hidden=true;delete document.body.dataset.speaker;$('#umbrella-shop').hidden=true;}
 }
@@ -449,42 +412,12 @@ function talkTo(){
  if(target)choose(target,null,actor);
 }
 talkButton.addEventListener('click',talkTo);
-// 番台のお手伝い: once a day the keeper pays a little for folding towels
-const jobButton=$('#cast-job'),umbrellaButton=$('#cast-umbrella');
-const umbrellaShop=mountUmbrellaShop($('#umbrella-shop'),gameState,{onResult(r){if(r.message)$('#cast-line').textContent=r.message;if(r.bought)heroMotion.trigger('cheer');}});
-umbrellaButton.addEventListener('click',()=>{if(chat.hidden||actor?.id!=='thrift')return;umbrellaShop.open();umbrellaButton.hidden=true;$('#cast-line').textContent='「裏のお稲荷さんの方へ行くなら、丈夫な傘がいいよ。どれも手入れしてある」';});
-function syncCounterJob(who){
- umbrellaButton.hidden=!(who?.id==='thrift'&&activeRoom==='reuse');umbrellaShop.close();
- jobButton.hidden=!(who?.id==='keeper'&&activeRoom==='entry');
- if(!jobButton.hidden){jobButton.textContent=helpedToday(gameState)?'お手伝いは済んだ':'タオルたたみを手伝う';jobButton.disabled=helpedToday(gameState);}
-}
-jobButton.addEventListener('click',()=>{
- if(chat.hidden||!actor||actor.id!=='keeper'||!beside(actor,cell))return;
- const r=helpCounter(gameState);$('#cast-line').textContent=r.message;
- if(r.ok){heroMotion.trigger('cheer');dialogueArt.expression();}
- syncCounterJob(actor);$('#cast-close').focus({preventScroll:true});needsPaint=true;
+// 番台のお手伝い, the umbrella shelf, today's request and gifts (town-talk.js)
+const townTalk=mountTownTalk(document,gameState,{
+ room:()=>activeRoom,speaker:()=>chat.hidden?null:actor,besideSpeaker:()=>!!actor&&beside(actor,cell),folk:()=>folkChat.hidden?null:folkChatId,
+ cheer:()=>heroMotion.trigger('cheer'),expression:()=>dialogueArt.expression(),folkGesture:id=>playGesture(id),repaint:()=>{needsPaint=true;}
 });
-// おすそわけ: hand a townsperson their favourite from the bag
-const folkGift=$('#folk-gift');
-const folkRequest=$('#folk-request');
-function syncFolkGift(id){
- const offer=giftFor(gameState,id);folkGift.hidden=!offer;
- if(offer)folkGift.textContent=offer.label;
- const ask=requestOffer(gameState,id);folkRequest.hidden=!ask?.ready;
- if(ask?.ready)folkRequest.textContent=ask.label;
-}
-folkRequest.addEventListener('click',()=>{
- if(folkChat.hidden||!folkChatId)return;
- const r=fulfil(gameState,folkChatId);if(!r)return;
- $('#folk-line').textContent=r.line;playGesture(folkChatId);heroMotion.trigger('cheer');syncFolkGift(folkChatId);
- $('#folk-close').focus({preventScroll:true});
-});
-folkGift.addEventListener('click',()=>{
- if(folkChat.hidden||!folkChatId)return;
- const r=giveGift(gameState,folkChatId);if(!r)return;
- $('#folk-line').textContent=r.line;playGesture(folkChatId);syncFolkGift(folkChatId);
- $('#folk-close').focus({preventScroll:true});
-});
+const syncCounterJob=townTalk.syncCast,syncFolkGift=townTalk.syncFolk;
 $('#cast-close').addEventListener('click',()=>closeChat());
 
 function actionAvailable(id){

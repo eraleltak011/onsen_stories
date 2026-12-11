@@ -138,6 +138,13 @@ function paintEnemySprite(ctx,e,x,y,s,t){
  return drawFrame(ctx,p.fr,x+p.dx*e.face,y,{face:e.face,k:HERO_K*s*enemyScale(id)*sc,alpha:p.alpha,sx:p.sx,sy:p.sy,rot:p.rot,lift:p.lift,filter});
 }
 
+// While an enemy's frames load (the old drawn kage/chochin/kitsune painters are gone),
+// a dim silhouette of the right size stands in so the loop never stops.
+function paintEnemyStandIn(ctx,e,x,y,s){
+ const k=ENEMY_KINDS[e.kind],h=k.height*(k.scale??1)*s,w=k.width*(k.scale??1)*s,lift=(k.float??0)*s;
+ ctx.save();ctx.globalAlpha=e.state==='vanish'?.3:.75;ctx.fillStyle='#1b1230';
+ ctx.beginPath();ctx.ellipse(x,y-lift-h*.5,w*.6,h*.5,0,0,Math.PI*2);ctx.fill();ctx.restore();
+}
 function paintHero(ctx,b,cam,t){
  const h=b.hero,x=h.x-cam,y=groundY(h.z),s=depthScale(h.z),f=h.face;
  calm=!b.enemies.some(e=>e.state!=='vanish');
@@ -350,7 +357,7 @@ export function paintBattle(ctx,b,t,ui={}){
    const bk=baseKind(e.kind);
    shadow(ctx,x,e.z,k.width*.9*s,bk==='chochin'?.25:.42);
    if(paintEnemySprite(ctx,e,x,y,s,t)){}
-   else if(bk==='kage')paintKage(ctx,e,x,y,s,t);else if(bk==='chochin')paintChochin(ctx,e,x,y,s,t);else paintKitsune(ctx,e,x,y,s,t);
+   else paintEnemyStandIn(ctx,e,x,y,s); // the frame is still loading: a dim shape, never a crash
    if(!k.boss&&e.maxHp>=3&&e.hp<e.maxHp&&e.state!=='vanish'){
     const w=Math.min(90,e.maxHp*8),top=y-((k.float??0)+k.height*(k.scale??1))*s-14;
     ctx.fillStyle='rgba(16,10,28,.7)';ctx.fillRect(x-w/2-2,top-2,w+4,7);ctx.fillStyle='#e8533e';ctx.fillRect(x-w/2,top,w*e.hp/e.maxHp,3);
