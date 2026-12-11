@@ -1,0 +1,94 @@
+{
+  "id": "keeper",
+  "source": "art/balanced/npc-keeper.webp",
+  "format": "webp",
+  "image": "atlas.webp",
+  "frame_px": [
+    160,
+    220
+  ],
+  "anchor_px": [
+    80,
+    214
+  ],
+  "actions": {
+    "idle": {
+      "loop": true,
+      "frames": [
+        {
+          "rect_px": [
+            0,
+            0,
+            160,
+            220
+          ],
+          "duration_ms": 680
+        },
+        {
+          "rect_px": [
+            160,
+            0,
+            160,
+            220
+          ],
+          "duration_ms": 710
+        }
+      ]
+    },
+    "talk": {
+      "loop": true,
+      "frames": [
+        {
+          "rect_px": [
+            320,
+            0,
+            160,
+            220
+          ],
+          "duration_ms": 105
+        },
+        {
+          "rect_px": [
+            480,
+            0,
+            160,
+            220
+          ],
+          "duration_ms": 135
+        },
+        {
+          "rect_px": [
+            0,
+            220,
+            160,
+            220
+          ],
+          "duration_ms": 155
+        }
+      ]
+    },
+    "nod": {
+      "loop": false,
+      "frames": [
+        {
+          "rect_px": [
+            160,
+            220,
+            160,
+            220
+          ],
+          "duration_ms": 145
+        },
+        {
+          "rect_px": [
+            320,
+            220,
+            160,
+            220
+          ],
+          "duration_ms": 260
+        }
+      ]
+    }
+  }
+}

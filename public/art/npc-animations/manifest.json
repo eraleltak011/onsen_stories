@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "source_commit": "b919c03332a8c9e286d92fe2cec2b6a1e263c6af",
+  "canvas_px": [
+    160,
+    220
+  ],
+  "characters": {
+    "baker": {
+      "manifest": "baker/manifest.json"
+    },
+    "bookseller": {
+      "manifest": "bookseller/manifest.json"
+    },
+    "curator": {
+      "manifest": "curator/manifest.json"
+    },
+    "driver": {
+      "manifest": "driver/manifest.json"
+    },
+    "farmer": {
+      "manifest": "farmer/manifest.json"
+    },
+    "grocer": {
+      "manifest": "grocer/manifest.json"
+    },
+    "keeper": {
+      "manifest": "keeper/manifest.json"
+    },
+    "kouhai": {
+      "manifest": "kouhai/manifest.json"
+    },
+    "mina": {
+      "manifest": "mina/manifest.json"
+    },
+    "nobu": {
+      "manifest": "nobu/manifest.json"
+    },
+    "reception": {
+      "manifest": "reception/manifest.json"
+    },
+    "rider": {
+      "manifest": "rider/manifest.json"
+    },
+    "senpai": {
+      "manifest": "senpai/manifest.json"
+    },
+    "shopkeeper": {
+      "manifest": "shopkeeper/manifest.json"
+    },
+    "stationer": {
+      "manifest": "stationer/manifest.json"
+    },
+    "stylist": {
+      "manifest": "stylist/manifest.json"
+    },
+    "thrift": {
+      "manifest": "thrift/manifest.json"
+    }
+  }
+}
