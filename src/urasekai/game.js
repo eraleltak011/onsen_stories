@@ -10,8 +10,10 @@ const KEY_MAP={
 };
 
 // dot's recorded sounds (public/audio/urasekai/soft-anime); the synth lines stand in until they decode
-const SAMPLES={sweep:'umbrella-sweep',return:'umbrella-return',open:'umbrella-open',shadow:'shadow-hit',lantern:'lantern-hit',
- wind:'ambient/night-lane-wind',flutter:'ambient/paper-tag-flutter',shopBell:'ambient/distant-shop-bell'};
+const SAMPLES={sweep:'soft-anime/umbrella-sweep',return:'soft-anime/umbrella-return',open:'soft-anime/umbrella-open',
+ shadow:'soft-anime/shadow-hit',lantern:'soft-anime/lantern-hit',wind:'soft-anime/ambient/night-lane-wind',
+ flutter:'soft-anime/ambient/paper-tag-flutter',shopBell:'soft-anime/ambient/distant-shop-bell',
+ alarm:'ghost-train/crossing-alarm',pass:'ghost-train/train-pass',horn:'ghost-train/distant-horn'};
 function sfx(){
  let ac=null,master=null,ambience=null;
  const buffers={};
@@ -20,7 +22,7 @@ function sfx(){
    try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch{return null;}
    master=ac.createGain();master.gain.value=1;master.connect(ac.destination);
    for(const [k,f] of Object.entries(SAMPLES))
-    fetch(`./audio/urasekai/soft-anime/${f}.ogg`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(d=>ac.decodeAudioData(d)).then(buf=>{buffers[k]=buf;if(k==='wind')startWind();}).catch(()=>{});
+    fetch(`./audio/urasekai/${f}.ogg`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(d=>ac.decodeAudioData(d)).then(buf=>{buffers[k]=buf;if(k==='wind')startWind();}).catch(()=>{});
   }
   return ac;
  };
@@ -76,8 +78,10 @@ function sfx(){
   big:()=>{tone(90,220,{type:'triangle',gain:.28,slide:.5});noise(120,{gain:.16,hp:300});},
   perfect:()=>{tone(1568,300,{type:'sine',gain:.07});tone(2093,420,{type:'sine',gain:.05});noise(260,{gain:.05,hp:3000});},
   spin:()=>{noise(700,{gain:.09,hp:1200});tone(300,700,{type:'sine',gain:.05,slide:3});},
-  bell:()=>{tone(1250,160,{type:'square',gain:.04});tone(1580,160,{type:'square',gain:.025});},
-  train:()=>{noise(1000,{gain:.22,hp:120});tone(70,1000,{type:'sawtooth',gain:.07,slide:.6});},
+  // the crossing: dot's alarm is exactly the 1.7 s warning; the horn far off, then the roar
+  alarm:(near=1)=>{if(sample('alarm',{gain:.75*near})){sample('horn',{gain:.5*near,delay:.25});return;}
+   for(let i=0;i<4;i++)setTimeout(()=>{tone(1250,160,{type:'square',gain:.04*near});tone(1580,160,{type:'square',gain:.025*near});},i*425);},
+  train:(near=1)=>{if(!sample('pass',{gain:.95*near})){noise(1000,{gain:.22*near,hp:120});tone(70,1000,{type:'sawtooth',gain:.07*near,slide:.6});}},
   bowl:()=>tone(110,160,{type:'triangle',gain:.22,slide:.6}),
   rage:()=>{tone(80,700,{type:'sawtooth',gain:.1,slide:1.6});noise(500,{gain:.08,hp:200});},
   wave:()=>tone(196,140,{type:'triangle',gain:.12}),
@@ -108,7 +112,7 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
  let battle=createBattle({seed:Date.now()%100000});
  let banner={text:'鳥居をくぐると、夕暮れが止まっていた。',left:2600,total:2600};
  const held=new Set(),pressed=new Set();
- let last=0,raf=0,closed=false,lastBell=-1;
+ let last=0,raf=0,closed=false;
 
  const dirOf=code=>Object.entries(KEYS).find(([,codes])=>codes.includes(code))?.[0];
  function close(result){
@@ -145,6 +149,8 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
  });
 
  const isHeld=k=>KEYS[k].some(c=>held.has(c));
+ // the crossing sounds fade with distance from it
+ const nearCrossing=()=>Math.max(0,1-Math.abs(battle.hero.x-CROSSING.x)/1400);
  function frame(ms){
   if(closed)return;
   const dt=last?Math.min(.05,(ms-last)/1000):0;last=ms;
@@ -159,7 +165,8 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
    else if(ev.type==='counter-hit')sound.big();
    else if(ev.type==='perfect')sound.perfect();
    else if(ev.type==='spin')sound.spin();
-   else if(ev.type==='train')sound.train();
+   else if(ev.type==='train-warn')sound.alarm(nearCrossing());
+   else if(ev.type==='train')sound.train(nearCrossing());
    else if(ev.type==='wave')sound.wave();
    else if(ev.type==='boss-rage'){sound.rage();banner={text:'化けぎつねが、本気になった。',left:1600,total:1600};}
    else if(ev.type==='charm')sound.heal();
@@ -173,8 +180,6 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
    else if(ev.type==='won')live.textContent='白いきつねが元に戻った。Eで町へ戻る。';
    else if(ev.type==='lost')live.textContent='倒れてしまった。Rでもう一度、Escで町へ戻る。';
   }
-  // the crossing bell rings while the lights flash
-  if(trainState(battle).phase==='warn'&&Math.abs(battle.hero.x-CROSSING.x)<1400){const k=Math.floor(ms/300);if(k!==lastBell){lastBell=k;sound.bell();}}
   if(banner){banner.left-=dt*1000;if(banner.left<=0)banner=null;}
   ctx.clearRect(0,0,VIEW_W,VIEW_H);
   paintBattle(ctx,battle,ms,{banner});

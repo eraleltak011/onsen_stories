@@ -2,7 +2,7 @@
 // the enemies and effects (public/art/urasekai), over the painted street from painted-bg.js.
 import {ALLEY,HERO,ENEMY_KINDS,SECTIONS,ZONES,CROSSING,swingBox,seeded,trainState,baseKind,zoneAt} from './combat.js';
 import {paintSky2d,paintStreet2d,foreStone2d,forePole2d,foreTorii2d,forePillar2d,prop2d,pickup2d} from './painted-bg.js';
-import {loadSprites,heroAnim,enemyAnim,enemyScale,vfxAnim,playAt,stretchAt,phasedAt,drawFrame,HERO_K} from './sprites.js';
+import {loadSprites,heroAnim,enemyAnim,enemyScale,vfxAnim,trainArt,playAt,stretchAt,phasedAt,drawFrame,HERO_K} from './sprites.js';
 
 export const VIEW_W=ALLEY.view,VIEW_H=540;
 const FLOOR_TOP=300,FLOOR_K=1.25;
@@ -207,46 +207,49 @@ function paintShot(ctx,sh,x,y,t){
  drawFrame(ctx,playAt(fire,t+sh.x),x,fy+134*kf,{face:dir,k:kf});
 }
 
-// The crossing: lights and bell before, then a phantom train rushes out of the screen.
-function paintTrain(ctx,b,cam,t){
+// The crossing, all dot's art: the alarms flash and the barriers drop for the warning, then the
+// ghost train comes out of the back along the slanted rails and leaves off the bottom of the screen.
+const TRACK={dx:-.436,w0:128,dw:.736,frameX:570};   // painted-bg.js draws the rails the same way
+const trackAt=(cx,y)=>({c:cx+TRACK.dx*(y-FLOOR_TOP),w:TRACK.w0+TRACK.dw*(y-FLOOR_TOP)});
+function frameAtMs(list,ms){for(const a of list)for(const f of a.frames){if(ms<f.ms)return f;ms-=f.ms;}return null;}
+// behind everything: the alarms and barriers on the far kerb
+function paintCrossingProps(ctx,b,cam,t){
  const cx=CROSSING.x-cam;if(cx<-400||cx>VIEW_W+400)return;
- const st=trainState(b);
- if(st.phase==='warn'||st.phase==='pass'){
-  const on=Math.floor(t/260)%2;
-  ctx.save();ctx.globalCompositeOperation='lighter';
-  for(const [sx,side] of [[cx-122,0],[cx+132,1]])for(const d of [-13,13]){
-   if((d<0)===(on===side))continue;
-   const g=ctx.createRadialGradient(sx+d,156,2,sx+d,156,40);g.addColorStop(0,'rgba(255,90,70,.9)');g.addColorStop(1,'rgba(255,60,40,0)');
-   ctx.fillStyle=g;ctx.fillRect(sx+d-40,116,80,80);
+ const st=trainState(b),live=st.phase!=='idle';
+ const alarm=trainArt('crossing-alarm'),bar=trainArt('crossing-barrier');
+ if(bar){
+  const m=bar.meta,fr=bar.frames.find(f=>f.id===(live?'down':'up'));
+  for(const [x,face] of [[cx-200,1],[cx+215,-1]])drawFrame(ctx,fr,x,FLOOR_TOP+6,{face,k:.32,anchor:m.anchor_px});
+ }
+ if(alarm){
+  const m=alarm.meta,since=st.phase==='warn'?st.p*CROSSING.warn:st.phase==='pass'?CROSSING.warn+st.p*CROSSING.pass:0;
+  const id=live?m.warning.frames[Math.floor(since/(m.warning.cycle_ms/m.warning.frames.length))%m.warning.frames.length]:'off';
+  const fr=alarm.frames.find(f=>f.id===id);
+  for(const x of [cx-122,cx+132]){
+   drawFrame(ctx,fr,x,FLOOR_TOP+4,{k:.5,anchor:m.anchor_px});
+   if(live){
+    // a red bloom round the lit lamp
+    const lx=x+(id==='left'?-16:16),g=ctx.createRadialGradient(lx,FLOOR_TOP-130,2,lx,FLOOR_TOP-130,46);
+    g.addColorStop(0,'rgba(255,120,80,.5)');g.addColorStop(1,'rgba(255,80,60,0)');
+    ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.fillRect(lx-46,FLOOR_TOP-176,92,92);ctx.restore();
+   }
   }
-  // the band on the ground that is about to be hit
-  const a=st.phase==='warn'?.12+.1*on:.25;
-  ctx.fillStyle=`rgba(255,80,70,${a})`;ctx.beginPath();
-  ctx.moveTo(cx-CROSSING.half,FLOOR_TOP+8);ctx.lineTo(cx+CROSSING.half,FLOOR_TOP+8);ctx.lineTo(cx+CROSSING.half+60,VIEW_H);ctx.lineTo(cx-CROSSING.half+40,VIEW_H);ctx.closePath();ctx.fill();
-  ctx.restore();
+ }
+}
+// over the fight: the band about to be hit, then the train
+function paintTrain(ctx,b,cam,t){
+ const cx=CROSSING.x-cam;if(cx<-600||cx>VIEW_W+600)return;
+ const st=trainState(b);if(st.phase==='idle')return;
+ if(st.phase==='warn'||st.p<.85){
+  const on=Math.floor((st.phase==='warn'?st.p*CROSSING.warn:0)/425)%2,a=st.phase==='warn'?.1+.08*on:.18;
+  const top=trackAt(cx,FLOOR_TOP+8),bot=trackAt(cx,VIEW_H);
+  ctx.save();ctx.fillStyle=`rgba(255,80,70,${a})`;ctx.beginPath();
+  ctx.moveTo(top.c-top.w/2,FLOOR_TOP+8);ctx.lineTo(top.c+top.w/2,FLOOR_TOP+8);ctx.lineTo(bot.c+bot.w/2,VIEW_H);ctx.lineTo(bot.c-bot.w/2,VIEW_H);ctx.closePath();ctx.fill();ctx.restore();
  }
  if(st.phase!=='pass')return;
- const p=st.p,fade=Math.min(1,p*6,(1-p)*5);
- ctx.save();ctx.globalAlpha=fade*.92;
- // the body streams toward the viewer along the rails; windows smear past
- const top=FLOOR_TOP-150,bot=VIEW_H+40;
- const L=y=>cx-80-(y-top)/(bot-top)*30,R=y=>cx+80+(y-top)/(bot-top)*90;
- const g=ctx.createLinearGradient(0,top,0,bot);g.addColorStop(0,'rgba(120,100,190,.75)');g.addColorStop(1,'rgba(220,210,255,.9)');
- ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(L(top),top);ctx.lineTo(R(top),top);ctx.lineTo(R(bot),bot);ctx.lineTo(L(bot),bot);ctx.closePath();ctx.fill();
- ctx.strokeStyle='#3d2833';ctx.lineWidth=2.4;ctx.stroke();
- ctx.save();ctx.clip();
- for(let i=0;i<14;i++){
-  const y=top+((i*46+t*1.6)%(bot-top+46))-30,w=(R(y)-L(y));
-  ctx.fillStyle='rgba(255,240,200,.85)';ctx.fillRect(L(y)+w*.12,y,w*.3,10+(y-top)*.04);ctx.fillRect(L(y)+w*.58,y,w*.3,10+(y-top)*.04);
- }
- ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;
- for(let i=0;i<10;i++){const x=cx-70+i*16,y=(t*2+i*97)%(bot-top)+top;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(x-cx)*.15,y+60);ctx.stroke();}
- ctx.restore();
- // its face, low and bright, on the way out
- const fy=FLOOR_TOP+20+p*(VIEW_H-FLOOR_TOP+60),fw=(R(fy)-L(fy));
- ctx.globalCompositeOperation='lighter';
- for(const d of [.25,.75]){const lx=L(fy)+fw*d,g2=ctx.createRadialGradient(lx,fy,2,lx,fy,60);g2.addColorStop(0,'rgba(255,250,220,.95)');g2.addColorStop(1,'rgba(255,240,200,0)');ctx.fillStyle=g2;ctx.fillRect(lx-60,fy-60,120,120);}
- ctx.restore();
+ const parts=['front','body','tail'].map(trainArt);if(parts.some(p=>!p))return;
+ const fr=frameAtMs(parts,st.p*CROSSING.pass);
+ if(fr?.img.complete&&fr.img.naturalWidth)ctx.drawImage(fr.img,cx-TRACK.frameX,0,VIEW_W,VIEW_H);
 }
 
 function paintSpark(ctx,f,x,y){
@@ -307,6 +310,7 @@ export function paintBattle(ctx,b,t,ui={}){
  ctx.save();ctx.translate(...shake);
  ctx.drawImage(sky,-(cam*.25)%(sky.width-VIEW_W),0);
  ctx.drawImage(street,cam,0,VIEW_W,VIEW_H,0,0,VIEW_W,VIEW_H);
+ paintCrossingProps(ctx,b,cam,t);
  // lanterns breathe
  ctx.save();ctx.globalCompositeOperation='lighter';
  for(const [lx,ly] of LANTERN_ROWS){

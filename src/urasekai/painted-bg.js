@@ -240,16 +240,15 @@ export function paintStreet2d({w,H,FT,out,vending:vend,stones,zones,crossingX}){
  // a few fallen petals and leaves
  g.restore();
  for(let i=0;i<120;i++){const px=r()*townEnd,py=FT+16+r()*(H-FT-20);g.fillStyle=r()<.5?'rgba(236,150,150,.55)':'rgba(220,170,90,.5)';g.beginPath();g.ellipse(px,py,3,1.6,r()*3,0,Math.PI*2);g.fill();}
- // a railway crossing whose lights stopped on red
- const rx=crossingX;
- for(const off of [-38,38]){g.beginPath();g.moveTo(rx+off,FT+10);g.lineTo(rx+off*1.7+50,H);line(g,5,'#5a4e62');g.beginPath();g.moveTo(rx+off,FT+10);g.lineTo(rx+off*1.7+50,H);line(g,2,'#b8b0c4');}
- for(let yy=FT+18,i=0;yy<H;yy+=22,i++){const t=(yy-FT)/(H-FT);box(g,rx-62+t*22,yy,124+t*60,6,'#6a5048',{lw:1.2});}
- for(const sx of [rx-122,rx+132]){
-  box(g,sx-4,128,8,FT-124,'#f3efe6',{lw:1.8});
-  g.save();g.beginPath();g.rect(sx-4,128,8,FT-124);g.clip();g.fillStyle='#2e2a30';for(let yy=150;yy<FT;yy+=24)g.fillRect(sx-4,yy,8,12);g.restore();
-  box(g,sx-26,148,52,16,'#2e2a30',{lw:1.8,r:8});
-  for(const d of [-13,13]){g.beginPath();g.arc(sx+d,156,6,0,Math.PI*2);g.fillStyle='#ff5a44';g.fill();line(g,1.4);}
-  for(const rot of [Math.PI/4,-Math.PI/4]){g.save();g.translate(sx,124);g.rotate(rot);box(g,-24,-4,48,8,'#f2c84a',{lw:1.6});g.fillStyle='#2e2a30';for(let k=-20;k<24;k+=10)g.fillRect(k,-4,5,8);g.beginPath();g.rect(-24,-4,48,8);line(g,1.6);g.restore();}
+ // a railway crossing: the rails slant toward the viewer along dot's ghost-train track
+ // (centre moves .436px left per px down, width 128px at the kerb growing .736 per px);
+ // the alarms and barriers are sprites drawn live by render.js
+ const rx=crossingX,cxAt=y=>rx-.436*(y-FT),wAt=y=>128+.736*(y-FT);
+ for(let yy=FT+14;yy<H+10;yy+=20){const wd=wAt(yy)*1.05;box(g,cxAt(yy)-wd/2,yy,wd,5+(yy-FT)*.012,'#6a5048',{lw:1.2});}
+ for(const side of [-1,1]){
+  const at=y=>cxAt(y)+side*wAt(y)*.34;
+  g.beginPath();g.moveTo(at(FT+8),FT+8);g.lineTo(at(H+10),H+10);line(g,5,'#5a4e62');
+  g.beginPath();g.moveTo(at(FT+8),FT+8);g.lineTo(at(H+10),H+10);line(g,2,'#b8b0c4');
  }
  out.signals=[rx-122,rx+132];
  arcade(g,Z.arcade.from,Z.arcade.to,H,FT,r,out);

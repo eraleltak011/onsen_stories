@@ -9,7 +9,9 @@ const HERO_ANIMS=['guard','walk','run','idle-umbrella-hug','attack1','attack2','
 const ENEMIES=['kageboushi','chouchin','bakegitsune','kitsunebi'];
 // all 192x240; the impact is anchored at its centre, the rest at the foot
 const VFX=['sweep-horizontal','sweep-rise','umbrella-pop','shadow-impact','reaction/dodge-wisp','reaction/landing-dust','reaction/fox-restored-sparks'];
-const sets={vfx:{},hero:{},kageboushi:null,chouchin:null,bakegitsune:null,kitsunebi:null};
+// the ghost train: front / body / tail cels drawn full-frame at 2x, the alarm and the barrier
+const TRAIN=['front','body','tail','crossing-alarm','crossing-barrier'];
+const sets={train:{},vfx:{},hero:{},kageboushi:null,chouchin:null,bakegitsune:null,kitsunebi:null};
 let loading=null;
 
 function image(src){const img=new Image();img.src=src;return img;}
@@ -35,6 +37,10 @@ export function loadSprites(){
    }
    sets[id]={anims,scale:m.recommended_draw_scale_relative_to_hero??1};
   }),
+  ...TRAIN.map(async id=>{
+   const base=`./art/urasekai/ghost-train/${id}/`,m=await json(base+'manifest.json');
+   sets.train[id]={frames:m.frames.map(f=>({id:f.id,img:image(base+f.file),ms:f.duration_ms??0})),loop:!!m.loop,meta:m};
+  }),
   ...VFX.map(async id=>{
    const base=`./art/urasekai/vfx-soft-anime/${id}/`,m=await json(base+'manifest.json');
    sets.vfx[id.split('/').pop()]={frames:frames(m.frames,base),loop:false,anchor:m.anchor_px??ANCHOR};
@@ -47,6 +53,7 @@ const ready=img=>img&&img.complete&&img.naturalWidth>0;
 export const heroAnim=name=>sets.hero[name]??null;
 export const enemyAnim=(id,name)=>sets[id]?.anims[name]??null;
 export const enemyScale=id=>sets[id]?.scale??1;
+export const trainArt=id=>sets.train[id]??null;
 export const vfxAnim=id=>sets.vfx[id]??null;
 
 // A looping or once-through animation at its own pace.

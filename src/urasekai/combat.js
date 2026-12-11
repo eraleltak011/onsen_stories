@@ -15,7 +15,12 @@ export const ZONES=Object.freeze([
 export const zoneAt=x=>ZONES.find(z=>x>=z.from&&x<z.to)??ZONES.at(-1);
 
 // A phantom train runs through the crossing. It hits everyone in its band, enemies included.
-export const CROSSING=Object.freeze({x:3160,half:84,period:7600,warn:1700,pass:1000,damage:2,enemyDamage:4});
+// The rails cross the street slanting toward the viewer (dot's ghost train runs along them):
+// x is the track's centre at the back (z=0); it moves by `skew` per unit of depth, and the band
+// the train sweeps widens from `half` by `spread` per unit of depth.
+export const CROSSING=Object.freeze({x:3160,skew:-.545,half:76,spread:.42,period:7600,warn:1700,pass:1000,damage:2,enemyDamage:4});
+export const trackX=z=>CROSSING.x+CROSSING.skew*z;
+export const onTrack=(x,z)=>Math.abs(x-trackX(z))<CROSSING.half+CROSSING.spread*z;
 
 const SWING=(ms,active,reach,depth,damage,knock,extra={})=>({ms,active,reach,depth,damage,knock,...extra});
 export const HERO=Object.freeze({
@@ -469,16 +474,15 @@ function updateTrain(b,dt){
  if(st.phase==='warn'&&b.train.warned!==st.n){b.train.warned=st.n;emit(b,'train-warn');}
  if(st.phase!=='pass')return;
  if(b.train.pass!==st.n){b.train.pass=st.n;b.train.hit=new Set();b.shake=Math.max(b.shake,6);emit(b,'train');}
- const inBand=x=>Math.abs(x-CROSSING.x)<CROSSING.half;
  const h=b.hero;
- if(inBand(h.x)&&!b.train.hit.has('hero')){
+ if(onTrack(h.x,h.z)&&!b.train.hit.has('hero')){
   b.train.hit.add('hero');
-  if(h.state!=='dodge'&&h.inv<=0)hurtHero(b,CROSSING.damage,h.x>=CROSSING.x?h.x-1:h.x+1,{heavy:true});   // thrown off the track
+  if(h.state!=='dodge'&&h.inv<=0)hurtHero(b,CROSSING.damage,h.x>=trackX(h.z)?h.x-1:h.x+1,{heavy:true});   // thrown off the track
  }
  for(const e of b.enemies){
-  if(!inBand(e.x)||b.train.hit.has(e.id)||e.state==='vanish'||e.state==='enter')continue;
+  if(!onTrack(e.x,e.z)||b.train.hit.has(e.id)||e.state==='vanish'||e.state==='enter')continue;
   b.train.hit.add(e.id);
-  damageEnemy(b,e,CROSSING.enemyDamage,{knock:520,dir:e.x>=CROSSING.x?1:-1,knockdown:true,heavy:true,source:'train'});
+  damageEnemy(b,e,CROSSING.enemyDamage,{knock:520,dir:e.x>=trackX(e.z)?1:-1,knockdown:true,heavy:true,source:'train'});
   emit(b,'train-hit',{id:e.id});
  }
 }

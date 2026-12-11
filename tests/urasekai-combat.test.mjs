@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createBattle,step,makeEnemy,SECTIONS,HERO,ENEMY_KINDS,rightLimit,retry,ALLEY,ZONES,CROSSING,trainState,rankOf} from '../src/urasekai/combat.js';
+import {createBattle,step,makeEnemy,SECTIONS,HERO,ENEMY_KINDS,rightLimit,retry,ALLEY,ZONES,CROSSING,trainState,rankOf,trackX,onTrack} from '../src/urasekai/combat.js';
 
 const run=(b,ms,input={})=>{for(let t=0;t<ms;t+=16)step(b,.016,input);return b;};
 const tap=(b,key)=>step(b,.016,{[key]:true});
@@ -175,11 +175,16 @@ test('a heavy hit throws the hero down, and they get up untouchable',()=>{
 test('the phantom train hits enemies on the crossing too',()=>{
  const b=createBattle({heroX:CROSSING.x-300});
  b.section=3;b.locked=true;
- const e=still(makeEnemy('kage',CROSSING.x,90,()=>0));e.hp=9;b.enemies.push(e);
+ const e=still(makeEnemy('kage',trackX(90),90,()=>0));e.hp=9;b.enemies.push(e);
  let passed=false;
- for(let t=0;t<CROSSING.period+200&&!passed;t+=16){e.x=CROSSING.x;step(b,.016,{});passed=trainState(b).phase==='pass'&&e.hp<9;}
+ for(let t=0;t<CROSSING.period+200&&!passed;t+=16){e.x=trackX(90);step(b,.016,{});passed=trainState(b).phase==='pass'&&e.hp<9;}
  assert.ok(passed);
  assert.equal(e.hp,9-CROSSING.enemyDamage);
+});
+test('the track slants toward the viewer: what is on it depends on depth',()=>{
+ assert.ok(onTrack(CROSSING.x,0)&&!onTrack(CROSSING.x+CROSSING.half+5,0));
+ assert.ok(trackX(170)<CROSSING.x-80,'the near end of the rails is further left');
+ assert.ok(onTrack(trackX(170),170)&&!onTrack(CROSSING.x+90,170));
 });
 
 test('the fox calls for help at half health',()=>{
