@@ -1,4 +1,5 @@
 // The town's Inari torii as the door to 裏世界の路地. The action game loads only when used.
+import {gearMods} from './gear.js';
 const SHRINE=[4,2];
 export const toriiNear=(map,cell)=>!!map&&map.id==='town'&&!!cell&&Math.max(Math.abs(cell[0]-SHRINE[0]),Math.abs(cell[1]-SHRINE[1]))<=1;
 
@@ -22,7 +23,7 @@ export function mountToriiGate(button,{stage,state,clean=()=>{},onReturn=()=>{},
   if(open)return;open=true;clean();
   try{
    const {mountUrasekai}=await import('./game.js');
-   const handle=mountUrasekai(stage,{blessing:blessing(),onExit(result){
+   const handle=mountUrasekai(stage,{blessing:blessing(),gear:state?gearMods(state):null,onExit(result){
     const {cleared,yen}=result;open=false;
     const record=recordRun(state,result);
     if(yen>0)state?.wallet.earn(yen,'urasekai');

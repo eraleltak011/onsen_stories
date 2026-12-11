@@ -62,6 +62,7 @@ import {payBath,leaveBathhouse,payForLife,payVending,helpCounter,helpedToday,rew
 import {mountWallet,mountPocket} from './pocket.js';
 import {folkLine,giftFor,giveGift} from './gifts.js';
 import {requestOffer,fulfil} from './daily.js';
+import {mountUmbrellaShop} from './umbrella-shop.js';
 import './pocket.css';
 import {createAfterglow,lifeEnded,glowLabel,milkLine,blessing as bathBlessing,spend as spendGlow,warm as glowWarm,calm as glowCalm,paintGlow} from './afterglow.js';
 import {outfitFor,drawCasual} from './outfit.js';
@@ -415,7 +416,7 @@ for(const b of lostAnswer.querySelectorAll('button'))b.addEventListener('click',
 $('#lost-restart').addEventListener('click',()=>{lost.reset();renderLost();syncLostConversation(chat.hidden?null:actor);});
 renderLost();
 function closeChat(){
- if(!chat.hidden){chat.hidden=true;delete document.body.dataset.speaker;}
+ if(!chat.hidden){chat.hidden=true;delete document.body.dataset.speaker;$('#umbrella-shop').hidden=true;}
 }
 function speak(who){
  if(!who||!actor||who.id!==actor.id)return;
@@ -440,8 +441,11 @@ function talkTo(){
 }
 talkButton.addEventListener('click',talkTo);
 // 番台のお手伝い: once a day the keeper pays a little for folding towels
-const jobButton=$('#cast-job');
+const jobButton=$('#cast-job'),umbrellaButton=$('#cast-umbrella');
+const umbrellaShop=mountUmbrellaShop($('#umbrella-shop'),gameState,{onResult(r){if(r.message)$('#cast-line').textContent=r.message;if(r.bought)heroMotion.trigger('cheer');}});
+umbrellaButton.addEventListener('click',()=>{if(chat.hidden||actor?.id!=='thrift')return;umbrellaShop.open();umbrellaButton.hidden=true;$('#cast-line').textContent='「裏のお稲荷さんの方へ行くなら、丈夫な傘がいいよ。どれも手入れしてある」';});
 function syncCounterJob(who){
+ umbrellaButton.hidden=!(who?.id==='thrift'&&activeRoom==='reuse');umbrellaShop.close();
  jobButton.hidden=!(who?.id==='keeper'&&activeRoom==='entry');
  if(!jobButton.hidden){jobButton.textContent=helpedToday(gameState)?'お手伝いは済んだ':'タオルたたみを手伝う';jobButton.disabled=helpedToday(gameState);}
 }

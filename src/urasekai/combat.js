@@ -132,13 +132,14 @@ export function makeEnemy(kind,x,z,rng=Math.random){
 }
 
 // blessing: what the bath left (afterglow.js) — {hp: extra hearts, spirit: starting gauge}
-export function createBattle({seed=7,heroX=160,blessing=null}={}){
+// gear: the umbrella's mods (gear.js) — {reach, spirit, heavy}
+export function createBattle({seed=7,heroX=160,blessing=null,gear=null}={}){
  const maxHp=HERO.hp+Math.max(0,Math.min(2,blessing?.hp|0));
  return {
-  blessing,
+  blessing,gear,
   t:0,rng:seeded(seed),phase:'play',section:-1,wave:0,locked:false,yen:0,hitstop:0,shake:0,slow:0,
   hero:{x:heroX,z:95,y:0,vx:0,vz:0,face:1,hp:maxHp,maxHp,state:'idle',timer:0,move:'combo',combo:0,queued:false,
-   inv:0,cool:0,walk:0,run:0,flash:0,spirit:Math.max(0,Math.min(100,blessing?.spirit|0)),counter:0,hit:new Set()},
+   gear:gear??{},inv:0,cool:0,walk:0,run:0,flash:0,spirit:Math.max(0,Math.min(100,blessing?.spirit|0)),counter:0,hit:new Set()},
   enemies:[],shots:[],pickups:[],fx:[],events:[],
   props:PROPS.map((p,i)=>({id:'prop'+i,...p,hp:2,broken:false,flash:0})),
   chain:{n:0,timer:0},
@@ -180,7 +181,8 @@ export function swingBox(h){
  }
  const s=heroMove(h);if(!s)return null;
  if(h.timer<s.active[0]||h.timer>=s.active[1])return null;
- const x0=h.face>0?h.x:h.x-s.reach,x1=h.face>0?h.x+s.reach:h.x;
+ const reach=s.reach*(h.gear?.reach??1);
+ const x0=h.face>0?h.x:h.x-reach,x1=h.face>0?h.x+reach:h.x;
  return {x0,x1,z:h.z,depth:s.depth,wave:0,swing:s};
 }
 
@@ -336,11 +338,11 @@ function heroSwing(b){
   const k=ENEMY_KINDS[e.kind];
   if(!hitsBox(box,e.x,e.z,k.width))continue;
   h.hit.add(key(e.id));landed=true;
-  const dir=box.swing.spin?(e.x>=h.x?1:-1):h.face,dmg=box.swing.damage;
+  const dir=box.swing.spin?(e.x>=h.x?1:-1):h.face,dmg=box.swing.damage+(h.gear?.heavy&&box.swing.damage>=2?h.gear.heavy:0);
   b.hitstop=Math.max(b.hitstop,dmg>2?140:dmg>1?110:65);b.shake=Math.max(b.shake,dmg>2?10:dmg>1?7:3);
   damageEnemy(b,e,dmg,{knock:box.swing.knock,dir,knockdown:!!box.swing.knockdown,heavy:dmg>1});
   b.chain.n++;b.chain.timer=HERO.chainMs;b.stats.maxChain=Math.max(b.stats.maxChain,b.chain.n);
-  h.spirit=Math.min(100,h.spirit+HERO.spiritPerHit);
+  h.spirit=Math.min(100,h.spirit+HERO.spiritPerHit*(h.gear?.spirit??1));
  }
  if(landed&&h.move==='counter')emit(b,'counter-hit');
  for(const p of b.props){
@@ -552,7 +554,7 @@ export function step(b,dt,input={}){
 export function retry(b){
  const s=b.section,keep=b.yen,cleared=b.cleared;
  const back=s>0?SECTIONS[s-1].gate-ALLEY.view*.5:160;
- const fresh=createBattle({seed:Math.floor(b.rng()*1e9),heroX:back,blessing:b.blessing});
+ const fresh=createBattle({seed:Math.floor(b.rng()*1e9),heroX:back,blessing:b.blessing,gear:b.gear});
  fresh.yen=keep;fresh.cleared=cleared;fresh.section=s-1;
  fresh.props=b.props;fresh.stats={...b.stats};
  fresh.hero.spirit=Math.max(b.hero.spirit,50);

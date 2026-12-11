@@ -391,8 +391,9 @@ function paintHud(ctx,b,t,ui){
  ctx.save();
  ctx.textBaseline='middle';
  // health, yen, spirit
- ctx.fillStyle='rgba(16,10,28,.55)';ctx.beginPath();ctx.roundRect(14,12,228,full?84:62,12);ctx.fill();
  const hearts=h.maxHp??HERO.hp;
+ ctx.fillStyle='rgba(16,10,28,.55)';ctx.beginPath();ctx.roundRect(14,12,228+Math.max(0,hearts-HERO.hp)*24,full?84:62,12);ctx.fill();
+ if(h.gear?.name){ctx.fillStyle='rgba(244,230,200,.8)';ctx.font=`bold 11px ${F}`;ctx.textAlign='left';ctx.fillText('傘：'+h.gear.name,22,(full?84:62)+24);}
  for(let i=0;i<hearts;i++)heart(ctx,36+i*24,31,i<h.hp);
  ctx.fillStyle='#f4e6c8';ctx.font=`bold 15px ${F}`;ctx.textAlign='left';
  ctx.fillText(`${b.yen}円`,36+hearts*24,31);

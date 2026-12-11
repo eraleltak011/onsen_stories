@@ -44,3 +44,20 @@ test('cleared runs keep the best rank and time',()=>{
  assert.deepEqual(recordRun(s,{cleared:true,rank:'S',time:500000}),{better:true,faster:false});
  assert.equal(s.flags.get('urasekai.best-rank'),'S');assert.equal(s.flags.get('urasekai.best-time'),300000);assert.equal(s.flags.get('urasekai.clears'),3);
 });
+import {UMBRELLAS,equipped,chooseUmbrella,gearMods,owns} from '../src/urasekai/gear.js';
+import {swingBox} from '../src/urasekai/combat.js';
+test('umbrellas: bought once, chosen freely, and they change the swing',()=>{
+ const s=createGameState({storage:null});
+ assert.equal(equipped(s).id,'navy');
+ assert.equal(chooseUmbrella(s,'vermilion').ok,false,'no money');
+ s.wallet.earn(5000);
+ assert.ok(chooseUmbrella(s,'vermilion').bought);assert.equal(s.wallet.yen,5000-800);assert.equal(equipped(s).id,'vermilion');
+ assert.ok(chooseUmbrella(s,'navy').ok);assert.equal(equipped(s).id,'navy');
+ assert.equal(chooseUmbrella(s,'vermilion').bought,undefined,'owned: no second charge');assert.equal(s.wallet.yen,4200);
+ assert.ok(owns(s,'vermilion'));assert.equal(UMBRELLAS[0].price,0);
+ const plain=createBattle({seed:1}),long=createBattle({seed:1,gear:gearMods(s)});
+ for(const b of [plain,long]){b.hero.state='attack';b.hero.move='combo';b.hero.combo=0;b.hero.timer=120;}
+ const w=b=>{const x=swingBox(b.hero);return x.x1-x.x0;};
+ assert.ok(w(long)>w(plain)*1.1);
+ assert.equal(retry(Object.assign(long,{section:1})).hero.gear.reach,gearMods(s).reach);
+});

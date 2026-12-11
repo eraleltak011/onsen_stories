@@ -20,3 +20,9 @@ body[data-urasekai=on] .home-wallet,body[data-urasekai=on] .wallet-delta{display
 .glow-chip{position:absolute;top:9px;left:50%;transform:translateX(-50%);margin:0;padding:4px 11px;border-radius:999px;border:1px solid #f0c9a0;color:#fff4e2;background:#8a4b3cd9;font-size:.76rem;font-weight:700;pointer-events:none}
 .glow-chip[hidden]{display:none}.glow-chip[data-glow=calm]{background:#3f6a66d9;border-color:#a9d6cb}.glow-chip[data-glow=step]{background:#4a3c33d9;border-color:#c7a888}
 body[data-urasekai=on] .glow-chip{display:none}
+#cast-umbrella:not([hidden]){background:#e9ca92;border-color:#f0d49f;color:#392b24;min-height:42px;font-weight:700}
+.umbrella-shop{flex:1 0 100%;display:grid;gap:6px;margin-top:6px;padding-top:6px;border-top:1px dashed #a58264}.umbrella-shop[hidden]{display:none}
+.umbrella-shop__title{font-size:.8rem;color:#f6dcb4}
+.umbrella-shop__row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 8px;border:1px solid #a68668;border-radius:9px;background:#5b4335}
+.umbrella-shop__text{display:grid;gap:1px;font-size:.8rem}.umbrella-shop__note{color:#e2cdb2;font-size:.74rem;line-height:1.4;white-space:normal}
+.umbrella-shop__buy{flex:none;min-height:40px;background:#e9ca92;border-color:#f0d49f;color:#392b24}.umbrella-shop__buy:disabled{background:#6b5040;color:#e7d3bb;border-color:#a08064;opacity:1}
