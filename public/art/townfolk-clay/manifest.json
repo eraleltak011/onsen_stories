@@ -1,0 +1,220 @@
+{
+  "version": 1,
+  "usage": "standing-only",
+  "cell": [
+    160,
+    220
+  ],
+  "anchor": [
+    80,
+    214
+  ],
+  "mirror": {
+    "left": "right"
+  },
+  "people": {
+    "tama": {
+      "image": "tama/idle.webp",
+      "frames": {
+        "front": {
+          "rect": [
+            0,
+            0,
+            160,
+            220
+          ]
+        },
+        "right": {
+          "rect": [
+            160,
+            0,
+            160,
+            220
+          ]
+        },
+        "back": {
+          "rect": [
+            320,
+            0,
+            160,
+            220
+          ]
+        }
+      }
+    },
+    "sei": {
+      "image": "sei/idle.webp",
+      "frames": {
+        "front": {
+          "rect": [
+            0,
+            0,
+            160,
+            220
+          ]
+        },
+        "right": {
+          "rect": [
+            160,
+            0,
+            160,
+            220
+          ]
+        },
+        "back": {
+          "rect": [
+            320,
+            0,
+            160,
+            220
+          ]
+        }
+      }
+    },
+    "mugi": {
+      "image": "mugi/idle.webp",
+      "frames": {
+        "front": {
+          "rect": [
+            0,
+            0,
+            160,
+            220
+          ]
+        },
+        "right": {
+          "rect": [
+            160,
+            0,
+            160,
+            220
+          ]
+        },
+        "back": {
+          "rect": [
+            320,
+            0,
+            160,
+            220
+          ]
+        }
+      }
+    },
+    "gen": {
+      "image": "gen/idle.webp",
+      "frames": {
+        "front": {
+          "rect": [
+            0,
+            0,
+            160,
+            220
+          ]
+        },
+        "right": {
+          "rect": [
+            160,
+            0,
+            160,
+            220
+          ]
+        },
+        "back": {
+          "rect": [
+            320,
+            0,
+            160,
+            220
+          ]
+        }
+      }
+    },
+    "driver": {
+      "image": "driver/idle.webp",
+      "frames": {
+        "front": {
+          "rect": [
+            0,
+            0,
+            160,
+            220
+          ]
+        },
+        "right": {
+          "rect": [
+            160,
+            0,
+            160,
+            220
+          ]
+        },
+        "back": {
+          "rect": [
+            320,
+            0,
+            160,
+            220
+          ]
+        }
+      }
+    },
+    "yori": {
+      "image": "yori/idle.webp",
+      "frames": {
+        "front": {
+          "rect": [
+            0,
+            0,
+            160,
+            220
+          ]
+        },
+        "right": {
+          "rect": [
+            160,
+            0,
+            160,
+            220
+          ]
+        },
+        "back": {
+          "rect": [
+            320,
+            0,
+            160,
+            220
+          ]
+        }
+      }
+    },
+    "natsu": {
+      "image": "natsu/idle.webp",
+      "frames": {
+        "front": {
+          "rect": [
+            0,
+            0,
+            160,
+            220
+          ]
+        },
+        "right": {
+          "rect": [
+            160,
+            0,
+            160,
+            220
+          ]
+        },
+        "back": {
+          "rect": [
+            320,
+            0,
+            160,
+            220
+          ]
+        }
+      }
+    }
+  }
+}
