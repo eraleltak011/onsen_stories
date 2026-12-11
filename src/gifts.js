@@ -2,6 +2,7 @@
 // once makes them a friend (flag friend.<id>), and from then on they greet you differently.
 // Anything else is politely refused, so nothing is lost by trying.
 import {itemById} from './engine/items.js';
+import {chatLine} from './chatter.js';
 
 export const GIFTS=Object.freeze({
  tama:{likes:'milk',thanks:'あら、牛乳。今日の分、買い忘れてたの。ありがとうね。',
@@ -21,10 +22,11 @@ export const GIFTS=Object.freeze({
 });
 export const friendOf=(state,id)=>state.flags.has('friend.'+id);
 /** The line a townsperson greets you with, warmer once you are friends. */
-export function folkLine(state,bio,tone){
+// n: how many times you have chatted before (chatter.js); friends alternate their warm line with the rest
+export function folkLine(state,bio,tone,n=0){
  const g=GIFTS[bio.id];
- if(g&&friendOf(state,bio.id))return tone==='night'?g.friendNight:g.friend;
- return tone==='night'?bio.nightLine:bio.line;
+ if(g&&friendOf(state,bio.id)&&n%2===0)return tone==='night'?g.friendNight:g.friend;
+ return chatLine(bio,tone,n);
 }
 /** What you could hand this person now: their favourite if you carry it, else null. */
 export function giftFor(state,id){

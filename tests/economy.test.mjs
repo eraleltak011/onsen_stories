@@ -109,3 +109,15 @@ test('今日のおねがい: one townsperson a day, worth a little more than it 
  assert.equal(requestOffer(s,r.who),null);assert.ok(todaysRequest(s).done);
  nextDay(s);assert.equal(todaysRequest(s).who,REQUESTS[1].who);assert.equal(todaysRequest(s).done,false);
 });
+import {MORE,countTalk,chatLine,talks} from '../src/chatter.js';
+test('townsfolk say something new on later chats, and friends alternate',()=>{
+ const folk=Object.values(townfolk).flat();
+ for(const id of Object.keys(MORE))assert.ok(folk.some(c=>c.id===id),id);
+ const s=fresh(),bio=folk.find(c=>c.id==='tama');
+ assert.equal(countTalk(s,'tama'),0);assert.equal(countTalk(s,'tama'),1);assert.equal(talks(s,'tama'),2);
+ assert.equal(chatLine(bio,'day',0),bio.line);
+ assert.equal(chatLine(bio,'day',1),MORE.tama.day[0]);assert.equal(chatLine(bio,'day',2),MORE.tama.day[1]);assert.equal(chatLine(bio,'day',3),bio.line);
+ assert.equal(chatLine(bio,'night',1),MORE.tama.night[0]);
+ s.inventory.add('milk');giveGift(s,'tama');
+ assert.equal(folkLine(s,bio,'day',0),GIFTS.tama.friend);assert.equal(folkLine(s,bio,'day',1),MORE.tama.day[0]);
+});

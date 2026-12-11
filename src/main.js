@@ -61,6 +61,7 @@ import {createSaveBridge} from './engine/save-bridge.js';
 import {payBath,leaveBathhouse,payForLife,payVending,helpCounter,helpedToday,reward,checkout,nextDay} from './economy.js';
 import {mountWallet,mountPocket} from './pocket.js';
 import {folkLine,giftFor,giveGift} from './gifts.js';
+import {countTalk} from './chatter.js';
 import {requestOffer,fulfil} from './daily.js';
 import {mountUmbrellaShop} from './umbrella-shop.js';
 import './pocket.css';
@@ -240,7 +241,8 @@ function openFolk(p){
  closeChat();inspection.close();folkChatId=p.bio.id;people.meet(p.bio.id);
  $('#folk-name').textContent=p.bio.name;
  const ask=requestOffer(gameState,p.bio.id);
- $('#folk-line').textContent=ask&&!ask.ready?'「'+ask.request.ask+'」':folkLine(gameState,p.bio,tone);
+ const chats=countTalk(gameState,p.bio.id);
+ $('#folk-line').textContent=ask&&!ask.ready?'「'+ask.request.ask+'」':folkLine(gameState,p.bio,tone,chats);
  syncFolkGift(p.bio.id);
  folkChat.hidden=false;revealStageDialogue();gestureLabel(folkGesture,p.bio.id);playGesture(p.bio.id);refreshFolk();
  const dx=p.cell[0]-cell[0],dy=p.cell[1]-cell[1];
