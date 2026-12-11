@@ -68,3 +68,11 @@ test('a ramune is drunk anywhere in town, only while carrying one',()=>{
 test('every action with frames points at frames that exist',()=>{
  for(const a of LIFE)for(const m of Object.values(a.art??{}))assert.ok(lifeArt[m],a.id+':'+m);
 });
+test('a click on furniture picks the nearest thing to look at, not a door',async()=>{
+ const {objectAt}=await import('../src/examine-marker.js');
+ const map={spots:[{id:'shelf',at:[2,2],note:'棚',fixture:[100,40]},{id:'door',at:[5,0],note:'戸',room:'hall'},{id:'mirror',at:[8,3],note:'鏡'}]};
+ const xy=([c,r])=>[c*40,r*40+60];
+ assert.equal(objectAt(map,105,50,{xy})?.id,'shelf');
+ assert.equal(objectAt(map,320,140,{xy})?.id,'mirror');
+ assert.equal(objectAt(map,200,0,{xy,reach:30}),null);
+});

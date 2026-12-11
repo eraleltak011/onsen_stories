@@ -9,6 +9,18 @@ function clearReach(map,from,to,dx,dy,distance){
  // A diagonal cannot reach around a closed corner or skip across a footprint.
  return dx&&dy?via(horizontal)&&via(vertical):via(dx?horizontal:vertical);
 }
+// A click on a wall or a piece of furniture (not on open floor): the inspectable spot whose
+// object is nearest, its fixture point when it has one, else a little above where you stand
+// to look at it. xy: cell -> plate px. null when nothing is within reach of the click.
+export function objectAt(map,px,py,{xy,threshold=null,reach=140}={}){
+ let best=null,bestD=reach;
+ for(const spot of map?.spots??[]){
+  if(!spot.note||spot.room||spot.id===threshold||arrivalOnly.has(spot.id))continue;
+  const [x,y]=xy(spot.at),points=[spot.fixture??[x,y-40],[x,y]];
+  for(const [ax,ay] of points){const d=Math.hypot(px-ax,py-ay);if(d<bestD){bestD=d;best=spot;}}
+ }
+ return best;
+}
 export function inspectableAt(map,cell,threshold){
  if(!map||!cell)return null;
  let nearest=null,best=Infinity;

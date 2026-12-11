@@ -8,7 +8,7 @@ import {mountInspectBubble} from './inspect-bubble.js';
 import './inspect-bubble.css';
 import './examine-marker.css';
 import './narrative.css';
-import {inspectableAt,overheadAnchor,markerPosition,mountExamineMarker} from './examine-marker.js';
+import {inspectableAt,objectAt,overheadAnchor,markerPosition,mountExamineMarker} from './examine-marker.js';
 import {walkPortal,exitDirection} from './walk-portals.js';
 import {rideFor,rideHero,playRide} from './rides.js';
 import {blenderAmbient,blenderRooms} from './blender-art.js';
@@ -117,6 +117,8 @@ const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1], lerp=(a,b,q)=>a+(b-a)*q;
 const heroMotion=createVisitorMotion(),propState=createPropState(),propButton=$('#prop-toggle'),wardrobeButton=$('#wardrobe');
 const life=createLife(),lifeButton=$('#life-use');
 if(import.meta.env.DEV)window.__life=life; // to place the bench seats by eye
+// DEV: walk the rooms from the console and read where cells land on the plate (door and hit-box checks)
+if(import.meta.env.DEV)window.__stage={go:slug=>switchRoom(slug,{fresh:true}),xy:c=>xy(c),get map(){return m;},get room(){return activeRoom;},get size(){return [W,H];}};
 const funState=createFacilityState(),funButton=$('#facility-use'),journey=$('#bus-journey'),busButton=$('#bus-board');
 const stationCard=$('#station-card'),busStrip=$('#bus-strip');let riding=false;
 const initialBound=new URL(location.href).searchParams.get('bound');let busBound=initialBound==='town'?'town':'station',busRequested=false;
@@ -619,19 +621,23 @@ function doorDirection(spot){
  if(r>=m.rows-1||r<=0||c<=0||c>=m.cols-1||!spot.hit)return exitDirection(m,spot);
  return (spot.hit[1]+spot.hit[3])/2*H<xy(cell)[1]?'up':'down';
 }
+let examineOnArrive=null; // a spot picked by clicking its object: looked at once the hero gets there
 function finished(){
  const reached=m.spots.find(s=>same(s.at,cell));
+ const look=examineOnArrive&&spotTarget?.id===examineOnArrive&&same(spotTarget.at,cell);examineOnArrive=null;
  if(spotTarget&&same(spotTarget.at,cell)){describe(spotTarget);const f=faceToward(spotTarget);if(f&&f!==face){face=f;needsPaint=true;}}
  else if(reached)describe(reached);
  if(talkTarget&&beside(talkTarget,cell))speak(talkTarget);
  talkTarget=null;spotTarget=null;destination=null;document.body.dataset.moving='false';document.body.dataset.cell=cell.join(',');
  if(folkTarget)greetFolkTarget();
  if(!reached){status.textContent=rooms[activeRoom].label;note.textContent=m.description??rooms[activeRoom].note;delete document.body.dataset.spot;for(const b of buttons.values())b.removeAttribute('aria-current');}
+ if(look)examine();
 }
-function choose(to,spot=null,speaker=null){
+function choose(to,spot=null,speaker=null,{look=false}={}){
  if(riding||loading||!m)return;
  const path=route(m,pathFrom(),to);
  if(path===null)return;
+ examineOnArrive=look&&spot?spot.id:null;
  closeBus();closeChat();inspection.close();clearHeld();queue=path;destination=to;spotTarget=spot;talkTarget=speaker;folkTarget=null;
  if(!path.length&&!segment){finished();return;}
  document.body.dataset.moving='true';document.body.dataset.destination=to.join(',');
@@ -994,6 +1000,14 @@ function bind(){
   }
   {const guest=folkUnder(px,py);if(guest&&approachFolk(guest))return;}
   if(wadeTo(life,px,py,W,H))return; // a tap in the water while soaking wades there
+  // a click on a wall or furniture rather than open floor: go and look at the thing clicked
+  if(!isSide(activeRoom)){
+   const [fu,fv]=P.floor(px/W,py/H),off=!(fu>=0&&fu<1&&fv>=0&&fv<1);
+   if((off||!walkable(m,Math.floor(fu*m.cols),Math.floor(fv*m.rows)))&&!m.spots.some(s=>s.hit&&px/W>=s.hit[0]&&py/H>=s.hit[1]&&px/W<=s.hit[2]&&py/H<=s.hit[3])){
+    const thing=objectAt(m,px,py,{xy,threshold:passageThreshold(activeRoom)});
+    if(thing){choose(thing.at,thing,null,{look:true});return;}
+   }
+  }
   if(isBathCollisionRoom(activeRoom)){
    const tap=bathTapTarget({map:m,room:activeRoom,rooms,floor:P.floor,cell,x:px/W,y:py/H});
    if(tap?.cross)automaticCrossing(face,true);
