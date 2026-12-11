@@ -95,3 +95,17 @@ test('the save bridge adopts old progress once and keeps it in the one save',()=
  s.reset();
  assert.equal(createLostStory(bridge).step,0);
 });
+import {REQUESTS,todaysRequest,requestOffer,fulfil} from '../src/daily.js';
+import {itemById} from '../src/engine/items.js';
+test('今日のおねがい: one townsperson a day, worth a little more than it costs, once',()=>{
+ const people=Object.values(townfolk).flat().map(c=>c.id);
+ for(const r of REQUESTS){assert.ok(people.includes(r.who),r.who);assert.ok(r.reward>itemById(r.item).price,r.who+' pays back more than the price');}
+ const s=fresh(),r=todaysRequest(s);
+ assert.equal(r.who,REQUESTS[0].who);
+ assert.equal(requestOffer(s,'nobody'),null);
+ assert.equal(requestOffer(s,r.who).ready,false);assert.equal(fulfil(s,r.who),null);
+ s.inventory.add(r.item);
+ assert.equal(fulfil(s,r.who).reward,r.reward);assert.equal(s.wallet.yen,r.reward);
+ assert.equal(requestOffer(s,r.who),null);assert.ok(todaysRequest(s).done);
+ nextDay(s);assert.equal(todaysRequest(s).who,REQUESTS[1].who);assert.equal(todaysRequest(s).done,false);
+});

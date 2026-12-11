@@ -2,6 +2,7 @@
 // 持ち物 page in the notebook (what is in the bag, the day, the tab at the 番台).
 // Reads and changes the game only through the game state.
 import {day,tab,helpedToday} from './economy.js';
+import {todaysRequest} from './daily.js';
 
 // Using something from the bag. Produce wants a kitchen, so it is kept for giving.
 export const USES=Object.freeze({
@@ -52,12 +53,16 @@ export function mountPocket(host,state,{onUse=()=>{}}={}){
   const clock=Number.isFinite(time)?Math.floor(time/60000)+'分'+String(Math.floor(time/1000)%60).padStart(2,'0')+'秒':'';
   return fact('裏世界の記録',[rank?'ランク'+rank:'',clock,'（'+state.flags.get('urasekai.clears',0)+'回）'].filter(Boolean).join(' '));
  }
+ function requestFacts(){
+  const r=todaysRequest(state);
+  return fact('今日のおねがい',r.done?r.name+'に届けた。':r.name+'（'+r.where+'）が'+r.itemName+'をほしがっている。お礼 '+yen(r.reward));
+ }
  function fact(term,value){const dt=make('dt',null,term),dd=make('dd',null,value);return [dt,dd];}
  function render(){
   const items=state.inventory.list().filter(x=>x.item);
   brief.textContent=yen(state.wallet.yen)+'・'+day(state)+'日目';
   facts.replaceChildren(...fact('所持金',yen(state.wallet.yen)),...fact('今日',day(state)+'日目'+(helpedToday(state)?'（お手伝い済み）':'')),
-   ...(tab(state)?fact('番台のツケ',yen(tab(state))):[]),...urasekaiFacts());
+   ...requestFacts(),...(tab(state)?fact('番台のツケ',yen(tab(state))):[]),...urasekaiFacts());
   empty.hidden=items.length>0;
   list.replaceChildren(...items.map(({id,count,item})=>{
    const li=make('li','pocket-item');li.dataset.item=id;

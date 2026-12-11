@@ -15,7 +15,7 @@ body[data-urasekai=on] .home-wallet,body[data-urasekai=on] .wallet-delta{display
 .pocket-note{grid-column:1;margin:0;color:#ead8c0;font-size:.76rem;line-height:1.45}
 .pocket-use{grid-column:2;grid-row:1/span 2;min-height:40px;background:#e9ca92;border-color:#f0d49f;color:#392b24}
 .pocket-empty,.pocket-tips{margin:0;color:#e2cdb2;font-size:.78rem;line-height:1.5}.pocket-tips{margin-top:6px;color:#cdb497}
-#folk-gift:not([hidden]),#cast-job:not([hidden]){background:#e9ca92;border-color:#f0d49f;color:#392b24;min-height:42px;font-weight:700}
+#folk-gift:not([hidden]),#folk-request:not([hidden]),#cast-job:not([hidden]){background:#e9ca92;border-color:#f0d49f;color:#392b24;min-height:42px;font-weight:700}
 #cast-job:disabled{background:#6b5040;color:#e7d3bb;border-color:#a08064}
 .glow-chip{position:absolute;top:9px;left:50%;transform:translateX(-50%);margin:0;padding:4px 11px;border-radius:999px;border:1px solid #f0c9a0;color:#fff4e2;background:#8a4b3cd9;font-size:.76rem;font-weight:700;pointer-events:none}
 .glow-chip[hidden]{display:none}.glow-chip[data-glow=calm]{background:#3f6a66d9;border-color:#a9d6cb}.glow-chip[data-glow=step]{background:#4a3c33d9;border-color:#c7a888}

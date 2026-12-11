@@ -61,6 +61,7 @@ import {createSaveBridge} from './engine/save-bridge.js';
 import {payBath,leaveBathhouse,payForLife,payVending,helpCounter,helpedToday,reward,checkout,nextDay} from './economy.js';
 import {mountWallet,mountPocket} from './pocket.js';
 import {folkLine,giftFor,giveGift} from './gifts.js';
+import {requestOffer,fulfil} from './daily.js';
 import './pocket.css';
 import {createAfterglow,lifeEnded,glowLabel,milkLine,blessing as bathBlessing,spend as spendGlow,warm as glowWarm,calm as glowCalm,paintGlow} from './afterglow.js';
 import {outfitFor,drawCasual} from './outfit.js';
@@ -237,7 +238,8 @@ folkTalk.addEventListener('click',()=>{const p=currentFolk();if(p)openFolk(p);})
 function openFolk(p){
  closeChat();inspection.close();folkChatId=p.bio.id;people.meet(p.bio.id);
  $('#folk-name').textContent=p.bio.name;
- $('#folk-line').textContent=folkLine(gameState,p.bio,tone);
+ const ask=requestOffer(gameState,p.bio.id);
+ $('#folk-line').textContent=ask&&!ask.ready?'「'+ask.request.ask+'」':folkLine(gameState,p.bio,tone);
  syncFolkGift(p.bio.id);
  folkChat.hidden=false;revealStageDialogue();gestureLabel(folkGesture,p.bio.id);playGesture(p.bio.id);refreshFolk();
  const dx=p.cell[0]-cell[0],dy=p.cell[1]-cell[1];
@@ -451,10 +453,19 @@ jobButton.addEventListener('click',()=>{
 });
 // おすそわけ: hand a townsperson their favourite from the bag
 const folkGift=$('#folk-gift');
+const folkRequest=$('#folk-request');
 function syncFolkGift(id){
  const offer=giftFor(gameState,id);folkGift.hidden=!offer;
  if(offer)folkGift.textContent=offer.label;
+ const ask=requestOffer(gameState,id);folkRequest.hidden=!ask?.ready;
+ if(ask?.ready)folkRequest.textContent=ask.label;
 }
+folkRequest.addEventListener('click',()=>{
+ if(folkChat.hidden||!folkChatId)return;
+ const r=fulfil(gameState,folkChatId);if(!r)return;
+ $('#folk-line').textContent=r.line;playGesture(folkChatId);heroMotion.trigger('cheer');syncFolkGift(folkChatId);
+ $('#folk-close').focus({preventScroll:true});
+});
 folkGift.addEventListener('click',()=>{
  if(folkChat.hidden||!folkChatId)return;
  const r=giveGift(gameState,folkChatId);if(!r)return;
