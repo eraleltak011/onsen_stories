@@ -21,6 +21,16 @@ export async function loadFolkArt(loadImage){
 // cells 160x220 on the same foot [80,214] as the parts. The head rides the step's offset.
 const WALK_VIEWS=['front','right','back'],SKIN_ROWS=['peach','honey','warm','rose'];
 const STEP_MS=[145,120,145,120],STRIDE=530,HEAD_Y={front:[0,-1.3,0,-1.3],right:[0,-1.35,0,-1.35],back:[0,-1.3,0,-1.3]};
+// Remodel the assembled silhouette, not each WebP: stock portraits, walking
+// bodies and the parts workbench all use the same floor / crown anchors.
+const FLOOR=[80,214], CROWN=[80,14];
+const shapeFor=view=>view==='profile'?PROFILE_SHAPE:FRONT_SHAPE;
+const FRONT_SHAPE={body:[1.08,.89],head:[1.17,1.22],oldBody:[1.08,.93]};
+const PROFILE_SHAPE={body:[1.07,.89],head:[1.17,1.23],oldBody:[1.04,.94]};
+function scaleAbout(g,[x,y],[sx,sy]){
+ g.translate(x,y);g.scale(sx,sy);g.translate(-x,-y);
+}
+
 function walkCell(phase){
  let t=((phase/(Math.PI*2))%1+1)%1*STRIDE;
  for(let i=0;i<4;i++){if(t<STEP_MS[i])return i;t-=STEP_MS[i];}
@@ -31,13 +41,12 @@ function drawWalking(g,art,look,view,phase){
  if(!sheet)return false;
  const col=walkCell(phase),row=Math.max(0,SKIN_ROWS.indexOf(look.skin)),head=HEAD_Y[view==='profile'?'right':view][col];
  const layer=id=>{const img=art[id];if(img)g.drawImage(img,0,head);};
- g.save();g.translate(80,214);
- if(view==='profile')g.scale(1.04,.94);else g.scale(1.08,.93);
- g.translate(-80,-214);
+ const shape=shapeFor(view);
+ g.save();scaleAbout(g,FLOOR,shape.body);
  g.drawImage(sheet,col*160,row*220,160,220,0,0,160,220);
- g.restore();g.save();g.translate(80,14);
- if(view==='profile'){g.scale(1.06,1.09);g.translate(-80,-14);for(const id of ['side-skin-'+look.skin,'side-hair-'+look.hair,'side-ear-'+look.skin,'side-face-'+look.face])layer(id);}
- else{g.scale(1.12,1.10);g.translate(-80,-14);layer('hair-'+look.hair);layer('skin-'+look.skin);layer(view==='back'?'back-'+look.hair:'face-'+look.face);}
+ g.restore();g.save();scaleAbout(g,CROWN,shape.head);
+ if(view==='profile')for(const id of ['side-skin-'+look.skin,'side-hair-'+look.hair,'side-ear-'+look.skin,'side-face-'+look.face])layer(id);
+ else{layer('hair-'+look.hair);layer('skin-'+look.skin);layer(view==='back'?'back-'+look.hair:'face-'+look.face);}
  g.restore();
  return true;
 }
@@ -45,7 +54,7 @@ export function drawFolkParts(g,art,recipe,{back=false,moving=false,phase=0}={})
  const look=appearance(recipe);
  const headBob=moving?Math.sin(phase*2)**2*2:0;
  const body=art['wear-'+look.wear+'-'+look.skin]??art['wear-'+look.wear];
- g.save();g.translate(80,214);g.scale(1.08,.93);g.translate(-80,-214);
+ g.save();scaleAbout(g,FLOOR,FRONT_SHAPE.body);
  if(body){
   if(moving){
    g.drawImage(body,0,0,160,185,0,-headBob,160,185);
@@ -55,7 +64,7 @@ export function drawFolkParts(g,art,recipe,{back=false,moving=false,phase=0}={})
    }
   }else g.drawImage(body,0,0);
  }
- g.restore();g.save();g.translate(80,14);g.scale(1.12,1.10);g.translate(-80,-14);
+ g.restore();g.save();scaleAbout(g,CROWN,FRONT_SHAPE.head);
  const layer=id=>{const img=art[id];if(img)g.drawImage(img,0,-headBob);};
  layer('hair-'+look.hair);
  layer('skin-'+look.skin);
@@ -66,7 +75,7 @@ export const folkView=face=>face==='right'||face==='left'?'profile':face==='up'?
 export function drawProfileParts(g,art,recipe,{moving=false,phase=0}={}){
  const look=appearance(recipe),bob=moving?Math.sin(phase)**2*1.7:0,swing=moving?Math.sin(phase):0;
  const layer=(id,x=0,y=0)=>{const im=art['side-'+id];if(im)g.drawImage(im,x,y);};
- g.save();g.translate(80,214);g.scale(1.04,.94);g.translate(-80,-214);
+ g.save();scaleAbout(g,FLOOR,PROFILE_SHAPE.body);
  for(const [name,sign] of [['far',-1],['near',1]]){
   g.save();g.translate(81,153);
   g.rotate(sign*swing*.185);g.translate(-81,-153);
@@ -76,7 +85,7 @@ export function drawProfileParts(g,art,recipe,{moving=false,phase=0}={}){
  layer('wear-'+look.wear,0,-bob);
  g.save();g.translate(75,103-bob);g.rotate(-swing*.21);g.translate(-75,-103);
  layer('sleeve-'+look.wear);layer('hand-'+look.skin);g.restore();
- g.restore();g.save();g.translate(80,14);g.scale(1.06,1.09);g.translate(-80,-14);
+ g.restore();g.save();scaleAbout(g,CROWN,PROFILE_SHAPE.head);
  layer('skin-'+look.skin,0,-bob);
  layer('hair-'+look.hair,0,-bob);
  layer('ear-'+look.skin,0,-bob);
@@ -91,7 +100,11 @@ export function drawFolkProp(g,art,look,pose,{x,y,size,face='down',night=false})
  const fingers=art['gp-'+id+'-fingers-'+appearance(look).skin];
  g.save();g.translate(x,y);g.scale(size/220*(face==='left'?-1:1),size/220);
  if(night)g.filter='brightness(.83) saturate(.9)';
- g.translate(pose.spec.x+pose.dx,pose.spec.y+pose.dy);g.rotate(pose.turn);g.globalAlpha*=pose.alpha;
+ // Authored prop grip offsets are in the old drawn body space. Reposition
+ // only the grip to follow the shorter body; keep the prop and fingers intact.
+ const {body,oldBody}=shapeFor(folkView(face));
+ g.translate((pose.spec.x+pose.dx)*body[0]/oldBody[0],(pose.spec.y+pose.dy)*body[1]/oldBody[1]);
+ g.rotate(pose.turn);g.globalAlpha*=pose.alpha;
  g.drawImage(prop,-32,-35);if(fingers)g.drawImage(fingers,-32,-35);
  g.restore();
  return true;
