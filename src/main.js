@@ -1,4 +1,4 @@
-import {bathCanCross,bathFloorTarget,bathLanding,isBathCollisionRoom} from './bath-collision.js';
+import {bathCanCross,bathFloorTarget,bathLanding,bathThresholdDirection,isBathCollisionRoom} from './bath-collision.js';
 import {mountThresholdScene,passagePose,thresholdStyle} from './threshold-scene.js';
 import './threshold-scene.css';
 import {mountStrollMusic} from './stroll-music.js';
@@ -1392,11 +1392,14 @@ function frame(ms){
  propWasAnimating=propMoving;requestAnimationFrame(frame);
 }
 const OPPOSITE={up:'down',down:'up',left:'right',right:'left'};
-function landingDirection(){
+function landingDirection(arrive=null){
  const [x,y]=cell,cx=(m.cols-1)*.5,cy=(m.rows-1)*.5;
- // step away from the door you came through, when that way is open
- const door=m.spots.find(s=>same(s.at,cell)&&(s.room||s.hit));
- const back=door&&OPPOSITE[doorDirection(door)];
+ // step away from the door you came through, when that way is open; in the bath rooms you
+ // land a tile inside it, so the door is found by the id you arrived through
+ const door=m.spots.find(s=>same(s.at,cell)&&(s.room||s.hit))??m.spots.find(s=>s.id===arrive);
+ const out=door&&(bathThresholdDirection(activeRoom,door.id)??doorDirection(door));
+ const back=out&&OPPOSITE[out];
+ if(back&&!same(door.at,cell))return back; // already a step inside: walk on in, away from it
  if(back&&canTraverse(m,cell,[x+deltas[back][0],y+deltas[back][1]]))return back;
  return Object.entries(deltas)
   .filter(([,d])=>canTraverse(m,cell,[x+d[0],y+d[1]]))
@@ -1488,7 +1491,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   if(move&&arrive&&hasSlidingDoor(slug,arrive))slideDoor(slug,arrive,{from:1,to:0,dur:420,scene:sceneFor(slug),tone,reduced:reduce.matches,onFrame:()=>{if(activeRoom===slug)render(performance.now());}});
   const rideIn=physical&&arrive?rideFor(slug,arrive):null;
   if(rideIn){face='down';thresholdHero=rideHero(rideIn,1);render(performance.now());}
-  else if(physical){face=landingDirection();paintThreshold('in',0,face);}
+  else if(physical){face=landingDirection(arrive);paintThreshold('in',0,face);}
   else {thresholdHero=null;render(performance.now());}
   await transition?.in(physical&&!rideIn?q=>paintThreshold('in',q,face):null);
   if(ticket!==requestId)return;
