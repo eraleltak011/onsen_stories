@@ -62,6 +62,7 @@ import {payBath,leaveBathhouse,payForLife,payVending,helpCounter,helpedToday,rew
 import {mountWallet,mountPocket} from './pocket.js';
 import {folkLine,giftFor,giveGift} from './gifts.js';
 import {countTalk} from './chatter.js';
+import {mountToday} from './today.js';
 import {requestOffer,fulfil} from './daily.js';
 import {mountUmbrellaShop} from './umbrella-shop.js';
 import './pocket.css';
@@ -128,6 +129,7 @@ const heroMotion=createVisitorMotion(),propState=createPropState(),propButton=$(
 const life=createLife(),lifeButton=$('#life-use');
 // 湯上がり / ととのう (afterglow.js): watched from the frame loop as life actions start and end
 const afterglow=createAfterglow(),glowChip=$('#glow-chip');let lifeSeen=null;
+const renderToday=mountToday($('#today'),gameState,{glow:()=>glowLabel(afterglow,performance.now())});
 if(import.meta.env.DEV)window.__life=life; // to place the bench seats by eye
 // DEV: walk the rooms from the console and read where cells land on the plate (door and hit-box checks)
 if(import.meta.env.DEV)window.__stage={go:slug=>switchRoom(slug,{fresh:true}),enter:(slug,arrive)=>switchRoom(slug,{arrive,fresh:true,walkThrough:true}),get face(){return face;},get cell(){return cell;},doorFace:id=>{const s=m.spots.find(x=>x.id===id);return s&&(isBathCollisionRoom(activeRoom)?bathThresholdDirection(activeRoom,id):null)||doorDirection(s);},exitDir:id=>exitDirection(m,m.spots.find(x=>x.id===id)),xy:c=>xy(c),get map(){return m;},get room(){return activeRoom;},get size(){return [W,H];}};
@@ -249,6 +251,8 @@ function openFolk(p){
  const f=isSide(activeRoom)?(dx<0?'left':'right'):Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
  if((dx||dy)&&f!==face){face=f;needsPaint=true;}
 }
+// DEV: open a townsperson's chat from the console, wherever they are (to check the chat buttons)
+if(import.meta.env.DEV)window.__stage.folk=id=>{const p=crowd?.people.find(x=>x.bio.id===id);if(p)openFolk(p);return !!p;};
 // Clicking a townsperson: walk up beside them, then say hello.
 let folkTarget=null;
 function folkUnder(px,py){
@@ -891,7 +895,8 @@ function watchAfterglow(){
   if(glow)reportInspection(glow.line,glow.kind==='calm'?'ととのう':glow.kind==='warm'?'湯上がり':'サウナの順番');
  }
  const label=glowLabel(afterglow,now);
- glowChip.hidden=!label;if(glowChip.textContent!==label)glowChip.textContent=label;
+ if(glowChip.textContent!==label){glowChip.textContent=label;renderToday();}
+ glowChip.hidden=!label;
  if(label)glowChip.dataset.glow=glowCalm(afterglow,now)?'calm':glowWarm(afterglow,now)?'warm':'step';
  if(glowWarm(afterglow,now)&&!reduce.matches)needsPaint=true;
 }

@@ -26,3 +26,9 @@ body[data-urasekai=on] .glow-chip{display:none}
 .umbrella-shop__row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 8px;border:1px solid #a68668;border-radius:9px;background:#5b4335}
 .umbrella-shop__text{display:grid;gap:1px;font-size:.8rem}.umbrella-shop__note{color:#e2cdb2;font-size:.74rem;line-height:1.4;white-space:normal}
 .umbrella-shop__buy{flex:none;min-height:40px;background:#e9ca92;border-color:#f0d49f;color:#392b24}.umbrella-shop__buy:disabled{background:#6b5040;color:#e7d3bb;border-color:#a08064;opacity:1}
+.today{margin:0 0 .65rem;padding:.6rem .85rem;background:#4a3a2f;border:1px solid #c49a6c;border-radius:12px;color:#fff2da}
+.today__title{margin:0 0 4px;font-size:.92rem}
+.today__list{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:.8rem;line-height:1.45}
+.today__row{padding-inline-start:1.3em;text-indent:-1.3em}.today__row::before{content:'□ ';color:#e6c08e}
+.today__row[data-done=true]{color:#cbb9a1}.today__row[data-done=true]::before{content:'✓ ';color:#bfe0a2}
+[data-phone-mode=on] .today{order:-9;margin:.35rem 0 .25rem}

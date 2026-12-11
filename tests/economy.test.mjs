@@ -121,3 +121,12 @@ test('townsfolk say something new on later chats, and friends alternate',()=>{
  s.inventory.add('milk');giveGift(s,'tama');
  assert.equal(folkLine(s,bio,'day',0),GIFTS.tama.friend);assert.equal(folkLine(s,bio,'day',1),MORE.tama.day[0]);
 });
+import {todayRows} from '../src/today.js';
+test('the day card follows the day: help, request, bath, 裏世界, and a tab when there is one',()=>{
+ const s=fresh();
+ assert.deepEqual(todayRows(s).map(r=>r.id),['help','request','bath','urasekai']);
+ assert.ok(todayRows(s).every(r=>!r.done));
+ helpCounter(s);assert.equal(todayRows(s).find(r=>r.id==='help').done,true);
+ assert.match(todayRows(s,{glow:'ととのった'}).find(r=>r.id==='bath').text,/ととのった/);
+ payBath(s);assert.equal(todayRows(s).at(-1).id,'tab');
+});
