@@ -34,6 +34,7 @@ import './furniture-scale.css';
 import {gestures,paintGestureProp,residentGesture} from './resident-gestures.js';
 import {createCrowd,nearTownfolk,tickCrowd,townfolk} from './townfolk.js';
 import {drawTownfolk,folkView,loadFolkArt,mountParts} from './townfolk-art.js';
+import {npcAnim,npcCell,TALK_MS} from './npc-anim.js';
 import './townfolk.css';
 import {createFieldnotes,frameAt,makeSnapshot} from './fieldnotes.js';
 import {mountFieldnotes} from './fieldnotes-ui.js';
@@ -1145,14 +1146,19 @@ function drawNpc(who,sprite,ms){
  const near=beside(who,cell),t=ambientClock/1000;
  const pose=castPose(who,t,{active:ambientMotion&&!reduce.matches,close:near,greeting:who.id==='keeper'?-Infinity:greetingAt});
  const action=motionFor(who.id,ms);
- const lean=pose.lean+(action?.lean??0), breathe=pose.breathe+(action?.compress??0);
+ // dot's idle / talk / nod cells carry their own breath and nod, so the drawn squash is dropped
+ const anim=npcAnim(who.id),since=(t-greetingAt)*1000;
+ const cellNow=anim.ready?npcCell(anim.actions,ambientClock,{since,talking:!chat.hidden&&document.body.dataset.speaker===who.id}):null;
+ const lean=(cellNow?0:pose.lean)+(action?.lean??0), breathe=(cellNow?1:pose.breathe)+(action?.compress??0);
+ if(cellNow&&(cellNow.state!=='idle'||since<TALK_MS+1000))needsPaint=true;
  const r=(shape.right-shape.left)*.47;
  const sh=g.createRadialGradient(x,y,1,x,y,r);
  sh.addColorStop(0,'#4d302685');sh.addColorStop(1,'#4d302600');
  g.fillStyle=sh;ellipse(x,y+2,r,r*.33);g.fill();
  g.save();g.translate(x,y);g.rotate(lean);g.scale(1,breathe);
  if(tone==='night')g.filter='brightness(.83) saturate(.88)';
- g.drawImage(sprite,shape.drawX,shape.drawY,shape.width,shape.height);
+ if(cellNow){const [sx,sy,sw,sh]=cellNow.rect;g.drawImage(anim.img,sx,sy,sw,sh,shape.drawX,shape.drawY,shape.width,shape.height);}
+ else g.drawImage(sprite,shape.drawX,shape.drawY,shape.width,shape.height);
  paintGestureProp(g,action,{scale:shape.visible/200});g.restore();
  if(near||talkTarget===who){
   g.save();g.fillStyle='#fff3da';g.strokeStyle='#65422c';g.lineWidth=1.7;

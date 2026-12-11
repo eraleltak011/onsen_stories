@@ -6,7 +6,36 @@ export async function loadFolkArt(loadImage){
  for(const kind of ['skin','face','hair','wear'])for(const id of Object.keys(parts[kind]))names.push('side-'+kind+'-'+id);
  for(const wear of Object.keys(parts.wear))for(const layer of ['sleeve','far','near'])names.push('side-'+layer+'-'+wear);
  for(const skin of Object.keys(parts.skin))for(const layer of ['ear','hand'])names.push('side-'+layer+'-'+skin);
- return Object.fromEntries(await Promise.all(names.map(async id=>[id,await loadImage(source+id+'.webp')])));
+ const art=Object.fromEntries(await Promise.all(names.map(async id=>[id,await loadImage(source+id+'.webp')])));
+ // dot's walking bodies (walk/): optional, the old stepped parts stay if one fails to load
+ await Promise.all(Object.keys(parts.wear).flatMap(wear=>WALK_VIEWS.map(async view=>{
+  try{art[`walk-${wear}-${view}`]=await loadImage(`${source}walk/${wear}-${view}.webp`);}catch{/* keep the parts */}
+ })));
+ return art;
+}
+// Walk sheets: four steps across (145/120/145/120 ms of a 530 ms stride), one row per skin;
+// cells 160x220 on the same foot [80,214] as the parts. The head rides the step's offset.
+const WALK_VIEWS=['front','right','back'],SKIN_ROWS=['peach','honey','warm','rose'];
+const STEP_MS=[145,120,145,120],STRIDE=530,HEAD_Y={front:[0,-1.3,0,-1.3],right:[0,-1.35,0,-1.35],back:[0,-1.3,0,-1.3]};
+function walkCell(phase){
+ let t=((phase/(Math.PI*2))%1+1)%1*STRIDE;
+ for(let i=0;i<4;i++){if(t<STEP_MS[i])return i;t-=STEP_MS[i];}
+ return 3;
+}
+function drawWalking(g,art,look,view,phase){
+ const sheet=art[`walk-${look.wear}-${view==='profile'?'right':view}`];
+ if(!sheet)return false;
+ const col=walkCell(phase),row=Math.max(0,SKIN_ROWS.indexOf(look.skin)),head=HEAD_Y[view==='profile'?'right':view][col];
+ const layer=id=>{const img=art[id];if(img)g.drawImage(img,0,head);};
+ g.save();g.translate(80,214);
+ if(view==='profile')g.scale(1.04,.94);else g.scale(1.08,.93);
+ g.translate(-80,-214);
+ g.drawImage(sheet,col*160,row*220,160,220,0,0,160,220);
+ g.restore();g.save();g.translate(80,14);
+ if(view==='profile'){g.scale(1.06,1.09);g.translate(-80,-14);for(const id of ['side-skin-'+look.skin,'side-hair-'+look.hair,'side-ear-'+look.skin,'side-face-'+look.face])layer(id);}
+ else{g.scale(1.12,1.10);g.translate(-80,-14);layer('hair-'+look.hair);layer('skin-'+look.skin);layer(view==='back'?'back-'+look.hair:'face-'+look.face);}
+ g.restore();
+ return true;
 }
 export function drawFolkParts(g,art,recipe,{back=false,moving=false,phase=0}={}){
  const look=appearance(recipe);
@@ -53,10 +82,12 @@ export function drawTownfolk(g,art,look,{x,y,size,face='down',night=false,moving
  const scale=size/220,view=folkView(face);
  g.save();
  g.translate(x,y);g.scale(scale*(face==='left'?-1:1),scale*(1+compress));
- g.rotate(moving?Math.sin(gait)*.015:lean);
+ const walking=moving&&art[`walk-${appearance(look).wear}-${view==='profile'?'right':view}`];
+ g.rotate(moving&&!walking?Math.sin(gait)*.015:moving?0:lean); // the sheets carry their own sway
  if(night)g.filter='brightness(.83) saturate(.9)';
  g.translate(-80,-214);
- if(view==='profile')drawProfileParts(g,art,look,{moving,phase:gait});
+ if(walking)drawWalking(g,art,appearance(look),view,gait);
+ else if(view==='profile')drawProfileParts(g,art,look,{moving,phase:gait});
  else drawFolkParts(g,art,look,{back:view==='back',moving,phase:gait});
  g.restore();
 }
