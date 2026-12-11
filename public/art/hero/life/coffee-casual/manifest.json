@@ -1,0 +1,45 @@
+{
+  "id": "life/coffee-casual",
+  "direction": "front",
+  "loop": true,
+  "frames": [
+    {
+      "file": "front/01.webp",
+      "duration_ms": 280,
+      "frame": 1,
+      "key": "life/coffee-casual/front/01"
+    },
+    {
+      "file": "front/02.webp",
+      "duration_ms": 330,
+      "frame": 2,
+      "key": "life/coffee-casual/front/02"
+    },
+    {
+      "file": "front/03.webp",
+      "duration_ms": 390,
+      "frame": 3,
+      "key": "life/coffee-casual/front/03"
+    }
+  ],
+  "segments": [
+    {
+      "id": "sip",
+      "loop": true,
+      "start_frame": 1,
+      "end_frame": 3
+    }
+  ],
+  "label": "コーヒー",
+  "batch": 1,
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "mirror_left": false,
+  "outfit": "casual"
+}

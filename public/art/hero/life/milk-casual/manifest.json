@@ -1,0 +1,87 @@
+{
+  "id": "life/milk-casual",
+  "direction": "right",
+  "loop": false,
+  "frames": [
+    {
+      "file": "right/01.webp",
+      "duration_ms": 210,
+      "frame": 1,
+      "key": "life/milk-casual/right/01"
+    },
+    {
+      "file": "right/02.webp",
+      "duration_ms": 180,
+      "frame": 2,
+      "key": "life/milk-casual/right/02"
+    },
+    {
+      "file": "right/03.webp",
+      "duration_ms": 145,
+      "frame": 3,
+      "key": "life/milk-casual/right/03"
+    },
+    {
+      "file": "right/04.webp",
+      "duration_ms": 195,
+      "frame": 4,
+      "key": "life/milk-casual/right/04"
+    },
+    {
+      "file": "right/05.webp",
+      "duration_ms": 210,
+      "frame": 5,
+      "key": "life/milk-casual/right/05"
+    },
+    {
+      "file": "right/06.webp",
+      "duration_ms": 190,
+      "frame": 6,
+      "key": "life/milk-casual/right/06"
+    },
+    {
+      "file": "right/07.webp",
+      "duration_ms": 170,
+      "frame": 7,
+      "key": "life/milk-casual/right/07"
+    },
+    {
+      "file": "right/08.webp",
+      "duration_ms": 330,
+      "frame": 8,
+      "key": "life/milk-casual/right/08"
+    }
+  ],
+  "segments": [
+    {
+      "id": "open",
+      "loop": false,
+      "start_frame": 1,
+      "end_frame": 2
+    },
+    {
+      "id": "chug",
+      "loop": false,
+      "start_frame": 3,
+      "end_frame": 6
+    },
+    {
+      "id": "relief",
+      "loop": false,
+      "start_frame": 7,
+      "end_frame": 8
+    }
+  ],
+  "label": "牛乳・私服",
+  "batch": 1,
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "mirror_left": true,
+  "outfit": "casual"
+}

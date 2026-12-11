@@ -1,0 +1,36 @@
+{
+  "id": "life/bath-sigh",
+  "outfit": "towel",
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "direction": "front",
+  "mirror_left": false,
+  "loop": false,
+  "frames": [
+    {
+      "key": "life/bath-sigh/front/01",
+      "file": "front/01.webp",
+      "frame": 1,
+      "duration_ms": 230
+    },
+    {
+      "key": "life/bath-sigh/front/02",
+      "file": "front/02.webp",
+      "frame": 2,
+      "duration_ms": 740
+    }
+  ],
+  "waterline_y_px": 156,
+  "waterline_at_2x_y_px": 312,
+  "waterline_origin": "top",
+  "foot_anchor_below_waterline_px": 55,
+  "occlusion": "Below-chest cutout; position game water mask at y=156.",
+  "label": "目を閉じてひと息",
+  "batch": 1
+}
