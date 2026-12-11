@@ -1,0 +1,42 @@
+{
+  "id": "urasekai.ghost-train",
+  "codec": "vorbis",
+  "container": "ogg",
+  "sample_rate_hz": 44100,
+  "channels": 1,
+  "anchor_role": "crossing, or distant off-screen track for horn",
+  "tracks": [
+    {
+      "file": "crossing-alarm.ogg",
+      "duration_ms": 1700,
+      "sample_count_decoded": 74970,
+      "loop": true,
+      "loop_start_sample": 0,
+      "loop_end_sample_exclusive": 74970,
+      "beat_markers_ms": [
+        0,
+        425,
+        850,
+        1275
+      ],
+      "trigger": "warning start; stop at pass start",
+      "peak_dbfs": -14.19
+    },
+    {
+      "file": "train-pass.ogg",
+      "duration_ms": 997.1,
+      "sample_count_decoded": 43972,
+      "loop": false,
+      "trigger": "pass start",
+      "peak_dbfs": -9.23
+    },
+    {
+      "file": "distant-horn.ogg",
+      "duration_ms": 1440,
+      "sample_count_decoded": 63504,
+      "loop": false,
+      "trigger": "optional, one shot in approach",
+      "peak_dbfs": -17.01
+    }
+  ]
+}

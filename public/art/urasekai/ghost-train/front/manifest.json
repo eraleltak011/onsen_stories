@@ -1,0 +1,49 @@
+{
+  "scale": 2,
+  "canvas_px": [
+    1920,
+    1080
+  ],
+  "canvas_logical_px": [
+    960,
+    540
+  ],
+  "anchor_px": [
+    0,
+    0
+  ],
+  "anchor_logical_px": [
+    0,
+    0
+  ],
+  "alignment": "full-frame top-left",
+  "id": "ghost-train-front",
+  "loop": false,
+  "duration_ms": 380,
+  "frames": [
+    {
+      "file": "01.webp",
+      "duration_ms": 72
+    },
+    {
+      "file": "02.webp",
+      "duration_ms": 68
+    },
+    {
+      "file": "03.webp",
+      "duration_ms": 66
+    },
+    {
+      "file": "04.webp",
+      "duration_ms": 60
+    },
+    {
+      "file": "05.webp",
+      "duration_ms": 58
+    },
+    {
+      "file": "06.webp",
+      "duration_ms": 56
+    }
+  ]
+}
