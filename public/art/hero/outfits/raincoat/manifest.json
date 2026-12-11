@@ -1,0 +1,83 @@
+{
+  "id": "teal-raincoat",
+  "label": "青緑のレインコート",
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "mirror_left_from": "right",
+  "preview": "preview.webp",
+  "actions": {
+    "stand": {
+      "front": {
+        "loop": false,
+        "frames": [
+          {
+            "file": "stand/front/01.webp"
+          }
+        ]
+      },
+      "right": {
+        "loop": false,
+        "frames": [
+          {
+            "file": "stand/right/01.webp"
+          }
+        ]
+      },
+      "back": {
+        "loop": false,
+        "frames": [
+          {
+            "file": "stand/back/01.webp"
+          }
+        ]
+      }
+    },
+    "sit": {
+      "front": {
+        "loop": false,
+        "frames": [
+          {
+            "file": "sit/front/01.webp"
+          }
+        ]
+      },
+      "right": {
+        "loop": false,
+        "frames": [
+          {
+            "file": "sit/right/01.webp"
+          }
+        ]
+      },
+      "back": {
+        "loop": false,
+        "frames": [
+          {
+            "file": "sit/back/01.webp"
+          }
+        ]
+      }
+    },
+    "walk": {
+      "right": {
+        "loop": true,
+        "frames": [
+          {
+            "file": "walk/right/01.webp",
+            "duration_ms": 150
+          },
+          {
+            "file": "walk/right/02.webp",
+            "duration_ms": 150
+          }
+        ]
+      }
+    }
+  }
+}
