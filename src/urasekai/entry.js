@@ -2,17 +2,32 @@
 const SHRINE=[4,2];
 export const toriiNear=(map,cell)=>!!map&&map.id==='town'&&!!cell&&Math.max(Math.abs(cell[0]-SHRINE[0]),Math.abs(cell[1]-SHRINE[1]))<=1;
 
-export function mountToriiGate(button,{stage,state,clean=()=>{},onReturn=()=>{}}){
+const RANKS=['C','B','A','S'];
+/** Keeps the best of every cleared run: rank, time, and how many times through. */
+export function recordRun(state,{cleared,rank,time}={}){
+ if(!state||!cleared)return null;
+ const best=state.flags.get('urasekai.best-rank'),bestTime=state.flags.get('urasekai.best-time');
+ const better=RANKS.includes(rank)&&RANKS.indexOf(rank)>RANKS.indexOf(best??'');
+ const faster=Number.isFinite(time)&&time>0&&!(bestTime<=time);
+ state.batch(()=>{
+  state.flags.set('urasekai.clears',(state.flags.get('urasekai.clears',0)|0)+1);
+  if(better)state.flags.set('urasekai.best-rank',rank);
+  if(faster)state.flags.set('urasekai.best-time',Math.round(time));
+ });
+ return {better,faster};
+}
+export function mountToriiGate(button,{stage,state,clean=()=>{},onReturn=()=>{},blessing=()=>null}){
  let open=false;
  button.addEventListener('click',async()=>{
   if(open)return;open=true;clean();
   try{
    const {mountUrasekai}=await import('./game.js');
-   const handle=mountUrasekai(stage,{onExit({cleared,yen}){
-    open=false;
+   const handle=mountUrasekai(stage,{blessing:blessing(),onExit(result){
+    const {cleared,yen}=result;open=false;
+    const record=recordRun(state,result);
     if(yen>0)state?.wallet.earn(yen,'urasekai');
     if(cleared)state?.flags.set('story.urasekai.cleared',true);
-    onReturn({cleared,yen});
+    onReturn({...result,record});
    }});
    if(import.meta.env?.DEV)window.__urasekai=handle;
   }catch(e){open=false;console.error(e);}

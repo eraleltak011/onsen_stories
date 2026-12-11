@@ -392,9 +392,10 @@ function paintHud(ctx,b,t,ui){
  ctx.textBaseline='middle';
  // health, yen, spirit
  ctx.fillStyle='rgba(16,10,28,.55)';ctx.beginPath();ctx.roundRect(14,12,228,full?84:62,12);ctx.fill();
- for(let i=0;i<HERO.hp;i++)heart(ctx,36+i*24,31,i<h.hp);
+ const hearts=h.maxHp??HERO.hp;
+ for(let i=0;i<hearts;i++)heart(ctx,36+i*24,31,i<h.hp);
  ctx.fillStyle='#f4e6c8';ctx.font=`bold 15px ${F}`;ctx.textAlign='left';
- ctx.fillText(`${b.yen}円`,36+HERO.hp*24,31);
+ ctx.fillText(`${b.yen}円`,36+hearts*24,31);
  const gw=170;
  ctx.fillStyle='#c9b8ff';ctx.font=`bold 12px ${F}`;ctx.fillText('霊',26,57);
  ctx.fillStyle='#2e2440';ctx.beginPath();ctx.roundRect(44,52,gw,10,5);ctx.fill();

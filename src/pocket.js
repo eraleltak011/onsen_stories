@@ -46,12 +46,18 @@ export function mountPocket(host,state,{onUse=()=>{}}={}){
  const facts=make('dl','pocket-facts'),list=make('ul','pocket-list'),empty=make('p','pocket-empty','紙袋は空っぽ。県道のミニスーパーで買いものができる。');
  const tips=make('p','pocket-tips','入浴料は脱衣所に入るときに番台で。番台のおじいさんに声をかけると、一日一回お手伝いができる。');
  body.append(facts,list,empty,tips);host.replaceChildren(summary,body);
+ function urasekaiFacts(){
+  const rank=state.flags.get('urasekai.best-rank'),time=state.flags.get('urasekai.best-time');
+  if(!rank&&!time)return [];
+  const clock=Number.isFinite(time)?Math.floor(time/60000)+'分'+String(Math.floor(time/1000)%60).padStart(2,'0')+'秒':'';
+  return fact('裏世界の記録',[rank?'ランク'+rank:'',clock,'（'+state.flags.get('urasekai.clears',0)+'回）'].filter(Boolean).join(' '));
+ }
  function fact(term,value){const dt=make('dt',null,term),dd=make('dd',null,value);return [dt,dd];}
  function render(){
   const items=state.inventory.list().filter(x=>x.item);
   brief.textContent=yen(state.wallet.yen)+'・'+day(state)+'日目';
   facts.replaceChildren(...fact('所持金',yen(state.wallet.yen)),...fact('今日',day(state)+'日目'+(helpedToday(state)?'（お手伝い済み）':'')),
-   ...(tab(state)?fact('番台のツケ',yen(tab(state))):[]));
+   ...(tab(state)?fact('番台のツケ',yen(tab(state))):[]),...urasekaiFacts());
   empty.hidden=items.length>0;
   list.replaceChildren(...items.map(({id,count,item})=>{
    const li=make('li','pocket-item');li.dataset.item=id;
@@ -61,7 +67,7 @@ export function mountPocket(host,state,{onUse=()=>{}}={}){
    return li;
   }));
  }
- state.subscribe(change=>{if(['wallet','inventory','load','reset'].includes(change.type)||(change.type==='flag'&&/^(day\.|bath\.tab)/.test(change.name)))queueMicrotask(render);});
+ state.subscribe(change=>{if(['wallet','inventory','load','reset'].includes(change.type)||(change.type==='flag'&&/^(day\.|bath\.tab|urasekai\.)/.test(change.name)))queueMicrotask(render);});
  render();
  return render;
 }

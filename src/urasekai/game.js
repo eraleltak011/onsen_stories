@@ -89,7 +89,7 @@ function sfx(){
  };
 }
 
-export function mountUrasekai(stage,{onExit=()=>{}}={}){
+export function mountUrasekai(stage,{onExit=()=>{},blessing=null}={}){
  const doc=stage.ownerDocument,win=doc.defaultView;
  preloadUrasekai();
  const KEYS=Object.fromEntries(Object.entries(KEY_MAP).map(([k,v])=>[k,[...v]]));
@@ -109,11 +109,13 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
  canvas.width=VIEW_W*dpr;canvas.height=VIEW_H*dpr;
  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
  const sound=sfx();
- let battle=createBattle({seed:Date.now()%100000});
- let banner={text:'鳥居をくぐると、夕暮れが止まっていた。',left:2600,total:2600};
+ let battle=createBattle({seed:Date.now()%100000,blessing});
+ let banner={text:blessing?.label??'鳥居をくぐると、夕暮れが止まっていた。',left:2600,total:2600};
  const held=new Set(),pressed=new Set();
  let last=0,raf=0,closed=false;
 
+ // what the town hears on the way back: cleared, coins, and the rank and time of a cleared run
+ const summary=()=>({cleared:battle.phase==='won',yen:battle.yen,rank:battle.phase==='won'?battle.rank:null,time:battle.phase==='won'?battle.stats.time:null});
  const dirOf=code=>Object.entries(KEYS).find(([,codes])=>codes.includes(code))?.[0];
  function close(result){
   if(closed)return;closed=true;
@@ -123,8 +125,8 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
  }
  function down(e){
   e.stopPropagation();
-  if(e.key==='Escape'){e.preventDefault();close({cleared:battle.phase==='won',yen:battle.yen});return;}
-  if(battle.phase==='won'&&(e.code==='KeyE'||e.key==='Enter'||e.key===' ')){e.preventDefault();close({cleared:true,yen:battle.yen});return;}
+  if(e.key==='Escape'){e.preventDefault();close(summary());return;}
+  if(battle.phase==='won'&&(e.code==='KeyE'||e.key==='Enter'||e.key===' ')){e.preventDefault();close(summary());return;}
   if(battle.phase==='lost'&&e.code==='KeyR'){e.preventDefault();battle=retry(battle);banner={text:'もう一度、路地の奥へ。',left:1600,total:1600};return;}
   const k=dirOf(e.code);if(!k)return;
   e.preventDefault();
@@ -143,7 +145,7 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
  }
  for(const btn of pad.querySelectorAll('[data-u-act]'))btn.addEventListener('pointerdown',e=>{
   e.preventDefault();
-  if(battle.phase==='won'){close({cleared:true,yen:battle.yen});return;}
+  if(battle.phase==='won'){close(summary());return;}
   if(battle.phase==='lost'){battle=retry(battle);return;}
   pressed.add(btn.dataset.uAct);
  });
@@ -188,5 +190,5 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
  }
  raf=win.requestAnimationFrame(frame);
  canvas.tabIndex=0;canvas.focus({preventScroll:true});
- return {close:()=>close({cleared:battle.phase==='won',yen:battle.yen}),get battle(){return battle;},length:ALLEY.length};
+ return {close:()=>close(summary()),get battle(){return battle;},length:ALLEY.length};
 }

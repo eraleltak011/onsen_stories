@@ -131,11 +131,14 @@ export function makeEnemy(kind,x,z,rng=Math.random){
   state:'enter',timer:0,cool:400+rng()*300,flash:0,hit:new Set()};
 }
 
-export function createBattle({seed=7,heroX=160}={}){
+// blessing: what the bath left (afterglow.js) — {hp: extra hearts, spirit: starting gauge}
+export function createBattle({seed=7,heroX=160,blessing=null}={}){
+ const maxHp=HERO.hp+Math.max(0,Math.min(2,blessing?.hp|0));
  return {
+  blessing,
   t:0,rng:seeded(seed),phase:'play',section:-1,wave:0,locked:false,yen:0,hitstop:0,shake:0,slow:0,
-  hero:{x:heroX,z:95,y:0,vx:0,vz:0,face:1,hp:HERO.hp,state:'idle',timer:0,move:'combo',combo:0,queued:false,
-   inv:0,cool:0,walk:0,run:0,flash:0,spirit:0,counter:0,hit:new Set()},
+  hero:{x:heroX,z:95,y:0,vx:0,vz:0,face:1,hp:maxHp,maxHp,state:'idle',timer:0,move:'combo',combo:0,queued:false,
+   inv:0,cool:0,walk:0,run:0,flash:0,spirit:Math.max(0,Math.min(100,blessing?.spirit|0)),counter:0,hit:new Set()},
   enemies:[],shots:[],pickups:[],fx:[],events:[],
   props:PROPS.map((p,i)=>({id:'prop'+i,...p,hp:2,broken:false,flash:0})),
   chain:{n:0,timer:0},
@@ -493,7 +496,7 @@ function updatePickups(b,dt){
   p.t+=dt*1000;
   if(p.t>300&&Math.abs(p.x-h.x)<34&&Math.abs(p.z-h.z)<26&&h.state!=='down'){
    p.taken=true;
-   if(p.kind==='milk'){h.hp=Math.min(HERO.hp,h.hp+2);emit(b,'heal',{hp:h.hp});}
+   if(p.kind==='milk'){h.hp=Math.min(h.maxHp??HERO.hp,h.hp+2);emit(b,'heal',{hp:h.hp});}
    else if(p.kind==='charm'){h.spirit=Math.min(100,h.spirit+50);emit(b,'charm',{spirit:h.spirit});}
    else{b.yen+=10;emit(b,'coin',{yen:b.yen});}
   }
@@ -549,7 +552,7 @@ export function step(b,dt,input={}){
 export function retry(b){
  const s=b.section,keep=b.yen,cleared=b.cleared;
  const back=s>0?SECTIONS[s-1].gate-ALLEY.view*.5:160;
- const fresh=createBattle({seed:Math.floor(b.rng()*1e9),heroX:back});
+ const fresh=createBattle({seed:Math.floor(b.rng()*1e9),heroX:back,blessing:b.blessing});
  fresh.yen=keep;fresh.cleared=cleared;fresh.section=s-1;
  fresh.props=b.props;fresh.stats={...b.stats};
  fresh.hero.spirit=Math.max(b.hero.spirit,50);

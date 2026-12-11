@@ -62,6 +62,7 @@ import {payBath,leaveBathhouse,payForLife,payVending,helpCounter,helpedToday,rew
 import {mountWallet,mountPocket} from './pocket.js';
 import {folkLine,giftFor,giveGift} from './gifts.js';
 import './pocket.css';
+import {createAfterglow,lifeEnded,glowLabel,milkLine,blessing as bathBlessing,spend as spendGlow,warm as glowWarm,calm as glowCalm,paintGlow} from './afterglow.js';
 import {outfitFor,drawCasual} from './outfit.js';
 import {prepareBusPanes,paintBusPanes} from './bus-windows.js';
 import {AREA_GROUPS,mountAreaPicker} from './area-picker.js';
@@ -122,6 +123,8 @@ mountControlPresets($('#control-presets'),{body:document.body});
 const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1], lerp=(a,b,q)=>a+(b-a)*q;
 const heroMotion=createVisitorMotion(),propState=createPropState(),propButton=$('#prop-toggle'),wardrobeButton=$('#wardrobe');
 const life=createLife(),lifeButton=$('#life-use');
+// 湯上がり / ととのう (afterglow.js): watched from the frame loop as life actions start and end
+const afterglow=createAfterglow(),glowChip=$('#glow-chip');let lifeSeen=null;
 if(import.meta.env.DEV)window.__life=life; // to place the bench seats by eye
 // DEV: walk the rooms from the console and read where cells land on the plate (door and hit-box checks)
 if(import.meta.env.DEV)window.__stage={go:slug=>switchRoom(slug,{fresh:true}),enter:(slug,arrive)=>switchRoom(slug,{arrive,fresh:true,walkThrough:true}),get face(){return face;},get cell(){return cell;},doorFace:id=>{const s=m.spots.find(x=>x.id===id);return s&&(isBathCollisionRoom(activeRoom)?bathThresholdDirection(activeRoom,id):null)||doorDirection(s);},exitDir:id=>exitDirection(m,m.spots.find(x=>x.id===id)),xy:c=>xy(c),get map(){return m;},get room(){return activeRoom;},get size(){return [W,H];}};
@@ -828,7 +831,8 @@ function useLife(){
  let bill=null;
  if(!stopping&&!life.act){bill=payForLife(gameState,a.id);if(!bill.ok){reportInspection(bill.message,a.label);return;}}
  const text=stopping?stopLife(life,life.act.exit!=null?null:performance.now()):startLife(life,a,performance.now());
- if(text)reportInspection((bill?.message?bill.message+' ':'')+text,a.label);
+ const extra=!stopping&&a.kind==='milk'?milkLine(afterglow,performance.now()):'';
+ if(text)reportInspection((bill?.message?bill.message+' ':'')+text+(extra?' '+extra:''),a.label);
  if(life.act)document.body.dataset.life=life.act.id;else delete document.body.dataset.life;
  needsPaint=true;
 }
@@ -860,6 +864,19 @@ function useRoad(){
   }));
   timeTable.hidden=false;$('#bus-close').focus({preventScroll:true});
  }else{reportInspection(text,p?.label??'自動販売機');heroMotion.trigger('cheer');document.body.dataset.road='vending';}
+}
+function watchAfterglow(){
+ const now=performance.now();
+ if(life.act&&lifeSeen?.start!==life.act.start)lifeSeen={a:life.act,start:life.act.start,wall:now};
+ else if(!life.act&&lifeSeen){
+  const seen=lifeSeen;lifeSeen=null;
+  const glow=lifeEnded(afterglow,seen.a,now-seen.wall,now);
+  if(glow)reportInspection(glow.line,glow.kind==='calm'?'ととのう':glow.kind==='warm'?'湯上がり':'サウナの順番');
+ }
+ const label=glowLabel(afterglow,now);
+ glowChip.hidden=!label;if(glowChip.textContent!==label)glowChip.textContent=label;
+ if(label)glowChip.dataset.glow=glowCalm(afterglow,now)?'calm':glowWarm(afterglow,now)?'warm':'step';
+ if(glowWarm(afterglow,now)&&!reduce.matches)needsPaint=true;
 }
 function refreshHome(){
  renderWallet();
@@ -993,7 +1010,7 @@ function bind(){
  action.addEventListener('click',touchWater);
  propButton.addEventListener('click',useProp);wardrobeButton.addEventListener('click',useWardrobe);
  doorButton.addEventListener('click',goDoor);marketButton.addEventListener('click',useMarket);roadButton.addEventListener('click',useRoad);
- mountToriiGate(toriiButton,{stage:$('#stage'),state:gameState,clean,onReturn({cleared}={}){const paid=cleared?reward(gameState,'urasekai.first-clear'):null;if(paid)reportInspection(paid.line,'お稲荷さん');needsPaint=true;canvas.focus?.({preventScroll:true});}});
+ mountToriiGate(toriiButton,{stage:$('#stage'),state:gameState,clean,blessing(){const b=bathBlessing(afterglow,performance.now());if(b)spendGlow(afterglow);return b;},onReturn({cleared,rank,record}={}){const paid=cleared?reward(gameState,'urasekai.first-clear'):null;const best=record?.better?`ランク${rank}、自己ベスト！ `:'';if(paid||best)reportInspection(best+(paid?.line??''),'お稲荷さん');needsPaint=true;canvas.focus?.({preventScroll:true});}});
  $('#bus-close').addEventListener('click',()=>{closeBus();if(!roadButton.hidden)roadButton.focus({preventScroll:true});});
  busButton.addEventListener('click',()=>ride('station'));funButton.addEventListener('click',useFun);
  $('#station-close').addEventListener('click',()=>{closeBus();if(!funButton.hidden)funButton.focus({preventScroll:true});});
@@ -1130,7 +1147,7 @@ function waterFX(ms){
 }
 function person(px,py,depth,ms){
  const ride=thresholdHero?.abs?thresholdHero:null;
- if(!ride)return paintPerson(px,py,depth,ms);
+ if(!ride){paintPerson(px,py,depth,ms);paintHeroGlow(px,py,depth,ms);return;}
  if(ride.alpha<=0)return;
  g.save();
  if(ride.clip!=null){g.beginPath();g.rect(-1e5,-1e5,3e5,ride.clip+1e5);g.clip();}
@@ -1138,6 +1155,11 @@ function person(px,py,depth,ms){
  try{paintPerson(px,py,depth,ms);}finally{g.restore();}
 }
 let loadedCoat=null;
+function paintHeroGlow(px,py,depth,ms){
+ const now=performance.now();
+ if(!glowWarm(afterglow,now)||isTop(activeRoom))return;
+ paintGlow(g,px,py,inGameAtlasSize(depth),ms,{calm:glowCalm(afterglow,now),reduced:reduce.matches});
+}
 function paintPerson(px,py,depth,ms){
  if(isTop(activeRoom)&&topVisitor){paintTopVisitor(g,topVisitor,heroMotion.pose(),{x:px,y:py,face,night:tone==='night'});return;}
  const centered=document.body.dataset.camera==='center';
@@ -1413,9 +1435,10 @@ function frame(ms){
  if(milkGift&&performance.now()>=milkGift){
   milkGift=null;
   const gift=!segment&&!life.act&&actor?.id==='senpai'&&beside(actor,cell)?lifeGift(wornNow(),homeLife.coat,face):null;
-  if(gift){const text=startLife(life,gift,ms);document.body.dataset.life=gift.id;if(text&&chat.hidden)reportInspection(text,'牛乳を飲む');needsPaint=true;}
+  if(gift){const text=startLife(life,gift,ms);document.body.dataset.life=gift.id;if(text&&chat.hidden){const extra=milkLine(afterglow,performance.now());reportInspection(text+(extra?' '+extra:''),'牛乳を飲む');}needsPaint=true;}
  }
  const ended=tickLife(life,ms);
+ watchAfterglow();
  if(ended){needsPaint=true;delete document.body.dataset.life;if(ended.id==='ramune'){roadState.cider=false;refreshExtras();}}
  heroMotion.update(dt,{moving:Boolean(segment),reduced:reduce.matches,active:ambientMotion&&outfitFor(activeRoom)==='bathwear'});
  refreshProps();refreshExtras();action.disabled=!waterAt();tapButton.hidden=!nearTap();
