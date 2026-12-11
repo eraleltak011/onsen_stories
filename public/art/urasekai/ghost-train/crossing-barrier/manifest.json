@@ -1,0 +1,38 @@
+{
+  "id": "ghost-train-crossing-barrier",
+  "scale": 2,
+  "canvas_px": [
+    496,
+    472
+  ],
+  "canvas_logical_px": [
+    248,
+    236
+  ],
+  "anchor_px": [
+    56,
+    444
+  ],
+  "anchor_logical_px": [
+    28,
+    222
+  ],
+  "anchor_role": "foot",
+  "hinge_px": [
+    56,
+    374
+  ],
+  "facing": "right",
+  "frames": [
+    {
+      "id": "up",
+      "file": "up.webp",
+      "duration_ms": null
+    },
+    {
+      "id": "down",
+      "file": "down.webp",
+      "duration_ms": null
+    }
+  ]
+}

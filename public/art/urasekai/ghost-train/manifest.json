@@ -1,0 +1,58 @@
+{
+  "scale": 2,
+  "canvas_px": [
+    1920,
+    1080
+  ],
+  "canvas_logical_px": [
+    960,
+    540
+  ],
+  "anchor_px": [
+    0,
+    0
+  ],
+  "anchor_logical_px": [
+    0,
+    0
+  ],
+  "alignment": "full-frame top-left",
+  "id": "urasekai.ghost-train",
+  "direction": "far-to-near",
+  "track_far": {
+    "center_logical_px": [
+      551,
+      344
+    ],
+    "width_logical_px": 160
+  },
+  "track_near": {
+    "center_logical_px": [
+      480,
+      507
+    ],
+    "width_logical_px": 280
+  },
+  "timing_reference_ms": {
+    "warning": 1700,
+    "pass": 1000,
+    "nominal_event_interval": 7600
+  },
+  "phase_order": [
+    {
+      "manifest": "front/manifest.json",
+      "phase_duration_ms": 380
+    },
+    {
+      "manifest": "body/manifest.json",
+      "phase_duration_ms": 330
+    },
+    {
+      "manifest": "tail/manifest.json",
+      "phase_duration_ms": 290
+    }
+  ],
+  "warning_prop": "crossing-alarm/manifest.json",
+  "barrier_prop": "crossing-barrier/manifest.json",
+  "has_gameplay_state": false
+}

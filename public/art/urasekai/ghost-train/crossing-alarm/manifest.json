@@ -1,0 +1,46 @@
+{
+  "id": "ghost-train-crossing-alarm",
+  "scale": 2,
+  "canvas_px": [
+    192,
+    368
+  ],
+  "canvas_logical_px": [
+    96,
+    184
+  ],
+  "anchor_px": [
+    96,
+    350
+  ],
+  "anchor_logical_px": [
+    48,
+    175
+  ],
+  "anchor_role": "foot",
+  "frames": [
+    {
+      "id": "off",
+      "file": "off.webp",
+      "duration_ms": null
+    },
+    {
+      "id": "left",
+      "file": "left.webp",
+      "duration_ms": 425
+    },
+    {
+      "id": "right",
+      "file": "right.webp",
+      "duration_ms": 425
+    }
+  ],
+  "warning": {
+    "loop": true,
+    "frames": [
+      "left",
+      "right"
+    ],
+    "cycle_ms": 850
+  }
+}
