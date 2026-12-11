@@ -1,3 +1,4 @@
+import {NIGHT,tinted} from './night-tint.js';
 import {bathCanCross,bathFloorTarget,bathLanding,bathThresholdDirection,isBathCollisionRoom} from './bath-collision.js';
 import {mountThresholdScene,passagePose,thresholdStyle} from './threshold-scene.js';
 import './threshold-scene.css';
@@ -1178,10 +1179,10 @@ function drawNpc(who,sprite,ms){
  sh.addColorStop(0,'#4d302685');sh.addColorStop(1,'#4d302600');
  g.fillStyle=sh;ellipse(x,y+2,r,r*.33);g.fill();
  g.save();g.translate(x,y);g.rotate(lean);g.scale(1,breathe);
- if(tone==='night')g.filter='brightness(.83) saturate(.88)';
- if(cellNow){const [sx,sy,sw,sh]=cellNow.rect;g.drawImage(anim.img,sx,sy,sw,sh,shape.drawX,shape.drawY,shape.width,shape.height);}
- else g.drawImage(sprite,shape.drawX,shape.drawY,shape.width,shape.height);
- if(drawnProp)paintGestureProp(g,action,{scale:shape.visible/200});g.restore();
+ const dark=tone==='night';
+ if(cellNow){const [sx,sy,sw,sh]=cellNow.rect;g.drawImage(dark?tinted(anim.img):anim.img,sx,sy,sw,sh,shape.drawX,shape.drawY,shape.width,shape.height);}
+ else g.drawImage(dark?tinted(sprite):sprite,shape.drawX,shape.drawY,shape.width,shape.height);
+ if(drawnProp){if(dark)g.filter=NIGHT;paintGestureProp(g,action,{scale:shape.visible/200});}g.restore();
  if(near||talkTarget===who){
   g.save();g.fillStyle='#fff3da';g.strokeStyle='#65422c';g.lineWidth=1.7;
   const bubbleY=y-shape.visible*breathe-13;
@@ -1205,7 +1206,7 @@ function paintFolk(guest,x,y,ms){
  const gesture=motionFor(guest.bio.id,ms,{walking:!!guest.walk,onlyManual:true,rest:guest.gestureAt});
  drawTownfolk(g,folkArt,guest.bio.look,{x,y,size,face:guest.facing,night:tone==='night',moving:!!guest.walk,gait:guest.gait,lean:gesture?.lean??0,compress:gesture?.compress??0,who:guest.bio.id,ms,gesture});
  if(drawFolkProp(g,folkArt,guest.bio.look,gesture,{x,y,size,face:guest.facing,night:tone==='night',who:guest.bio.id}))return;
- g.save();g.translate(x,y);if(tone==='night')g.filter='brightness(.83) saturate(.9)';
+ g.save();g.translate(x,y);if(tone==='night')g.filter=NIGHT; // drawn shapes, only in the rare no-sprite fallback
  paintGestureProp(g,gesture,{scale:size/220,flip:guest.facing==='left'?-1:1});g.restore();
 }
 // Mouse over a person: their name floats above them, so the town has faces you can learn.

@@ -1,3 +1,4 @@
+import {tinted} from './night-tint.js';
 // 模様替え: dot's home decor sprites (public/art/home-decor/) set out in the home in steps from
 // the cabinet: the paper andon by the futon, the rubber plant beside the window, then a cushion
 // (sage, then persimmon) in the sunny middle of the tatami; the next step puts it all away.
@@ -40,8 +41,8 @@ export function preloadDecor(){for(const n of ['andon-off','andon-on','rubber-pl
 const K=.62;
 function sprite(g,name,x,y,{night}){
  const img=image(name);if(!img?.complete||!img.naturalWidth)return;
- g.save();if(night)g.filter='brightness(.8) saturate(.9)';
- g.drawImage(img,x-96*K,y-184*K,192*K,240*K);g.restore();
+ g.save();
+ g.drawImage(night?tinted(img,'brightness(.8) saturate(.9)'):img,x-96*K,y-184*K,192*K,240*K);g.restore();
 }
 // Depth-sorted painters [footY, draw] for the pieces out now. xy: cell -> plate px.
 export function decorPainters(g,step,{xy,lit,night}){

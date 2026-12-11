@@ -1,3 +1,4 @@
+import {tinted} from './night-tint.js';
 // The original clay atlas is unchanged. Poses use real atlas steps and trimmed
 // pieces of the first row (sleeves and towel), in 160×220 source coordinates.
 const W=160,H=220,SOLE=213,TAU=Math.PI*2;
@@ -174,7 +175,7 @@ export function drawVisitorPose(ctx,atlas,pose,{x,y,size,face='down',night=false
  const sleeves=casual?coatArms:arms,front=sleeves.down;
  const groundScale=size/H;
  ctx.save();ctx.translate(x,y);ctx.scale((face==='left'?-1:1)*groundScale,groundScale);
- if(night)ctx.filter='brightness(.84) saturate(.88)';
+ if(night)atlas=tinted(atlas); // every tile and arm below draws from the darkened copy
  ctx.translate(-80,-SOLE-(pose.lift||0));
  const row=pose.row||0;
  // Feet do not deform. Upper-body expansion pivots at the bottom of the robe;

@@ -1,3 +1,4 @@
+import {tinted} from './night-tint.js';
 // The hero's seated and bath-towel sprites (Konetsuchi-Hero-Bath-Pack).
 // Frames are single images: 192x240 with the foot anchor at [96,211] (2x: 384x480, [192,422]).
 // The original atlas is 160x220 with a 199px tall body; the pack's body is 172px, so pack
@@ -55,13 +56,12 @@ export function drawPack(ctx,key,{x,y,size,night=false,pose=null,box=null,flip=f
  if(!img.complete||!img.naturalWidth)return false;
  const k=size/ATLAS_H*MATCH;   // 2x files are drawn into the same 192x240 box
  ctx.save();ctx.translate(x,y);ctx.scale(flip?-k:k,k);
- if(night)ctx.filter='brightness(.84) saturate(.88)';
  if(pose&&!key.includes('/sit/')){
   ctx.translate(pose.sway||0,-(pose.lift||0));ctx.rotate(pose.lean||0);
   ctx.scale(1,1+(pose.breathe||0)/180);
  }
  const [fw,fh,ax,ay]=box??[FW,FH,AX,AY];
- ctx.drawImage(img,-ax,-ay,fw,fh);
+ ctx.drawImage(night?tinted(img):img,-ax,-ay,fw,fh);
  ctx.restore();
  return true;
 }

@@ -1,3 +1,4 @@
+import {tinted} from './night-tint.js';
 export const LAB_MODES=Object.freeze({
  'lab-oblique':{code:'A',label:'斜め・固定',camera:'fixed',top:false,hint:'入口と湯船の縁を見比べながら歩く。高さと奥行きを表現しやすい。'},
  'lab-top':{code:'B',label:'完全見下ろし・固定',camera:'fixed',top:true,hint:'全体を真上から。曲がり角やタップ先を見失わないか試す。'},
@@ -16,6 +17,5 @@ export function paintTopVisitor(g,img,pose,{x,y,face='down',night=false}){
  g.save();g.translate(x+(pose.sway||0),y-(pose.lift||0)*.42);
  g.fillStyle='rgba(67,44,42,.33)';g.beginPath();g.ellipse(0,1,24,17,0,0,Math.PI*2);g.fill();
  g.rotate(f+(pose.row===1?-.038:pose.row===2?.038:0));
- if(night)g.filter='brightness(.84) saturate(.88)';
- g.drawImage(img,-w/2,-h/2,w,h);g.restore();
+ g.drawImage(night?tinted(img):img,-w/2,-h/2,w,h);g.restore();
 }

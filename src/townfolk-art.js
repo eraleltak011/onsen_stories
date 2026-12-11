@@ -1,3 +1,4 @@
+import {tinted,tintedArt} from './night-tint.js';
 import {appearance,parts} from './townfolk.js';
 const source='./art/townfolk/';
 export async function loadFolkArt(loadImage){
@@ -132,13 +133,12 @@ export function drawFolkProp(g,art,look,pose,{x,y,size,face='down',night=false,w
  if(!prop||pose.alpha<=.015)return !!prop;
  const fingers=art['gp-'+id+'-fingers-'+appearance(look).skin];
  g.save();g.translate(x,y);g.scale(size/220*(face==='left'?-1:1),size/220);
- if(night)g.filter='brightness(.83) saturate(.9)';
  // Authored prop grip offsets are in the old drawn body space. Reposition
  // only the grip to follow the shorter body; keep the prop and fingers intact.
  const {body,oldBody}=shapeFor(folkView(face));
  g.translate((pose.spec.x+pose.dx)*body[0]/oldBody[0],(pose.spec.y+pose.dy)*body[1]/oldBody[1]);
  g.rotate(pose.turn);g.globalAlpha*=pose.alpha;
- g.drawImage(prop,-32,-35);if(fingers)g.drawImage(fingers,-32,-35);
+ g.drawImage(night?tinted(prop):prop,-32,-35);if(fingers)g.drawImage(night?tinted(fingers):fingers,-32,-35);
  g.restore();
  return true;
 }
@@ -148,15 +148,14 @@ export function drawTownfolk(g,art,look,{x,y,size,face='down',night=false,moving
   // drawn at the cell's own proportions: no lean/squash or part reshaping on top
   const {image,rect}=clayCell(clay,{view,moving,gait,ms,gesture});
   g.save();g.translate(x,y);g.scale(scale*(face==='left'?-1:1),scale);
-  if(night)g.filter='brightness(.83) saturate(.9)';
-  g.drawImage(image,rect[0],rect[1],rect[2],rect[3],-80,-214,rect[2],rect[3]);
+  g.drawImage(night?tinted(image):image,rect[0],rect[1],rect[2],rect[3],-80,-214,rect[2],rect[3]);
   g.restore();return;
  }
  g.save();
  g.translate(x,y);g.scale(scale*(face==='left'?-1:1),scale*(1+compress));
  const walking=moving&&art[`walk-${appearance(look).wear}-${view==='profile'?'right':view}`];
  g.rotate(moving&&!walking?Math.sin(gait)*.015:moving?0:lean); // the sheets carry their own sway
- if(night)g.filter='brightness(.83) saturate(.9)';
+ if(night)art=tintedArt(art);
  g.translate(-80,-214);
  if(walking)drawWalking(g,art,appearance(look),view,gait);
  else if(view==='profile')drawProfileParts(g,art,look,{moving,phase:gait});

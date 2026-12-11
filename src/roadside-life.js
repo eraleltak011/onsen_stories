@@ -1,3 +1,4 @@
+import {tinted} from './night-tint.js';
 // Across the road on the town street: a kei car that now and then drives the prefectural road and
 // turns south at the corner, the canal's water, and the park swings creaking. The car is drawn
 // from Blender sprites (blender/street.py --car-sprites); sound follows the BGM switch.
@@ -129,9 +130,7 @@ export function mountRoadside({base='./',random=Math.random}={}){
     g.save();
     g.fillStyle='rgba(40,30,30,.22)';g.beginPath();g.ellipse(x,y-4,s.w*.42,9,0,0,Math.PI*2);g.fill();
     g.translate(x,y);if(flip)g.scale(-1,1);
-    if(night)g.filter='brightness(.62) saturate(.8)';
-    g.drawImage(img,-s.anchor[0],-s.anchor[1],s.w,s.h);
-    g.filter='none';
+    g.drawImage(night?tinted(img,'brightness(.62) saturate(.8)'):img,-s.anchor[0],-s.anchor[1],s.w,s.h);
     if(night){                                   // headlights on the road ahead
      const hx=view==='side'?s.w*.5:0,hy=view==='side'?-s.h*.28:-s.h*.32;
      if(view!=='back'){g.globalCompositeOperation='screen';const a=g.createRadialGradient(hx,hy,0,hx,hy,70);a.addColorStop(0,'rgba(255,236,190,.55)');a.addColorStop(1,'rgba(255,236,190,0)');g.fillStyle=a;g.fillRect(hx-70,hy-70,140,140);}
