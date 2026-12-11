@@ -1,0 +1,70 @@
+{
+  "id": "life/futon-diagonal",
+  "outfit": "casual",
+  "direction": "front",
+  "mirror_left": false,
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "loop": false,
+  "layer": "hero-and-quilt-only",
+  "segments": [
+    {
+      "id": "lie-down",
+      "start_frame": 1,
+      "end_frame": 2,
+      "loop": false
+    },
+    {
+      "id": "breathe",
+      "start_frame": 3,
+      "end_frame": 4,
+      "loop": true
+    }
+  ],
+  "placement_reference": {
+    "background": "public/art/home.webp",
+    "plate_px": [
+      1440,
+      811
+    ],
+    "anchor_on_plate_px": [
+      237,
+      544
+    ],
+    "nominal_scale_on_plate": 1.04,
+    "foot_axis": "head upper-right; foot lower-left"
+  },
+  "frames": [
+    {
+      "key": "life/futon-diagonal/front/01",
+      "file": "front/01.webp",
+      "frame": 1,
+      "duration_ms": 460
+    },
+    {
+      "key": "life/futon-diagonal/front/02",
+      "file": "front/02.webp",
+      "frame": 2,
+      "duration_ms": 420
+    },
+    {
+      "key": "life/futon-diagonal/front/03",
+      "file": "front/03.webp",
+      "frame": 3,
+      "duration_ms": 940
+    },
+    {
+      "key": "life/futon-diagonal/front/04",
+      "file": "front/04.webp",
+      "frame": 4,
+      "duration_ms": 1100
+    }
+  ],
+  "batch": 3
+}

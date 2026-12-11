@@ -77,6 +77,32 @@
             "duration_ms": 150
           }
         ]
+      },
+      "front": {
+        "loop": true,
+        "frames": [
+          {
+            "file": "walk/front/01.webp",
+            "duration_ms": 150
+          },
+          {
+            "file": "walk/front/02.webp",
+            "duration_ms": 150
+          }
+        ]
+      },
+      "back": {
+        "loop": true,
+        "frames": [
+          {
+            "file": "walk/back/01.webp",
+            "duration_ms": 150
+          },
+          {
+            "file": "walk/back/02.webp",
+            "duration_ms": 150
+          }
+        ]
       }
     }
   }

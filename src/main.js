@@ -764,7 +764,7 @@ const wornNow=()=>wornIn(activeRoom,outfitFor(activeRoom)==='casual'&&casualVisi
 function lifeHere(){
  if(loading||riding||!m)return null;
  if(life.act)return life.act;
- return segment?null:lifeAt(activeRoom,m,cell,{worn:wornNow(),seated:seated(),coat:homeLife.coat});
+ return segment?null:lifeAt(activeRoom,m,cell,{worn:wornNow(),seated:seated(),coat:homeLife.coat,holding:{ramune:roadState.cider&&activeRoom==='town'}});
 }
 function useLife(){
  const a=lifeHere();if(!a)return;
@@ -1328,7 +1328,8 @@ function frame(ms){
  }
  const crowdMoving=folkArt&&tickCrowd(crowd,dt,{tone,avoid:[cell,segment?.to],paused:reduce.matches||!ambientMotion,chatId:folkChatId??folkTarget,now:ambientClock/1000});
  if(crowd){const trace=crowd.people.map(p=>p.bio.id+':'+p.cell.join(',')+(p.walk?'*':'')).join('|');if(document.body.dataset.townfolk!==trace)document.body.dataset.townfolk=trace;const profiles=crowd.people.map(p=>p.bio.id+':'+folkView(p.facing)).join('|');if(document.body.dataset.folkViews!==profiles)document.body.dataset.folkViews=profiles;}
- if(tickLife(life,ms)){needsPaint=true;delete document.body.dataset.life;}
+ const ended=tickLife(life,ms);
+ if(ended){needsPaint=true;delete document.body.dataset.life;if(ended.id==='ramune'){roadState.cider=false;refreshExtras();}}
  heroMotion.update(dt,{moving:Boolean(segment),reduced:reduce.matches,active:ambientMotion&&outfitFor(activeRoom)==='bathwear'});
  refreshProps();refreshExtras();action.disabled=!waterAt();tapButton.hidden=!nearTap();
  if(actor&&actorImage)talkButton.disabled=loading;

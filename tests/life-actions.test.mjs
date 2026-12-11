@@ -6,13 +6,14 @@ import {lifeArt} from '../src/life-art-manifest.js';
 
 test('every motion in the manifest has its frames on disk',()=>{
  for(const [m,a] of Object.entries(lifeArt))a.ms.forEach((_,i)=>{
-  const f=`public/art/hero/life/${m}/${a.dir}/${String(i+1).padStart(2,'0')}.webp`;
+  const f=`public/art/hero/life/${a.src??m}/${a.dir}/${String(i+1).padStart(2,'0')}.webp`;
   assert.ok(existsSync(f),f);
  });
 });
 test('the manifest table matches dot\'s manifests',()=>{
  for(const [m,a] of Object.entries(lifeArt)){
-  const j=JSON.parse(readFileSync(`public/art/hero/life/${m}/manifest.json`,'utf8'));
+  const file=a.src?`${a.src}/manifest-${m.slice(a.src.length+1)}.json`:`${m}/manifest.json`;
+  const j=JSON.parse(readFileSync(`public/art/hero/life/${file}`,'utf8'));
   assert.deepEqual(a.ms,j.frames.map(f=>f.duration_ms),m);
  }
 });
@@ -38,7 +39,8 @@ test('the frames follow the outfit, and fall back to the stand-in without them',
  const work=lifeAt('lounge',map,[3,3],{worn:'work'}),casual=lifeAt('lounge',map,[3,3],{worn:'casual'});
  assert.equal(work.plan[0].m,'milk-work');assert.equal(casual.plan[0].m,'milk-casual');
  assert.equal(work.ms,planLength(work.plan)+500);
- assert.equal(lifeAt('lounge',map,[5,5],{worn:'casual'}).plan,null); // tea frames are work clothes only
+ assert.equal(lifeAt('lounge',map,[5,5],{worn:'casual'}).plan[0].m,'tea-casual');
+ assert.equal(lifeAt('station',{spots:[{id:'window-bench',at:[5,5]}],water:[]},[5,5],{worn:'work'}).plan,null); // the bento is casual only: stand-in
  assert.equal(lifeAt('lounge',map,[3,3],{worn:'casual',coat:'teal'}).plan,null);
 });
 test('getting out of the tub plays the climb-out before it ends',()=>{
@@ -48,6 +50,21 @@ test('getting out of the tub plays the climb-out before it ends',()=>{
  assert.match(stopLife(s,5000),/湯から上がった/);
  assert.ok(s.act&&s.act.exit===5000);
  assert.equal(tickLife(s,5100),false);
- assert.equal(tickLife(s,5000+450+130),true);assert.equal(s.act,null);
+ assert.equal(tickLife(s,5000+450+130)?.id,'soak-large');assert.equal(s.act,null);
 });
 test('every action names a plan',()=>{for(const a of LIFE)assert.ok(a.plan,a.id);});
+test('town motions are offered only in the clothes dot drew them in',()=>{
+ const town={spots:[{id:'shrine',at:[4,4]}],water:[]};
+ assert.equal(lifeAt('town',town,[4,4],{worn:'casual'}).plan[0].m,'pray');
+ assert.equal(lifeAt('town',town,[4,4],{worn:'casual',coat:'pajamas'}),null);
+});
+test('a ramune is drunk anywhere in town, only while carrying one',()=>{
+ const town={spots:[],water:[]};
+ assert.equal(lifeAt('town',town,[9,9],{worn:'casual'}),null);
+ assert.equal(lifeAt('town',town,[9,9],{worn:'casual',holding:{ramune:true}}).id,'ramune');
+ const s={};startLife(s,lifeAt('town',town,[9,9],{worn:'casual',holding:{ramune:true}}),0);
+ assert.equal(tickLife(s,60000)?.id,'ramune');
+});
+test('every action with frames points at frames that exist',()=>{
+ for(const a of LIFE)for(const m of Object.values(a.art??{}))assert.ok(lifeArt[m],a.id+':'+m);
+});

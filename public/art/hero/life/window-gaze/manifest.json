@@ -1,0 +1,39 @@
+{
+  "id": "life/window-gaze",
+  "label": "窓辺で頬杖",
+  "outfit": "casual",
+  "direction": "back",
+  "mirror_left": false,
+  "batch": 3,
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "loop": true,
+  "frames": [
+    {
+      "key": "life/window-gaze/back/01",
+      "file": "back/01.webp",
+      "frame": 1,
+      "duration_ms": 720
+    },
+    {
+      "key": "life/window-gaze/back/02",
+      "file": "back/02.webp",
+      "frame": 2,
+      "duration_ms": 760
+    }
+  ],
+  "segments": [
+    {
+      "id": "window-gaze",
+      "start_frame": 1,
+      "end_frame": 2,
+      "loop": true
+    }
+  ]
+}

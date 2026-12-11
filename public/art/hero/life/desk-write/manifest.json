@@ -1,0 +1,55 @@
+{
+  "id": "life/desk-write",
+  "outfit": "casual",
+  "direction": "right",
+  "mirror_left": true,
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "loop": true,
+  "batch": 3,
+  "frames": [
+    {
+      "key": "life/desk-write/right/01",
+      "file": "right/01.webp",
+      "frame": 1,
+      "duration_ms": 260
+    },
+    {
+      "key": "life/desk-write/right/02",
+      "file": "right/02.webp",
+      "frame": 2,
+      "duration_ms": 240
+    },
+    {
+      "key": "life/desk-write/right/03",
+      "file": "right/03.webp",
+      "frame": 3,
+      "duration_ms": 280
+    }
+  ],
+  "segments": [
+    {
+      "id": "write",
+      "start_frame": 1,
+      "end_frame": 3,
+      "loop": true
+    }
+  ],
+  "baked_props": [
+    "pencil",
+    "notebook"
+  ],
+  "recommended_sfx": [
+    {
+      "id": "pencil-write-loop",
+      "frame": 1,
+      "note": "動作中だけ"
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "format": "ogg/vorbis",
+  "channels": 1,
+  "sampleRate": 44100,
+  "notes": "cueMs は素材内の主な音の立ち上がり。複数の動作の目安は eventCuesMs に記載。ループ終点は含まない。",
+  "sounds": [
+    {
+      "id": "pray-claps",
+      "label": "柏手を2回",
+      "file": "pray-claps.ogg",
+      "durationMs": 640,
+      "cueMs": 43,
+      "loop": false,
+      "eventCuesMs": [
+        43,
+        302
+      ]
+    },
+    {
+      "id": "ramune-marble",
+      "label": "ラムネのビー玉が落ちる",
+      "file": "ramune-marble.ogg",
+      "durationMs": 460,
+      "cueMs": 52,
+      "loop": false,
+      "eventCuesMs": [
+        52,
+        82
+      ]
+    },
+    {
+      "id": "phone-lift",
+      "label": "受話器を取る",
+      "file": "phone-lift.ogg",
+      "durationMs": 280,
+      "cueMs": 57,
+      "loop": false
+    },
+    {
+      "id": "phone-set",
+      "label": "受話器を置く",
+      "file": "phone-set.ogg",
+      "durationMs": 310,
+      "cueMs": 65,
+      "loop": false
+    },
+    {
+      "id": "phone-dial",
+      "label": "回転ダイヤル",
+      "file": "phone-dial.ogg",
+      "durationMs": 780,
+      "cueMs": 216,
+      "loop": false,
+      "eventCuesMs": [
+        30,
+        216,
+        639
+      ]
+    },
+    {
+      "id": "post-letter-drop",
+      "label": "手紙がポストへ落ちる",
+      "file": "post-letter-drop.ogg",
+      "durationMs": 470,
+      "cueMs": 170,
+      "loop": false,
+      "eventCuesMs": [
+        25,
+        170,
+        251
+      ]
+    },
+    {
+      "id": "capsule-handle",
+      "label": "カプセル機のハンドル",
+      "file": "capsule-handle.ogg",
+      "durationMs": 600,
+      "cueMs": 79,
+      "loop": false,
+      "eventCuesMs": [
+        79,
+        149,
+        235,
+        322,
+        401
+      ]
+    },
+    {
+      "id": "capsule-pop",
+      "label": "カプセルがぽん、と出る",
+      "file": "capsule-pop.ogg",
+      "durationMs": 400,
+      "cueMs": 36,
+      "loop": false
+    },
+    {
+      "id": "page-turn",
+      "label": "本のページをめくる",
+      "file": "page-turn.ogg",
+      "durationMs": 450,
+      "cueMs": 36,
+      "loop": false
+    },
+    {
+      "id": "pencil-write-loop",
+      "label": "鉛筆で日記を書く",
+      "file": "pencil-write-loop.ogg",
+      "durationMs": 1800,
+      "cueMs": 30,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 79380
+    },
+    {
+      "id": "sand-scoop",
+      "label": "砂をすくう",
+      "file": "sand-scoop.ogg",
+      "durationMs": 650,
+      "cueMs": 48,
+      "loop": false
+    }
+  ]
+}

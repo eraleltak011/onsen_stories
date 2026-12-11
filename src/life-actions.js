@@ -33,7 +33,7 @@ export const LIFE=Object.freeze([
   lines:['腰に手を当てて、ごく、ごく、ごく。ぷはっ。','冷たい牛乳が、湯上がりの体にしみわたる。']},
  {id:'milk-shop',room:'shop',spot:'milk',kind:'milk',ms:3400,label:'牛乳を飲む',plan:'once',art:{work:'milk-work',casual:'milk-casual'},
   lines:['瓶のふたをぽんと開けて、ひと息に。ぷはっ。']},
- {id:'tea-lounge',sit:[-60,-24],room:'lounge',spot:'bench',kind:'sip',cup:'tea',hold:true,label:'座布団でお茶を飲む',stop:'立ち上がる',plan:'sip',art:{work:'tea-work'},
+ {id:'tea-lounge',sit:[-60,-24],room:'lounge',spot:'bench',kind:'sip',cup:'tea',hold:true,label:'座布団でお茶を飲む',stop:'立ち上がる',plan:'sip',art:{work:'tea-work',casual:'tea-casual'},
   lines:['湯のみを両手で包む。あったかい。','畳の匂いと、お茶の湯気。'],end:'湯のみを置いて、立ち上がった。'},
  {id:'fan-courtyard',sit:[36,-30],room:'courtyard',spot:'bench',kind:'fan',hold:true,label:'腰掛けで涼む',stop:'立ち上がる',plan:'fan',art:{work:'fan-uchiwa'},
   lines:['うちわでぱたぱた。風鈴が、ときどき鳴る。','湯上がりの頬に、庭の風が気持ちいい。'],end:'うちわを置いて、立ち上がった。'},
@@ -41,15 +41,59 @@ export const LIFE=Object.freeze([
   lines:['ふたを開けると、ごはんの湯気。いただきます。','卵焼きから食べるか、最後にとっておくか。'],end:'ごちそうさまでした。'},
  {id:'onigiri-river',sit:[0,-16],room:'river',spot:'bench',kind:'eat',food:'onigiri',hold:true,label:'ベンチでおにぎりを食べる',stop:'ごちそうさま',plan:'sip',art:{casual:'onigiri'},
   lines:['川の音を聞きながら、おにぎりをひと口。','中身は梅だった。すっぱい。'],end:'ごちそうさまでした。'},
- {id:'coffee-books',sit:[40,-56],room:'mall-books',spot:'window-seat',kind:'sip',cup:'coffee',hold:true,label:'窓辺でコーヒーを飲む',stop:'立ち上がる',plan:'sip',art:{casual:'coffee-casual'},
+ {id:'coffee-books',sit:[40,-56],room:'mall-books',spot:'window-seat',kind:'sip',cup:'coffee',hold:true,label:'窓辺でコーヒーを飲む',stop:'立ち上がる',plan:'sip',art:{casual:'coffee-casual',work:'coffee-work'},
   lines:['コーヒーの香り。窓の下を、駅前のバスがゆっくり曲がる。'],end:'カップを返して、立ち上がった。'},
  {id:'weigh',sit:[104,-10],room:'changing',spot:'scale',kind:'weigh',outfit:'towel',ms:2600,label:'体重計に乗る',plan:'once',art:{towel:'weigh'},
   lines:['針がゆれて、ぴたり。湯上がりは、ちょっと軽い気がする。','そっと乗る。……見なかったことにしよう。']},
- {id:'hairdryer',sit:[44,-26],room:'changing',spot:'vanity',kind:'dry',outfit:'towel',hold:true,label:'ドライヤーで髪を乾かす',stop:'ドライヤーを止める',plan:'loop',art:{towel:'hairdryer'},
+ {id:'hairdryer',sit:[86,-12],room:'changing',spot:'vanity',kind:'dry',outfit:'towel',hold:true,label:'ドライヤーで髪を乾かす',stop:'ドライヤーを止める',plan:'loop',art:{towel:'hairdryer-right'},
   lines:['ぶおお。鏡の中で、髪がふわふわ踊る。','温かい風が首すじにあたって、気持ちいい。'],end:'髪がさらさらになった。'},
  {id:'zabuton',room:'home',spot:'zabuton',kind:'rest',hold:true,label:'座布団に座る',stop:'立ち上がる',plan:'loop',sit:[0,-16],
   lines:['日だまりの座布団に、ちょこんと座る。','畳の目を、指でなぞってみる。'],end:'よいしょ、と立ち上がった。'},
- {id:'futon',sit:[-46,6],room:'home',spot:'bed',kind:'futon',hold:true,label:'布団で横になる',stop:'起き上がる',plan:'futon',art:{casual:'futon',work:'futon'},
+ {id:'pray-shrine',room:'town',spot:'shrine',kind:'pose',plan:'once',art:{casual:'pray'},claps:true,label:'お参りする',
+  lines:['ぱん、ぱん。小さなお稲荷さんに手を合わせた。','今日も一日、いい湯でありますように。']},
+ {id:'pray-jizo',room:'town',spot:'jizo',kind:'pose',plan:'once',art:{casual:'pray'},label:'手を合わせる',
+  lines:['お地蔵さんの赤い前掛けに、そっと手を合わせる。']},
+ {id:'look-board',room:'town',spot:'notice-board',kind:'pose',hold:true,plan:'loop',art:{casual:'look-up'},label:'掲示板を読む',stop:'読み終える',
+  lines:['盆踊りのお知らせ。日付は、まだちょっと先。','迷い猫の貼り紙。茶トラで、しっぽが短い。'],end:'掲示板から目を離した。'},
+ {id:'look-departures',room:'station',spot:'departures',kind:'pose',hold:true,plan:'loop',art:{casual:'look-up'},label:'発車案内を見上げる',stop:'見るのをやめる',
+  lines:['次の上りは十五分後。','行き先の駅名を、口の中で読んでみる。'],end:''},
+ {id:'peek-canal',room:'town',spot:'canal',kind:'pose',hold:true,plan:'peek',art:{casual:'crouch-peek'},label:'用水路をのぞく',stop:'立ち上がる',
+  lines:['水の中で、小さな魚がきらっと光った。','流れが速い。笹舟を流したら、どこまで行くだろう。'],end:''},
+ {id:'peek-fields',room:'town',spot:'fields',kind:'pose',hold:true,plan:'peek',art:{casual:'crouch-peek'},label:'田んぼをのぞく',stop:'立ち上がる',
+  lines:['おたまじゃくしが、いっせいに逃げた。','稲の根もとを、アメンボがすいすい。'],end:''},
+ {id:'peek-flowers',room:'town',spot:'flowerbed',kind:'pose',hold:true,plan:'peek',art:{casual:'crouch-peek'},label:'あじさいをのぞく',stop:'立ち上がる',
+  lines:['葉っぱの裏に、かたつむりが一匹。'],end:''},
+ {id:'gaze-home',room:'home',spot:'window',kind:'pose',hold:true,plan:'loop',art:{casual:'window-gaze'},label:'窓の外を眺める',stop:'窓から離れる',
+  lines:['田んぼの上を、風が波みたいに渡っていく。','遠くで、バスがのんびり走っている。'],end:''},
+ {id:'gaze-bus',room:'bus',spot:'window',kind:'pose',hold:true,plan:'loop',art:{casual:'window-gaze'},label:'窓の外を眺める',stop:'窓から離れる',
+  lines:['田んぼと電柱が、ゆっくり後ろへ流れていく。'],end:''},
+ {id:'stretch-river',room:'river',spot:'river-edge',kind:'pose',plan:'once',art:{casual:'stretch'},label:'うーんと伸びをする',
+  lines:['川風を吸いこんで、うーんと伸び。']},
+ {id:'stretch-atrium',room:'mall-style',spot:'atrium',kind:'pose',plan:'once',art:{casual:'stretch'},label:'うーんと伸びをする',
+  lines:['吹き抜けを見上げて、うーんと伸び。']},
+ {id:'ramune',room:'town',need:'ramune',kind:'pose',plan:'once',art:{casual:'ramune'},label:'ラムネを飲む',
+  lines:['ビー玉をぽんと落として、ごくごく。しゅわっ。']},
+ {id:'phone-park',room:'town',spot:'park-payphone',kind:'phone',hold:true,plan:'phone',art:{casual:'phone'},label:'電話をかける',stop:'受話器を置く',
+  lines:['十円玉を入れて、家の番号を回す。……留守みたい。','「もしもし、こね土の湯です」なんて、言ってみたりして。'],end:'がちゃん。受話器を置いた。'},
+ {id:'phone-office',room:'office',spot:'phone',kind:'phone',hold:true,plan:'phone',art:{casual:'phone'},label:'電話をかける',stop:'受話器を置く',
+  lines:['朱色のダイヤルを、じーこ、じーこと回す。'],end:'がちゃん。受話器を置いた。'},
+ {id:'post',room:'town',spot:'postbox',kind:'pose',plan:'once',art:{casual:'post-letter'},label:'手紙を出す',
+  lines:['書いておいた絵はがきを、ことん、とポストへ。']},
+ {id:'read-new',room:'mall-books',spot:'book',kind:'pose',hold:true,plan:'loop',art:{casual:'read-book'},label:'立ち読みする',stop:'本を閉じる',
+  lines:['新刊の帯に、温泉町の写真。思わず読みふける。','あと一ページだけ……。'],end:'本をそっと台に戻した。'},
+ {id:'read-shelves',room:'mall-books',spot:'shelves',kind:'pose',hold:true,plan:'loop',art:{casual:'read-book'},label:'本を開く',stop:'本を閉じる',
+  lines:['壁の本棚から、古い旅の本を一冊。'],end:'本を棚に戻した。'},
+ {id:'read-records',room:'reuse',spot:'records',kind:'pose',hold:true,plan:'loop',art:{casual:'read-book'},label:'レコードをめくる',stop:'箱に戻す',
+  lines:['古いレコードを、一枚ずつめくっていく。','ジャケットの絵が、なんだかなつかしい。'],end:'レコードを箱に戻した。'},
+ {id:'capsule',sit:[40,6],face:'left',room:'town',spot:'capsule-machine',kind:'pose',plan:'once',art:{casual:'capsule-toy'},label:'カプセルを回す',
+  lines:['がちゃ、がちゃ、ぽん。中身は小さな桶のキーホルダー！','がちゃがちゃ。出てきたのは、黄色いアヒル。']},
+ {id:'sandbox',room:'town',spot:'sandbox',kind:'pose',hold:true,plan:'loop',art:{casual:'sandbox'},label:'砂山を作る',stop:'手をはらう',
+  lines:['しめった砂を、ぺたぺた固める。','トンネルを掘ろうとしたら、山がくずれた。'],end:'手の砂をはらって、立ち上がった。'},
+ {id:'twirl',room:'mall-style',spot:'mirror',kind:'pose',plan:'once',art:{casual:'mirror-twirl'},label:'姿見の前でくるっと回る',
+  lines:['くるっ。……うん、悪くない。']},
+ {id:'diary',room:'home',spot:'desk',kind:'write',hold:true,plan:'loop',art:{casual:'desk-write'},label:'日記を書く',stop:'ノートを閉じる',
+  lines:['今日のお湯のことを、日記に書く。','字が少しななめ。眠いのかも。'],end:'ノートを閉じて、鉛筆を置いた。'},
+ {id:'futon',sit:[-46,6],room:'home',spot:'bed',kind:'futon',hold:true,label:'布団で横になる',stop:'起き上がる',plan:'futon',art:{casual:'futon-diagonal',work:'futon-diagonal'},plate:[237,544],scale:1.04,
   lines:['布団にもぐりこむ。お日さまの匂いがする。','天井の木目を数えているうちに、まぶたが重くなる。'],end:'うーんと伸びをして、起き上がった。'}
 ]);
 const TOWEL_ART={soak:1,cold:1,wash:1,sauna:1};
@@ -67,13 +111,21 @@ const PLANS={
  sip:[{m:'*',n:Infinity,rest:1900}],
  fan:[{m:'*',n:Infinity,rest:650}],
  bento:[{m:'*',f:[1,2]},{m:'*',f:[3,6],n:Infinity,rest:1300}],
- futon:[{m:'*',f:[1,2]},{m:'*',f:[3,4],n:Infinity}]
+ futon:[{m:'*',f:[1,2]},{m:'*',f:[3,4],n:Infinity}],
+ peek:[{m:'*',f:[1,1]},{m:'*',f:[2,3],n:Infinity}],
+ phone:[{m:'*',f:[1,1]},{m:'*',f:[2,3],n:Infinity}]
 };
 const EXIT=[{m:'bath-exit'}];
 // sounds on entering a frame: motion:frame -> sound (first: only on the step's first pass)
 const CUES={'bath-enter:1':'bath-enter','bath-exit:1':'bath-exit','wash-rinse:3':'bucket-pour',
  'milk-work:2':'milk-cap-pop','milk-casual:2':'milk-cap-pop','milk-work:8':'milk-bottle-set','milk-casual:8':'milk-bottle-set',
- 'bento:2':'bento-lid','bento:3':'bento-chopsticks','fan-uchiwa:1':'uchiwa-flap','sauna-wipe:1':'sauna-stove-hiss'};
+ 'bento:2':'bento-lid','bento:3':'bento-chopsticks','fan-uchiwa:1':'uchiwa-flap','sauna-wipe:1':'sauna-stove-hiss',
+ 'capsule-toy:1':'capsule-handle','capsule-toy:3':'capsule-pop','phone:1':'phone-lift','post-letter:3':'post-letter-drop',
+ 'pray:2':'pray-claps','ramune:2':'ramune-marble','read-book:2':'page-turn','sandbox:2':'sand-scoop'};
+// sounds that loop while a motion plays
+const LOOPS={'wash-lather':'soap-suds-loop','desk-write':'pencil-write-loop'};
+// motions with no stand-in: offered only in the outfit dot drew them in
+const STANDIN=new Set(['soak','wash','sauna','milk','sip','fan','eat','rest']);
 
 const range=st=>st.f??[1,lifeArt[st.m].ms.length];
 function passLen(st){const ms=lifeArt[st.m].ms,[a,b]=range(st);let c=st.rest??0;for(let i=a;i<=b;i++)c+=ms[i-1];return c;}
@@ -95,7 +147,7 @@ export function planFrame(plan,t){
  return null;
 }
 export const planLength=plan=>plan.reduce((a,st)=>a+passLen(st)*(st.n??1),0);
-const frameKey=(m,frame)=>`life/${m}/${lifeArt[m].dir}/${String(frame).padStart(2,'0')}`;
+const frameKey=(m,frame)=>`life/${lifeArt[m].src??m}/${lifeArt[m].dir}/${String(frame).padStart(2,'0')}`;
 function planKeys(plan){
  const keys=[];
  for(const st of plan)for(const m of [st.m,st.alt].filter(Boolean))lifeArt[m].ms.forEach((_,j)=>keys.push(frameKey(m,j+1)));
@@ -110,26 +162,27 @@ function planFor(a,worn,coat){
 }
 
 // ---------- sound (follows the BGM switch, like the street sounds) ----------
-const sounds=createSamples('./audio/hero/life/');
-export function setLifeSound(on){sounds.setEnabled(on);if(!on)stopSuds();}
-const play=id=>sounds.play(id);
-let suds=null;
-function stopSuds(){try{suds?.stop();}catch{}suds=null;}
+const sounds=createSamples('./audio/hero/life/'),townSounds=createSamples('./audio/hero/life-town/');
+export function setLifeSound(on){sounds.setEnabled(on);townSounds.setEnabled(on);if(!on)stopSuds();}
+const play=id=>sounds.play(id)??townSounds.play(id);
+let suds=null,sudsFor=null; // the looping sound now playing, and its motion
+function stopSuds(){try{suds?.stop();}catch{}suds=null;sudsFor=null;}
 
 export const createLife=()=>({act:null});
 const near=(a,b,r=1)=>a&&b&&Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<=r;
 
 // What the hero could do here: the action and whether the outfit allows it.
-export function lifeAt(room,map,cell,{worn,seated,coat}={}){
+export function lifeAt(room,map,cell,{worn,seated,coat,holding={}}={}){
  if(!map||!cell)return null;
  for(const a of LIFE){
   if(a.room!==room)continue;
   let place=null;
   if(a.water)place=map.water?.find(w=>w.id===a.water&&near(w.near,cell));
+  else if(a.need)place=holding[a.need]?{anywhere:true}:null;
   else if(a.seat)place=seated?{seat:seated}:null;
   else place=map.spots?.find(s=>s.id===a.spot&&near(s.at,cell));
   if(!place)continue;
-  const plan=planFor(a,worn,coat);if(plan)preloadKeys(planKeys(plan));
+  const plan=planFor(a,worn,coat);if(plan)preloadKeys(planKeys(plan));else if(!STANDIN.has(a.kind))continue;
   // a timed action lasts as long as its frames (plus a beat on the last one)
   return {...a,place,plan,ms:plan&&!a.hold?planLength(plan)+(a.kind==='weigh'?1400:a.kind==='milk'?500:200):a.ms,ready:!a.outfit||a.outfit===worn};
  }
@@ -148,6 +201,7 @@ export function stopLife(state,ms){
  const a=state.act;
  if(a&&ms!=null&&a.kind==='soak'&&a.plan&&a.exit==null){state.act={...a,exit:ms,hold:false};return a.end??'';}
  state.act=null;stopSuds();state.cue=null;
+ if(a?.kind==='phone')play('phone-set');
  return a?.exit!=null?'':a?.end??'';
 }
 function current(a,ms){
@@ -161,11 +215,12 @@ export function tickLife(state,ms){
   const key=`${a.exit!=null?'x':''}${f.i}:${f.pass}:${f.alt?'a':''}${f.frame}`;
   if(key!==state.cue&&!f.done){
    state.cue=key;const c=CUES[f.m+':'+f.frame];
-   if(c&&!(f.m==='sauna-wipe'&&f.pass>0))play(c);
+   if(c&&!(f.m==='sauna-wipe'&&f.pass>0)&&!(f.m==='pray'&&!a.claps))play(c);
   }
-  if(f.m==='wash-lather'){if(!suds)suds=play('soap-suds-loop');}else if(suds)stopSuds();
+  const loop=LOOPS[f.m];
+  if(loop!==sudsFor){stopSuds();if(loop){suds=play(loop);sudsFor=suds?loop:null;}}
  }
- if(a.exit!=null?ms-a.exit>=planLength(EXIT)+120:!a.hold&&ms-a.start>=a.ms){state.act=null;stopSuds();state.cue=null;return true;}
+ if(a.exit!=null?ms-a.exit>=planLength(EXIT)+120:!a.hold&&ms-a.start>=a.ms){state.act=null;stopSuds();state.cue=null;return a;} // the action that ended
  return false;
 }
 export const lifeActive=state=>!!state.act;
@@ -175,6 +230,7 @@ export const lifeLabel=(state,a)=>state.act&&state.act.id===a?.id&&state.act.hol
 export function lifeFoot(state,W,H,xy){
  const a=state.act;if(!a)return null;
  if(a.kind==='soak'){const w=a.place;return [w.center[0]*W,w.center[1]*H+8];}
+ if(a.plan&&a.plate)return a.plate;
  if((a.plan||a.kind==='rest')&&a.sit&&a.place?.at&&xy){const [x,y]=xy(a.place.at);return [x+a.sit[0],y+a.sit[1]];}
  return null;
 }
@@ -235,8 +291,10 @@ export function paintLifeOverlay(g,state,ms,{x,y,size}){
 const PK=199/172/220; // pack scale per unit of size (hero-pack.js)
 function paintArt(g,a,f,{x,y,size,night,face,k}){
  if(!f)return false;
- const art=lifeArt[f.m],flip=art.dir==='right'&&face==='left',opt={size,night,flip,box:art.box??null};
- const seat=['sauna','sip','fan','eat'].includes(a.kind);
+ const art=lifeArt[f.m],flip=art.dir==='right'&&(a.face??face)==='left'; // face: the fixture's side, when the spot has no outline
+ // a motion matched to the plate (the futon) is drawn at its own scale, not the hero's
+ const opt={size:a.scale?a.scale/PK:size,night,flip,box:art.box??null};
+ const seat=['sauna','sip','fan','eat','write'].includes(a.kind);
  if(art.water){
   const line=y-10*k;
   if(!drawPack(g,frameKey(f.m,f.frame),{...opt,x,y:line+(211-art.water)*size*PK+Math.sin((performance.now())/900)*1.2*k}))return false;

@@ -1,0 +1,48 @@
+{
+  "id": "life/hairdryer",
+  "label": "ドライヤー・右向き",
+  "outfit": "towel",
+  "direction": "right",
+  "mirror_left": true,
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "loop": true,
+  "batch": 3,
+  "baked_props": [
+    "hairdryer"
+  ],
+  "frames": [
+    {
+      "file": "right/01.webp",
+      "frame": 1,
+      "key": "life/hairdryer/right/01",
+      "duration_ms": 250
+    },
+    {
+      "file": "right/02.webp",
+      "frame": 2,
+      "key": "life/hairdryer/right/02",
+      "duration_ms": 210
+    },
+    {
+      "file": "right/03.webp",
+      "frame": 3,
+      "key": "life/hairdryer/right/03",
+      "duration_ms": 245
+    }
+  ],
+  "segments": [
+    {
+      "id": "dry",
+      "loop": true,
+      "start_frame": 1,
+      "end_frame": 3
+    }
+  ]
+}
