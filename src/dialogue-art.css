@@ -10,3 +10,29 @@
 #portrait-swap[hidden],.cast-tools [hidden]{display:none!important}
 [data-phone-mode=on] #cast-chat.has-dialogue-portrait:not([hidden]){grid-template-columns:clamp(78px,26vw,108px) minmax(0,1fr);column-gap:.57rem}
 @media(max-width:350px){#cast-chat.has-dialogue-portrait>p{font-size:.89rem}#cast-chat.has-dialogue-portrait .cast-tools{grid-column:1 / -1}}
+/* On the stage: whoever is talking stands at the lower left like a 立ち絵, rising out of a
+   talk bar along the bottom, so the room stays visible above. dot's dialogue art fills the
+   card; the others show the top of their walking sprite (cast) or a drawn bust (townsfolk). */
+:root body #stage :is(#cast-chat,#folk-chat):not([hidden]){
+ --bust:clamp(104px,14vw,200px);
+ display:block;overflow:visible;max-height:none;inset:auto 10px 10px;max-width:min(54rem,calc(100% - 20px));
+ min-height:calc(var(--bust)*.5);padding:.7rem .9rem .75rem calc(var(--bust) + 1.5rem)}
+:root body #stage :is(#cast-portrait,#folk-portrait){
+ position:absolute;left:.75rem;bottom:.65rem;width:var(--bust);height:auto;aspect-ratio:1;object-fit:cover;
+ border-radius:16px;border:2px solid #f0c49c;background:radial-gradient(circle at 50% 35%,#f6e2c4,#d9b48c);box-shadow:0 10px 24px #170e0d8c;
+ animation:bust-in .22s ease-out both}
+:root body #stage #cast-portrait[data-portrait=sprite]{object-position:50% 8%;image-rendering:auto}
+:root body #stage #folk-portrait{object-fit:fill}
+:root body #stage #cast-chat>p{margin:0;padding:0}
+:root body #stage :is(#cast-name,#folk-name){display:block;font-size:.84rem;margin-bottom:.15rem}
+:root body #stage :is(#cast-line,#folk-line){display:block;font-size:1.02rem;line-height:1.6;margin:0}
+:root body #stage #cast-chat .cast-tools,:root body #stage #folk-chat .folk-tools{display:flex;flex-wrap:wrap;gap:5px;margin-top:.5rem;justify-content:flex-end}
+:root body #stage #cast-chat :is(#lost-answer,#cast-cue,.umbrella-shop){margin-top:.45rem}
+@keyframes bust-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){:root body #stage :is(#cast-portrait,#folk-portrait){animation:none}}
+@media(max-width:700px){:root body #stage :is(#cast-chat,#folk-chat):not([hidden]){--bust:clamp(84px,24vw,120px);inset:auto 6px 6px;padding-left:calc(var(--bust) + 1.1rem)}
+ :root body #stage :is(#cast-line,#folk-line){font-size:.94rem}}
+/* phone: the bar is narrower, so the bust is smaller and the buttons wrap under the text */
+:root body[data-phone-mode=on] #stage :is(#cast-chat,#folk-chat):not([hidden]){--bust:clamp(78px,22vw,100px);inset:auto 6px 6px;max-height:none;padding:.55rem .65rem .6rem calc(var(--bust) + 1.05rem)}
+:root body[data-phone-mode=on] #stage :is(#cast-line,#folk-line){font-size:.9rem;line-height:1.45}
+:root body[data-phone-mode=on] #stage :is(#cast-portrait,#folk-portrait){left:.5rem;bottom:.5rem}

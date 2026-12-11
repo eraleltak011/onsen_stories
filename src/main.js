@@ -241,9 +241,16 @@ function refreshFolk(){
  if(folkTalk.textContent!==label)folkTalk.textContent=label;
 }
 folkTalk.addEventListener('click',()=>{const p=currentFolk();if(p)openFolk(p);});
+// the townsperson's bust for the talk bar: the top of their drawn figure, facing you
+function paintFolkBust(p){
+ const c=$('#folk-portrait'),g2=c.getContext('2d');if(!g2)return;
+ g2.clearRect(0,0,c.width,c.height);
+ if(folkArt)drawTownfolk(g2,folkArt,p.bio.look,{x:80,y:284,size:275,who:p.bio.id,night:tone==='night'});
+}
 function openFolk(p){
  closeChat();inspection.close();folkChatId=p.bio.id;people.meet(p.bio.id);
  $('#folk-name').textContent=p.bio.name;
+ paintFolkBust(p);
  const ask=requestOffer(gameState,p.bio.id);
  const chats=countTalk(gameState,p.bio.id);
  $('#folk-line').textContent=ask&&!ask.ready?'「'+ask.request.ask+'」':folkLine(gameState,p.bio,tone,chats);
