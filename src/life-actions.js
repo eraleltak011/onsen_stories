@@ -2,50 +2,138 @@
 // tub, wash on a stool, drink milk with a hand on the hip, eat a station bento, sip tea. No money,
 // no effects: each is a motion and a line.
 //
-// Until dot draws them, every motion is a stand-in made of the existing pack frames (sit / stand)
-// and small props painted here (the bottle, the bento, the cup, bubbles, water, steam). When dot's
-// frames arrive they go in public/art/hero/life/<motion>/ with a manifest, and LIFE_ART lists them.
-import {drawPack} from './hero-pack.js';
+// The motions are dot's frames (public/art/hero/life/<motion>/, see docs/hero-life-assets.md),
+// played as a plan of steps. Where the outfit has no frames (tea in casual clothes, say) or a
+// frame is still loading, the older stand-in is drawn: a pack sit/stand frame and small props
+// painted here.
+import {drawPack,preloadKeys} from './hero-pack.js';
+import {lifeArt} from './life-art-manifest.js';
 
 const TAU=Math.PI*2;
 // kind: how it is drawn. hold: stays until you walk away or press the button again.
 // outfit: the outfit it needs ('towel' only in the bath rooms); spot: map spot id (or water id).
+// art: dot's motion, by outfit worn; plan: how it plays (see PLANS); sit: plate px from the spot's
+// cell to the feet, set by eye so the hero lands on the bench, chair, scale or futon.
 export const LIFE=Object.freeze([
- {id:'soak-large',room:'bath',water:'large',kind:'soak',outfit:'towel',hold:true,label:'湯に浸かる',stop:'湯から上がる',
+ {id:'soak-large',room:'bath',water:'large',kind:'soak',outfit:'towel',hold:true,label:'湯に浸かる',stop:'湯から上がる',plan:'soak',
   lines:['肩まで沈むと、ふぅ、と声がもれた。','青い湯船に足をのばす。天井の湯気がゆっくり回っている。'],end:'ざぶり。湯から上がった。'},
- {id:'soak-cold',room:'bath',water:'small',kind:'soak',outfit:'towel',hold:true,cold:true,label:'水風呂に入る',stop:'水風呂から出る',
+ {id:'soak-cold',room:'bath',water:'small',kind:'soak',outfit:'towel',hold:true,cold:true,label:'水風呂に入る',stop:'水風呂から出る',plan:'cold',
   lines:['ひゃっ。冷たさが、ぎゅっと体をしめつける。','十まで数えたら出よう。いち、に……'],end:'水風呂から出た。肌がじんじんする。'},
- {id:'soak-outdoor',room:'outdoor',water:'large',kind:'soak',outfit:'towel',hold:true,label:'岩の湯に浸かる',stop:'湯から上がる',
+ {id:'soak-outdoor',room:'outdoor',water:'large',kind:'soak',outfit:'towel',hold:true,label:'岩の湯に浸かる',stop:'湯から上がる',plan:'soak',
   lines:['外の風が顔だけ冷やしてくれる。ちょうどいい。','松の枝から、しずくがひとつ湯に落ちた。'],end:'岩の縁に手をついて、湯から上がった。'},
- {id:'wash',room:'bath',seat:true,kind:'wash',outfit:'towel',ms:5200,label:'体を洗う',
+ {id:'wash',room:'bath',seat:true,kind:'wash',outfit:'towel',ms:5200,label:'体を洗う',plan:'wash',
   lines:['石けんを泡立てて、腕から肩へ。','髪を泡だらけにして、桶のお湯をざばっと。']},
- {id:'sauna-rear',room:'sauna',spot:'rear-bench',kind:'sauna',outfit:'towel',hold:true,label:'段に座って汗をかく',stop:'サウナを出る',
+ {id:'sauna-rear',sit:[0,-40],room:'sauna',spot:'rear-bench',kind:'sauna',outfit:'towel',hold:true,label:'段に座って汗をかく',stop:'サウナを出る',plan:'sauna',
   lines:['じわじわと汗がにじんでくる。砂時計の砂はまだ半分。','熱い空気を、ゆっくり吸って、吐く。'],end:'外の空気が、すうっと気持ちいい。'},
- {id:'sauna-side',room:'sauna',spot:'side-bench',kind:'sauna',outfit:'towel',hold:true,label:'腰掛けで汗をかく',stop:'サウナを出る',
+ {id:'sauna-side',sit:[84,-30],room:'sauna',spot:'side-bench',kind:'sauna',outfit:'towel',hold:true,label:'腰掛けで汗をかく',stop:'サウナを出る',plan:'sauna',
   lines:['ストーブの石が、ちりちりと鳴っている。'],end:'外の空気が、すうっと気持ちいい。'},
- {id:'milk-lounge',room:'lounge',spot:'milk',kind:'milk',ms:3400,label:'牛乳を飲む',
+ {id:'milk-lounge',room:'lounge',spot:'milk',kind:'milk',ms:3400,label:'牛乳を飲む',plan:'once',art:{work:'milk-work',casual:'milk-casual'},
   lines:['腰に手を当てて、ごく、ごく、ごく。ぷはっ。','冷たい牛乳が、湯上がりの体にしみわたる。']},
- {id:'milk-shop',room:'shop',spot:'milk',kind:'milk',ms:3400,label:'牛乳を飲む',
+ {id:'milk-shop',room:'shop',spot:'milk',kind:'milk',ms:3400,label:'牛乳を飲む',plan:'once',art:{work:'milk-work',casual:'milk-casual'},
   lines:['瓶のふたをぽんと開けて、ひと息に。ぷはっ。']},
- {id:'tea-lounge',room:'lounge',spot:'bench',kind:'sip',cup:'tea',hold:true,label:'座布団でお茶を飲む',stop:'立ち上がる',
+ {id:'tea-lounge',sit:[-60,-24],room:'lounge',spot:'bench',kind:'sip',cup:'tea',hold:true,label:'座布団でお茶を飲む',stop:'立ち上がる',plan:'sip',art:{work:'tea-work'},
   lines:['湯のみを両手で包む。あったかい。','畳の匂いと、お茶の湯気。'],end:'湯のみを置いて、立ち上がった。'},
- {id:'fan-courtyard',room:'courtyard',spot:'bench',kind:'fan',hold:true,label:'腰掛けで涼む',stop:'立ち上がる',
+ {id:'fan-courtyard',sit:[36,-30],room:'courtyard',spot:'bench',kind:'fan',hold:true,label:'腰掛けで涼む',stop:'立ち上がる',plan:'fan',art:{work:'fan-uchiwa'},
   lines:['うちわでぱたぱた。風鈴が、ときどき鳴る。','湯上がりの頬に、庭の風が気持ちいい。'],end:'うちわを置いて、立ち上がった。'},
- {id:'bento-station',room:'station',spot:'window-bench',kind:'eat',food:'bento',hold:true,label:'窓辺で駅弁を食べる',stop:'ごちそうさま',
+ {id:'bento-station',sit:[150,-18],room:'station',spot:'window-bench',kind:'eat',food:'bento',hold:true,label:'窓辺で駅弁を食べる',stop:'ごちそうさま',plan:'bento',art:{casual:'bento'},
   lines:['ふたを開けると、ごはんの湯気。いただきます。','卵焼きから食べるか、最後にとっておくか。'],end:'ごちそうさまでした。'},
- {id:'onigiri-river',room:'river',spot:'bench',kind:'eat',food:'onigiri',hold:true,label:'ベンチでおにぎりを食べる',stop:'ごちそうさま',
+ {id:'onigiri-river',sit:[0,-16],room:'river',spot:'bench',kind:'eat',food:'onigiri',hold:true,label:'ベンチでおにぎりを食べる',stop:'ごちそうさま',plan:'sip',art:{casual:'onigiri'},
   lines:['川の音を聞きながら、おにぎりをひと口。','中身は梅だった。すっぱい。'],end:'ごちそうさまでした。'},
- {id:'coffee-books',room:'mall-books',spot:'window-seat',kind:'sip',cup:'coffee',hold:true,label:'窓辺でコーヒーを飲む',stop:'立ち上がる',
-  lines:['コーヒーの香り。窓の下を、駅前のバスがゆっくり曲がる。'],end:'カップを返して、立ち上がった。'}
+ {id:'coffee-books',sit:[40,-56],room:'mall-books',spot:'window-seat',kind:'sip',cup:'coffee',hold:true,label:'窓辺でコーヒーを飲む',stop:'立ち上がる',plan:'sip',art:{casual:'coffee-casual'},
+  lines:['コーヒーの香り。窓の下を、駅前のバスがゆっくり曲がる。'],end:'カップを返して、立ち上がった。'},
+ {id:'weigh',sit:[104,-10],room:'changing',spot:'scale',kind:'weigh',outfit:'towel',ms:2600,label:'体重計に乗る',plan:'once',art:{towel:'weigh'},
+  lines:['針がゆれて、ぴたり。湯上がりは、ちょっと軽い気がする。','そっと乗る。……見なかったことにしよう。']},
+ {id:'hairdryer',sit:[44,-26],room:'changing',spot:'vanity',kind:'dry',outfit:'towel',hold:true,label:'ドライヤーで髪を乾かす',stop:'ドライヤーを止める',plan:'loop',art:{towel:'hairdryer'},
+  lines:['ぶおお。鏡の中で、髪がふわふわ踊る。','温かい風が首すじにあたって、気持ちいい。'],end:'髪がさらさらになった。'},
+ {id:'futon',sit:[-46,6],room:'home',spot:'bed',kind:'futon',hold:true,label:'布団で横になる',stop:'起き上がる',plan:'futon',art:{casual:'futon',work:'futon'},
+  lines:['布団にもぐりこむ。お日さまの匂いがする。','天井の木目を数えているうちに、まぶたが重くなる。'],end:'うーんと伸びをして、起き上がった。'}
 ]);
-// motions dot has drawn so far (public/art/hero/life/<id>/manifest.json); empty until they arrive
-export const LIFE_ART=new Set([]);
+const TOWEL_ART={soak:1,cold:1,wash:1,sauna:1};
+
+// A plan is a list of steps. step: m motion, f [first,last] frames (1-based, default all),
+// n times through (Infinity: until stopped), rest ms holding the first frame after each pass,
+// alt a motion played once after every `after` passes (a sigh in the tub, a wipe in the sauna).
+const PLANS={
+ soak:[{m:'bath-enter'},{m:'bath-soak',n:Infinity,alt:'bath-sigh',after:4}],
+ cold:[{m:'bath-enter'},{m:'cold-bath-flinch'},{m:'bath-soak',n:Infinity}],
+ wash:[{m:'wash-scrub',n:3},{m:'wash-lather',n:3},{m:'wash-rinse'}],
+ sauna:[{m:'sauna-wipe',n:2},{m:'sauna-rest',n:Infinity,alt:'sauna-wipe',after:4}],
+ once:[{m:'*'}],
+ loop:[{m:'*',n:Infinity}],
+ sip:[{m:'*',n:Infinity,rest:1900}],
+ fan:[{m:'*',n:Infinity,rest:650}],
+ bento:[{m:'*',f:[1,2]},{m:'*',f:[3,6],n:Infinity,rest:1300}],
+ futon:[{m:'*',f:[1,2]},{m:'*',f:[3,4],n:Infinity}]
+};
+const EXIT=[{m:'bath-exit'}];
+// sounds on entering a frame: motion:frame -> sound (first: only on the step's first pass)
+const CUES={'bath-enter:1':'bath-enter','bath-exit:1':'bath-exit','wash-rinse:3':'bucket-pour',
+ 'milk-work:2':'milk-cap-pop','milk-casual:2':'milk-cap-pop','milk-work:8':'milk-bottle-set','milk-casual:8':'milk-bottle-set',
+ 'bento:2':'bento-lid','bento:3':'bento-chopsticks','fan-uchiwa:1':'uchiwa-flap','sauna-wipe:1':'sauna-stove-hiss'};
+
+const range=st=>st.f??[1,lifeArt[st.m].ms.length];
+function passLen(st){const ms=lifeArt[st.m].ms,[a,b]=range(st);let c=st.rest??0;for(let i=a;i<=b;i++)c+=ms[i-1];return c;}
+const altLen=st=>lifeArt[st.alt].ms.reduce((a,b)=>a+b,0);
+function frameIn(st,u){const ms=lifeArt[st.m].ms,[a,b]=range(st);for(let i=a;i<=b;i++){if(u<ms[i-1])return [i,u];u-=ms[i-1];}return [a,u];}
+// Which frame of the plan shows at t ms: {m, frame, i (step), pass, u (ms into the frame), done}
+export function planFrame(plan,t){
+ for(let i=0;i<plan.length;i++){
+  const st=plan[i],len=passLen(st),n=st.n??1;
+  if(st.alt){
+   const unit=len*st.after+altLen(st),round=Math.floor(t/unit),u=t-round*unit;
+   if(u>=len*st.after){const [frame,v]=frameIn({m:st.alt},u-len*st.after);return {m:st.alt,frame,i,pass:round,alt:true,u:v};}
+   const pass=Math.floor(u/len),[frame,v]=frameIn(st,u-pass*len);return {m:st.m,frame,i,pass:round*st.after+pass,u:v};
+  }
+  if(t<len*n){const pass=Math.floor(t/len),[frame,v]=frameIn(st,t-pass*len);return {m:st.m,frame,i,pass,u:v};}
+  if(i===plan.length-1)return {m:st.m,frame:range(st)[1],i,pass:n-1,u:0,done:true};
+  t-=len*n;
+ }
+ return null;
+}
+export const planLength=plan=>plan.reduce((a,st)=>a+passLen(st)*(st.n??1),0);
+const frameKey=(m,frame)=>`life/${m}/${lifeArt[m].dir}/${String(frame).padStart(2,'0')}`;
+function planKeys(plan){
+ const keys=[];
+ for(const st of plan)for(const m of [st.m,st.alt].filter(Boolean))lifeArt[m].ms.forEach((_,j)=>keys.push(frameKey(m,j+1)));
+ if(plan.some(st=>st.m==='wash-rinse'))lifeArt['wash-splash'].ms.forEach((_,j)=>keys.push(frameKey('wash-splash',j+1)));
+ return keys;
+}
+// The plan for an action in what the hero is wearing, or null for the stand-in.
+function planFor(a,worn,coat){
+ const m=TOWEL_ART[a.plan]?(worn==='towel'?'*':null):a.art?.[worn];
+ if(!m||(coat==='teal'&&worn==='casual'&&a.kind!=='futon'))return null;
+ return PLANS[a.plan].map(st=>st.m==='*'?{...st,m}:st);
+}
+
+// ---------- sound (follows the BGM switch, like the street sounds) ----------
+const snd={ctx:null,on:false,buf:{},master:null};
+export function setLifeSound(on){
+ snd.on=Boolean(on);
+ if(!snd.on){stopSuds();return;}
+ if(!snd.ctx){
+  const C=globalThis.AudioContext??globalThis.webkitAudioContext;if(!C)return;
+  snd.ctx=new C();snd.master=snd.ctx.createGain();snd.master.gain.value=.8;snd.master.connect(snd.ctx.destination);
+  fetch('./audio/hero/life/manifest.json').then(r=>r.json()).then(j=>Promise.all(j.sounds.map(async s=>{
+   const data=await (await fetch('./audio/hero/life/'+s.file)).arrayBuffer();
+   snd.buf[s.id]={b:await snd.ctx.decodeAudioData(data),cue:(s.cueMs??0)/1000,loop:s.loop?[(s.loopStartSample??0)/j.sampleRate,(s.loopEndSample??0)/j.sampleRate]:null};
+  }))).catch(()=>{/* the motions work without sound */});
+ }
+ snd.ctx.resume?.().catch(()=>{});
+}
+function play(id){
+ const b=snd.buf[id];if(!snd.on||!snd.ctx||!b)return null;
+ const s=snd.ctx.createBufferSource();s.buffer=b.b;
+ if(b.loop){s.loop=true;s.loopStart=b.loop[0];s.loopEnd=b.loop[1];s.start();}else s.start(0,b.cue); // the attack lands on the frame
+ s.connect(snd.master);return s;
+}
+let suds=null;
+function stopSuds(){try{suds?.stop();}catch{}suds=null;}
 
 export const createLife=()=>({act:null});
 const near=(a,b,r=1)=>a&&b&&Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<=r;
 
 // What the hero could do here: the action and whether the outfit allows it.
-export function lifeAt(room,map,cell,{worn,seated}={}){
+export function lifeAt(room,map,cell,{worn,seated,coat}={}){
  if(!map||!cell)return null;
  for(const a of LIFE){
   if(a.room!==room)continue;
@@ -54,7 +142,9 @@ export function lifeAt(room,map,cell,{worn,seated}={}){
   else if(a.seat)place=seated?{seat:seated}:null;
   else place=map.spots?.find(s=>s.id===a.spot&&near(s.at,cell));
   if(!place)continue;
-  return {...a,place,ready:!a.outfit||a.outfit===worn};
+  const plan=planFor(a,worn,coat);if(plan)preloadKeys(planKeys(plan));
+  // a timed action lasts as long as its frames (plus a beat on the last one)
+  return {...a,place,plan,ms:plan&&!a.hold?planLength(plan)+(a.kind==='weigh'?1400:a.kind==='milk'?500:200):a.ms,ready:!a.outfit||a.outfit===worn};
  }
  return null;
 }
@@ -66,21 +156,40 @@ export function startLife(state,a,ms){
  return a.lines[n%a.lines.length];
 }
 // Ends a held action (or one that ran its time). Returns the closing line, if any.
-export function stopLife(state){
- const a=state.act;state.act=null;
- return a?.end??'';
+// With ms (the button, not walking off), a soak first climbs out of the water.
+export function stopLife(state,ms){
+ const a=state.act;
+ if(a&&ms!=null&&a.kind==='soak'&&a.plan&&a.exit==null){state.act={...a,exit:ms,hold:false};return a.end??'';}
+ state.act=null;stopSuds();state.cue=null;
+ return a?.exit!=null?'':a?.end??'';
+}
+function current(a,ms){
+ if(!a?.plan)return null;
+ return a.exit!=null?planFrame(EXIT,ms-a.exit):planFrame(a.plan,ms-a.start);
 }
 export function tickLife(state,ms){
- const a=state.act;
- if(a&&!a.hold&&ms-a.start>=a.ms){state.act=null;return true;}
+ const a=state.act;if(!a)return false;
+ const f=current(a,ms);
+ if(f){
+  const key=`${a.exit!=null?'x':''}${f.i}:${f.pass}:${f.alt?'a':''}${f.frame}`;
+  if(key!==state.cue&&!f.done){
+   state.cue=key;const c=CUES[f.m+':'+f.frame];
+   if(c&&!(f.m==='sauna-wipe'&&f.pass>0))play(c);
+  }
+  if(f.m==='wash-lather'){if(!suds)suds=play('soap-suds-loop');}else if(suds)stopSuds();
+ }
+ if(a.exit!=null?ms-a.exit>=planLength(EXIT)+120:!a.hold&&ms-a.start>=a.ms){state.act=null;stopSuds();state.cue=null;return true;}
  return false;
 }
 export const lifeActive=state=>!!state.act;
 export const lifeLabel=(state,a)=>state.act&&state.act.id===a?.id&&state.act.hold?state.act.stop:a?.label??'';
-// Where the hero stands while doing it: in the water for a soak, else where they are.
-export function lifeFoot(state,W,H){
- const a=state.act;if(!a||a.kind!=='soak')return null;
- const w=a.place;return [w.center[0]*W,w.center[1]*H+8];
+// Where the hero stands while doing it: in the water for a soak, on the bench for a seated
+// motion with frames (sit: plate px from the spot's cell to where the feet hang), else in place.
+export function lifeFoot(state,W,H,xy){
+ const a=state.act;if(!a)return null;
+ if(a.kind==='soak'){const w=a.place;return [w.center[0]*W,w.center[1]*H+8];}
+ if(a.plan&&a.sit&&a.place?.at&&xy){const [x,y]=xy(a.place.at);return [x+a.sit[0],y+a.sit[1]];}
+ return null;
 }
 
 // ---------- drawing (stand-ins) ----------
@@ -90,8 +199,9 @@ function sitKey(worn,face='front'){return `${worn==='towel'?'towel':worn==='casu
 // Draws the hero doing it. Returns false when the normal drawing should be used (wash: the
 // stool already sits the hero; the overlay adds the bubbles).
 export function paintLifeHero(g,state,ms,{x,y,size,night,worn,face}){
- const a=state.act;if(!a)return false;
+ const a=state.act;state.drewArt=false;if(!a)return false;
  const t=ms-a.start,k=size/220;
+ if(a.plan&&paintArt(g,a,current(a,ms),{x,y,size,night,face,k})){state.drewArt=true;return true;}
  switch(a.kind){
   case 'soak':return paintSoak(g,a,t,{x,y,size,night,k});
   case 'sauna':case 'sip':case 'fan':case 'eat':{
@@ -108,7 +218,7 @@ export function paintLifeHero(g,state,ms,{x,y,size,night,worn,face}){
  return false;
 }
 export function paintLifeOverlay(g,state,ms,{x,y,size}){
- const a=state.act;if(!a||a.kind!=='wash')return;
+ const a=state.act;if(!a||a.kind!=='wash'||state.drewArt)return;
  const t=ms-a.start,k=size/220,p=t/a.ms;
  // a cloud of soap on the head and shoulders, then the bucket of hot water
  g.save();
@@ -129,6 +239,39 @@ export function paintLifeOverlay(g,state,ms,{x,y,size}){
  g.restore();
 }
 
+// dot's frames. Seated motions sit on the bench a little lower than the feet; tub motions are
+// cut at the water line and stand with that line on the surface.
+const PK=199/172/220; // pack scale per unit of size (hero-pack.js)
+function paintArt(g,a,f,{x,y,size,night,face,k}){
+ if(!f)return false;
+ const art=lifeArt[f.m],flip=art.dir==='right'&&face==='left',opt={size,night,flip,box:art.box??null};
+ const seat=['sauna','sip','fan','eat'].includes(a.kind);
+ if(art.water){
+  const line=y-10*k;
+  if(!drawPack(g,frameKey(f.m,f.frame),{...opt,x,y:line+(211-art.water)*size*PK+Math.sin((performance.now())/900)*1.2*k}))return false;
+  paintSurface(g,a,a.exit!=null?1e9:performance.now()-a.start,{x,line,k});
+  return true;
+ }
+ if(!drawPack(g,frameKey(f.m,f.frame),{...opt,x,y:seat?y+6*k:y}))return false;
+ if(f.m==='wash-rinse'&&f.frame>=3){ // the splash layer, on top from the third rinse frame
+  const ms=lifeArt['wash-splash'].ms;let u=f.u+(f.frame===4?lifeArt['wash-rinse'].ms[2]:0);
+  for(let i=0;i<ms.length;i++){if(u<ms[i]){drawPack(g,frameKey('wash-splash',i+1),{...opt,x,y});break;}u-=ms[i];}
+ }
+ return true;
+}
+// the surface round the shoulders: a soft band, rings and (in hot water) steam
+function paintSurface(g,a,t,{x,line,k}){
+ g.save();
+ const tint=a.cold?'170,215,235':'255,244,214';
+ g.fillStyle=`rgba(${a.cold?'120,180,210':'120,190,200'},.3)`;g.beginPath();g.ellipse(x,line+2*k,40*k,7*k,0,0,TAU);g.fill();
+ for(let i=0;i<2;i++){const q=((t/1600)+i/2)%1;g.strokeStyle=`rgba(${tint},${(1-q)*.7})`;g.lineWidth=1.4;g.beginPath();g.ellipse(x,line+2*k,(26+q*40)*k,(5+q*7)*k,0,0,TAU);g.stroke();}
+ if(!a.cold)for(let i=0;i<3;i++){
+  const q=((t/2400)+i/3)%1,sx=x+(i-1)*18*k+Math.sin(q*6+i)*6*k,sy=line-30*k-q*70*k;
+  const glow=g.createRadialGradient(sx,sy,1,sx,sy,18*k);glow.addColorStop(0,`rgba(250,245,230,${Math.sin(q*Math.PI)*.35})`);glow.addColorStop(1,'rgba(250,245,230,0)');
+  g.fillStyle=glow;g.fillRect(sx-18*k,sy-18*k,36*k,36*k);
+ }
+ g.restore();
+}
 function paintSoak(g,a,t,{x,y,size,night,k}){
  // the seated frame sunk to the chest, cut at the water line
  const sink=ease(t/600),line=y-96*k;

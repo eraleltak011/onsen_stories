@@ -12,6 +12,7 @@ function image(key){
  return images.get(key);
 }
 export function preloadPack(prefix){for(const k of Object.keys(heroPack))if(k.startsWith(prefix))image(k);}
+export function preloadKeys(keys){if(typeof Image!=="undefined")for(const k of keys)image(k);}
 const view=face=>face==='up'?'back':face==='down'?'front':face;
 
 // Pack frame for an outfit, pose and facing. Returns null when the pack has no such frame.
@@ -34,17 +35,20 @@ export function packKey(outfit,pose,face,{seated=false,side=true}={}){
  return hasPack(k)?k:`towel/stand/${v}`;
 }
 // Draws a pack frame standing on (x,y). Returns false while the image is still loading.
-export function drawPack(ctx,key,{x,y,size,night=false,pose=null}){
+// box: [w,h,anchorX,anchorY] for frames that are not the usual 192x240 (the futon);
+// flip mirrors a frame drawn facing right into one facing left.
+export function drawPack(ctx,key,{x,y,size,night=false,pose=null,box=null,flip=false}){
  const img=image(key);
  if(!img.complete||!img.naturalWidth)return false;
  const k=size/ATLAS_H*MATCH;   // 2x files are drawn into the same 192x240 box
- ctx.save();ctx.translate(x,y);ctx.scale(k,k);
+ ctx.save();ctx.translate(x,y);ctx.scale(flip?-k:k,k);
  if(night)ctx.filter='brightness(.84) saturate(.88)';
  if(pose&&!key.includes('/sit/')){
   ctx.translate(pose.sway||0,-(pose.lift||0));ctx.rotate(pose.lean||0);
   ctx.scale(1,1+(pose.breathe||0)/180);
  }
- ctx.drawImage(img,-AX,-AY,FW,FH);
+ const [fw,fh,ax,ay]=box??[FW,FH,AX,AY];
+ ctx.drawImage(img,-ax,-ay,fw,fh);
  ctx.restore();
  return true;
 }

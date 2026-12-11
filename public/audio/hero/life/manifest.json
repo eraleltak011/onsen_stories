@@ -1,0 +1,100 @@
+{
+  "format": "ogg/vorbis",
+  "channels": 1,
+  "sampleRate": 44100,
+  "notes": "cueMs は素材内のアタック位置の目安。動作への紐付けはゲーム側。声素材なし。",
+  "sounds": [
+    {
+      "id": "bath-enter",
+      "file": "bath-enter.ogg",
+      "label": "湯に入る・ちゃぷん",
+      "durationMs": 720,
+      "cueMs": 29,
+      "loop": false,
+      "batch": 1
+    },
+    {
+      "id": "bath-exit",
+      "file": "bath-exit.ogg",
+      "label": "湯から上がる・ざぶり",
+      "durationMs": 880,
+      "cueMs": 26,
+      "loop": false,
+      "batch": 1
+    },
+    {
+      "id": "bucket-pour",
+      "file": "bucket-pour.ogg",
+      "label": "桶で湯をかぶる・ざばー",
+      "durationMs": 1100,
+      "cueMs": 53,
+      "loop": false,
+      "batch": 1
+    },
+    {
+      "id": "soap-suds-loop",
+      "file": "soap-suds-loop.ogg",
+      "label": "泡のしゅわしゅわ",
+      "durationMs": 1200,
+      "cueMs": 0,
+      "loop": true,
+      "batch": 1,
+      "loopStartSample": 0,
+      "loopEndSample": 52920
+    },
+    {
+      "id": "milk-cap-pop",
+      "file": "milk-cap-pop.ogg",
+      "label": "牛乳瓶のふた・ぽん",
+      "durationMs": 310,
+      "cueMs": 72,
+      "loop": false,
+      "batch": 1
+    },
+    {
+      "id": "milk-bottle-set",
+      "file": "milk-bottle-set.ogg",
+      "label": "牛乳瓶を置く",
+      "durationMs": 430,
+      "cueMs": 35,
+      "loop": false,
+      "batch": 1
+    },
+    {
+      "id": "bento-lid",
+      "file": "bento-lid.ogg",
+      "label": "駅弁のふたを開ける",
+      "durationMs": 580,
+      "cueMs": 32,
+      "loop": false,
+      "batch": 1
+    },
+    {
+      "id": "bento-chopsticks",
+      "file": "bento-chopsticks.ogg",
+      "label": "箸の小さな音",
+      "durationMs": 420,
+      "cueMs": 48,
+      "loop": false,
+      "batch": 1
+    },
+    {
+      "id": "uchiwa-flap",
+      "file": "uchiwa-flap.ogg",
+      "label": "うちわのぱたぱた",
+      "durationMs": 910,
+      "cueMs": 70,
+      "loop": false,
+      "batch": 2
+    },
+    {
+      "id": "sauna-stove-hiss",
+      "file": "sauna-stove-hiss.ogg",
+      "label": "サウナストーブ・じゅわ",
+      "durationMs": 1260,
+      "cueMs": 38,
+      "loop": false,
+      "batch": 2
+    }
+  ]
+}

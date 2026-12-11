@@ -1,0 +1,69 @@
+{
+  "id": "life/bento",
+  "direction": "front",
+  "loop": false,
+  "frames": [
+    {
+      "file": "front/01.webp",
+      "duration_ms": 170,
+      "frame": 1,
+      "key": "life/bento/front/01"
+    },
+    {
+      "file": "front/02.webp",
+      "duration_ms": 230,
+      "frame": 2,
+      "key": "life/bento/front/02"
+    },
+    {
+      "file": "front/03.webp",
+      "duration_ms": 205,
+      "frame": 3,
+      "key": "life/bento/front/03"
+    },
+    {
+      "file": "front/04.webp",
+      "duration_ms": 170,
+      "frame": 4,
+      "key": "life/bento/front/04"
+    },
+    {
+      "file": "front/05.webp",
+      "duration_ms": 280,
+      "frame": 5,
+      "key": "life/bento/front/05"
+    },
+    {
+      "file": "front/06.webp",
+      "duration_ms": 165,
+      "frame": 6,
+      "key": "life/bento/front/06"
+    }
+  ],
+  "segments": [
+    {
+      "id": "open",
+      "loop": false,
+      "start_frame": 1,
+      "end_frame": 2
+    },
+    {
+      "id": "eat",
+      "loop": true,
+      "start_frame": 3,
+      "end_frame": 6
+    }
+  ],
+  "label": "駅弁",
+  "batch": 1,
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "mirror_left": false,
+  "outfit": "casual"
+}

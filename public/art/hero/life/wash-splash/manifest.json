@@ -1,0 +1,41 @@
+{
+  "id": "life/wash-splash",
+  "outfit": null,
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "direction": "right",
+  "mirror_left": true,
+  "loop": false,
+  "frames": [
+    {
+      "key": "life/wash-splash/right/01",
+      "file": "right/01.webp",
+      "frame": 1,
+      "duration_ms": 75
+    },
+    {
+      "key": "life/wash-splash/right/02",
+      "file": "right/02.webp",
+      "frame": 2,
+      "duration_ms": 115
+    },
+    {
+      "key": "life/wash-splash/right/03",
+      "file": "right/03.webp",
+      "frame": 3,
+      "duration_ms": 140
+    }
+  ],
+  "sprite_kind": "overlay",
+  "composite_behind_hero": false,
+  "align_with": "wash-rinse/right",
+  "trigger_frame": 3,
+  "label": "しぶきだけ",
+  "batch": 1
+}

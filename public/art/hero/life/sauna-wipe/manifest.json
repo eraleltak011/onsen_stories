@@ -1,0 +1,40 @@
+{
+  "id": "life/sauna-wipe",
+  "outfit": "towel",
+  "direction": "front",
+  "mirror_left": false,
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "loop": true,
+  "batch": 2,
+  "frames": [
+    {
+      "key": "life/sauna-wipe/front/01",
+      "file": "front/01.webp",
+      "frame": 1,
+      "duration_ms": 280
+    },
+    {
+      "key": "life/sauna-wipe/front/02",
+      "file": "front/02.webp",
+      "frame": 2,
+      "duration_ms": 350
+    },
+    {
+      "key": "life/sauna-wipe/front/03",
+      "file": "front/03.webp",
+      "frame": 3,
+      "duration_ms": 320
+    }
+  ],
+  "baked_props": [
+    "washcloth"
+  ],
+  "label": "サウナで汗を拭く"
+}

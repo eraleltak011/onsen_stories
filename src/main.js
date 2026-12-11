@@ -24,7 +24,7 @@ import {createLostStory,beats as lostBeats} from './lost-and-found.js';
 import './lost-and-found.css';
 import {mountPhoneMode} from './phone-mode.js';
 import {mountActionDock} from './action-dock.js';
-import {createLife,lifeAt,startLife,stopLife,tickLife,lifeActive,lifeLabel,lifeFoot,paintLifeHero,paintLifeOverlay} from './life-actions.js';
+import {createLife,lifeAt,startLife,stopLife,tickLife,lifeActive,lifeLabel,lifeFoot,paintLifeHero,paintLifeOverlay,setLifeSound} from './life-actions.js';
 import {mountPlaceBanner} from './place-banner.js';
 import './action-dock.css';
 import {stageFrame,stageToWorld} from './portrait-stage.js';
@@ -94,7 +94,7 @@ if(debug){window.konetsuchi=Object.freeze({state:gameState,items:ITEMS});documen
 const homeWallet=$('#home-wallet');
 const music=mountStrollMusic($('#bgm-toggle')),roadside=mountRoadside();
 // Street sounds (canal, swings, the passing car) follow the BGM switch; this click is the gesture that may start audio.
-$('#bgm-toggle')?.addEventListener('click',e=>roadside.setEnabled(e.currentTarget.getAttribute('aria-pressed')==='true'));
+$('#bgm-toggle')?.addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')==='true';roadside.setEnabled(on);setLifeSound(on);});
 document.addEventListener('visibilitychange',()=>roadside.suspend(document.hidden));
 const inspection=mountInspectBubble($('#stage')),inspectButton=$('#inspect-action');
 const showExamineMarker=mountExamineMarker($('#stage'),()=>examine(true));
@@ -111,6 +111,7 @@ mountControlPresets($('#control-presets'),{body:document.body});
 const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1], lerp=(a,b,q)=>a+(b-a)*q;
 const heroMotion=createVisitorMotion(),propState=createPropState(),propButton=$('#prop-toggle'),wardrobeButton=$('#wardrobe');
 const life=createLife(),lifeButton=$('#life-use');
+if(import.meta.env.DEV)window.__life=life; // to place the bench seats by eye
 const funState=createFacilityState(),funButton=$('#facility-use'),journey=$('#bus-journey'),busButton=$('#bus-board');
 const stationCard=$('#station-card'),busStrip=$('#bus-strip');let riding=false;
 const initialBound=new URL(location.href).searchParams.get('bound');let busBound=initialBound==='town'?'town':'station',busRequested=false;
@@ -552,7 +553,7 @@ function image(src){return new Promise((resolve,reject)=>{const i=new Image();i.
 function xy([x,y]){const p=P.screen((x+.5)/m.cols,(y+.5)/m.rows);return [p[0]*W,p[1]*H];}
 function seated(){return !segment&&!thresholdHero?seatAt(activeRoom,cell):null;}
 function playerFoot(){
- const lf=lifeFoot(life,W,H);if(lf)return lf;
+ const lf=lifeFoot(life,W,H,xy);if(lf)return lf;
  const seat=seated();if(seat)return sitFoot(seat);
  const [x,y]=xy(cell);
  if(!segment)return [x,y];
@@ -757,11 +758,11 @@ const wornNow=()=>wornIn(activeRoom,outfitFor(activeRoom)==='casual'&&casualVisi
 function lifeHere(){
  if(loading||riding||!m)return null;
  if(life.act)return life.act;
- return segment?null:lifeAt(activeRoom,m,cell,{worn:wornNow(),seated:seated()});
+ return segment?null:lifeAt(activeRoom,m,cell,{worn:wornNow(),seated:seated(),coat:homeLife.coat});
 }
 function useLife(){
  const a=lifeHere();if(!a)return;
- const text=life.act?.hold&&life.act.id===a.id?stopLife(life):startLife(life,a,performance.now());
+ const text=life.act&&life.act.id===a.id&&(life.act.hold||life.act.exit!=null)?stopLife(life,life.act.exit!=null?null:performance.now()):startLife(life,a,performance.now());
  if(text)reportInspection(text,a.label);
  if(life.act)document.body.dataset.life=life.act.id;else delete document.body.dataset.life;
  needsPaint=true;
