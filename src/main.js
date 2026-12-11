@@ -24,7 +24,7 @@ import {createLostStory,beats as lostBeats} from './lost-and-found.js';
 import './lost-and-found.css';
 import {mountPhoneMode} from './phone-mode.js';
 import {mountActionDock} from './action-dock.js';
-import {createLife,lifeAt,startLife,stopLife,tickLife,lifeActive,lifeLabel,lifeFoot,paintLifeHero,paintLifeOverlay,setLifeSound,wading,wadeLife,wadeTo} from './life-actions.js';
+import {createLife,lifeAt,startLife,stopLife,tickLife,lifeActive,lifeLabel,lifeFoot,paintLifeHero,paintLifeOverlay,setLifeSound,wading,wadeLife,wadeTo,lifeGift} from './life-actions.js';
 import {mountPlaceBanner} from './place-banner.js';
 import './action-dock.css';
 import {stageFrame,stageToWorld} from './portrait-stage.js';
@@ -175,9 +175,12 @@ const crowds=new Map(),folkTalk=$('#folk-talk'),folkChat=$('#folk-chat'),partsHo
 let crowd=null,folkArt=null,folkChatId=null,loadedParts=null;
 const castGesture=$('#cast-gesture'),folkGesture=$('#folk-gesture');
 let manualGesture=null,wasManualGesture=false;
+let milkGift=null;
 function playGesture(id){
  if(!gestures[id]||loading||riding)return;
  manualGesture={id,start:performance.now()/1000};
+ // 先輩 holds out the milk; once it has left her hands the hero drinks it (her frame 5, ~1s in)
+ if(id==='senpai')milkGift=performance.now()+990;
  note.textContent='しぐさ：'+gestures[id].label;live.textContent=note.textContent;needsPaint=true;
 }
 function motionFor(id,ms,{walking=false,onlyManual=false,rest=-Infinity}={}){
@@ -1343,10 +1346,13 @@ function frame(ms){
  }
  const crowdMoving=folkArt&&tickCrowd(crowd,dt,{tone,avoid:[cell,segment?.to],paused:reduce.matches||!ambientMotion,chatId:folkChatId??folkTarget,now:ambientClock/1000});
  if(crowd){const trace=crowd.people.map(p=>p.bio.id+':'+p.cell.join(',')+(p.walk?'*':'')).join('|');if(document.body.dataset.townfolk!==trace)document.body.dataset.townfolk=trace;const profiles=crowd.people.map(p=>p.bio.id+':'+folkView(p.facing)).join('|');if(document.body.dataset.folkViews!==profiles)document.body.dataset.folkViews=profiles;}
+ if(milkGift&&performance.now()>=milkGift){
+  milkGift=null;
+  const gift=!segment&&!life.act&&actor?.id==='senpai'&&beside(actor,cell)?lifeGift(wornNow(),homeLife.coat,face):null;
+  if(gift){const text=startLife(life,gift,ms);document.body.dataset.life=gift.id;if(text&&chat.hidden)reportInspection(text,'牛乳を飲む');needsPaint=true;}
+ }
  const ended=tickLife(life,ms);
- if(ended){needsPaint=true;delete document.body.dataset.life;
-  if(ended.plan?.at(-1)?.turn)face=face==='left'?'right':'left'; // they finish facing the way they turned
-  if(ended.id==='ramune'){roadState.cider=false;refreshExtras();}}
+ if(ended){needsPaint=true;delete document.body.dataset.life;if(ended.id==='ramune'){roadState.cider=false;refreshExtras();}}
  heroMotion.update(dt,{moving:Boolean(segment),reduced:reduce.matches,active:ambientMotion&&outfitFor(activeRoom)==='bathwear'});
  refreshProps();refreshExtras();action.disabled=!waterAt();tapButton.hidden=!nearTap();
  if(actor&&actorImage)talkButton.disabled=loading;
