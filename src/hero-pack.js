@@ -20,17 +20,26 @@ const view=face=>face==='up'?'back':face==='down'?'front':face;
 // the clay atlas's two side steps are the same pose, so arms and legs never swung.
 // `side:false` keeps the atlas (the teal coat has no pack frames).
 const PLAIN=new Set(['walk','idle','rest','settle']);
+// The walk cycle goes stand, step 1, stand, step 2. In profile the step frames swing both
+// arms out while the stand frame drops them, so the hands flickered in and out like extra
+// hands: while walking in profile the stand frame is replaced by the step just shown.
+let lastStep=1;
+export function sideStep(pose){
+ if(pose?.state!=='walk')return 0;
+ if(pose.row)lastStep=pose.row;
+ return lastStep;
+}
 export function packKey(outfit,pose,face,{seated=false,side=true}={}){
  const v=view(face);
  if(seated){const k=`${outfit}/sit/${v}`;return hasPack(k)?k:null;}
  if(outfit!=='towel'){                        // work/casual keep the atlas for front, back and gestures
   if(!side||(v!=='left'&&v!=='right')||!PLAIN.has(pose?.state??'rest'))return null;
-  const row=pose?.row??0,k=row?`${outfit}/walk/${v}/0${row}`:`${outfit}/stand/${v}`;
+  const row=sideStep(pose),k=row?`${outfit}/walk/${v}/0${row}`:`${outfit}/stand/${v}`;
   return hasPack(k)?k:null;
  }
  if(pose?.state==='bow')return 'towel/action/bow';
  if(pose?.state==='stretch')return 'towel/action/adjust-head-towel';
- const row=pose?.row??0;
+ const row=v==='left'||v==='right'?sideStep(pose):pose?.row??0;
  const k=row?`towel/walk/${v}/0${row}`:`towel/stand/${v}`;
  return hasPack(k)?k:`towel/stand/${v}`;
 }
