@@ -8,6 +8,8 @@
 // painted here.
 import {drawPack,preloadKeys} from './hero-pack.js';
 import {lifeArt} from './life-art-manifest.js';
+import {createSamples} from './sample-sound.js';
+import {OUTFITS,outfitFrame} from './outfit-pack.js';
 
 const TAU=Math.PI*2;
 // kind: how it is drawn. hold: stays until you walk away or press the button again.
@@ -45,6 +47,8 @@ export const LIFE=Object.freeze([
   lines:['針がゆれて、ぴたり。湯上がりは、ちょっと軽い気がする。','そっと乗る。……見なかったことにしよう。']},
  {id:'hairdryer',sit:[44,-26],room:'changing',spot:'vanity',kind:'dry',outfit:'towel',hold:true,label:'ドライヤーで髪を乾かす',stop:'ドライヤーを止める',plan:'loop',art:{towel:'hairdryer'},
   lines:['ぶおお。鏡の中で、髪がふわふわ踊る。','温かい風が首すじにあたって、気持ちいい。'],end:'髪がさらさらになった。'},
+ {id:'zabuton',room:'home',spot:'zabuton',kind:'rest',hold:true,label:'座布団に座る',stop:'立ち上がる',plan:'loop',sit:[0,-16],
+  lines:['日だまりの座布団に、ちょこんと座る。','畳の目を、指でなぞってみる。'],end:'よいしょ、と立ち上がった。'},
  {id:'futon',sit:[-46,6],room:'home',spot:'bed',kind:'futon',hold:true,label:'布団で横になる',stop:'起き上がる',plan:'futon',art:{casual:'futon',work:'futon'},
   lines:['布団にもぐりこむ。お日さまの匂いがする。','天井の木目を数えているうちに、まぶたが重くなる。'],end:'うーんと伸びをして、起き上がった。'}
 ]);
@@ -101,31 +105,14 @@ function planKeys(plan){
 // The plan for an action in what the hero is wearing, or null for the stand-in.
 function planFor(a,worn,coat){
  const m=TOWEL_ART[a.plan]?(worn==='towel'?'*':null):a.art?.[worn];
- if(!m||(coat==='teal'&&worn==='casual'&&a.kind!=='futon'))return null;
+ if(!m||(coat&&coat!=='ochre'&&worn==='casual'&&a.kind!=='futon'))return null; // dot drew the ochre coat
  return PLANS[a.plan].map(st=>st.m==='*'?{...st,m}:st);
 }
 
 // ---------- sound (follows the BGM switch, like the street sounds) ----------
-const snd={ctx:null,on:false,buf:{},master:null};
-export function setLifeSound(on){
- snd.on=Boolean(on);
- if(!snd.on){stopSuds();return;}
- if(!snd.ctx){
-  const C=globalThis.AudioContext??globalThis.webkitAudioContext;if(!C)return;
-  snd.ctx=new C();snd.master=snd.ctx.createGain();snd.master.gain.value=.8;snd.master.connect(snd.ctx.destination);
-  fetch('./audio/hero/life/manifest.json').then(r=>r.json()).then(j=>Promise.all(j.sounds.map(async s=>{
-   const data=await (await fetch('./audio/hero/life/'+s.file)).arrayBuffer();
-   snd.buf[s.id]={b:await snd.ctx.decodeAudioData(data),cue:(s.cueMs??0)/1000,loop:s.loop?[(s.loopStartSample??0)/j.sampleRate,(s.loopEndSample??0)/j.sampleRate]:null};
-  }))).catch(()=>{/* the motions work without sound */});
- }
- snd.ctx.resume?.().catch(()=>{});
-}
-function play(id){
- const b=snd.buf[id];if(!snd.on||!snd.ctx||!b)return null;
- const s=snd.ctx.createBufferSource();s.buffer=b.b;
- if(b.loop){s.loop=true;s.loopStart=b.loop[0];s.loopEnd=b.loop[1];s.start();}else s.start(0,b.cue); // the attack lands on the frame
- s.connect(snd.master);return s;
-}
+const sounds=createSamples('./audio/hero/life/');
+export function setLifeSound(on){sounds.setEnabled(on);if(!on)stopSuds();}
+const play=id=>sounds.play(id);
 let suds=null;
 function stopSuds(){try{suds?.stop();}catch{}suds=null;}
 
@@ -188,32 +175,36 @@ export const lifeLabel=(state,a)=>state.act&&state.act.id===a?.id&&state.act.hol
 export function lifeFoot(state,W,H,xy){
  const a=state.act;if(!a)return null;
  if(a.kind==='soak'){const w=a.place;return [w.center[0]*W,w.center[1]*H+8];}
- if(a.plan&&a.sit&&a.place?.at&&xy){const [x,y]=xy(a.place.at);return [x+a.sit[0],y+a.sit[1]];}
+ if((a.plan||a.kind==='rest')&&a.sit&&a.place?.at&&xy){const [x,y]=xy(a.place.at);return [x+a.sit[0],y+a.sit[1]];}
  return null;
 }
 
 // ---------- drawing (stand-ins) ----------
 const ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
-function sitKey(worn,face='front'){return `${worn==='towel'?'towel':worn==='casual'?'casual':'work'}/sit/${face}`;}
+function sitKey(worn,face='front',coat){
+ if(worn==='casual'&&OUTFITS[coat])return outfitFrame(coat,null,'down',{seated:true}).key;
+ return `${worn==='towel'?'towel':worn==='casual'?'casual':'work'}/sit/${face}`;
+}
 
 // Draws the hero doing it. Returns false when the normal drawing should be used (wash: the
 // stool already sits the hero; the overlay adds the bubbles).
-export function paintLifeHero(g,state,ms,{x,y,size,night,worn,face}){
+export function paintLifeHero(g,state,ms,{x,y,size,night,worn,face,coat}){
  const a=state.act;state.drewArt=false;if(!a)return false;
  const t=ms-a.start,k=size/220;
  if(a.plan&&paintArt(g,a,current(a,ms),{x,y,size,night,face,k})){state.drewArt=true;return true;}
  switch(a.kind){
   case 'soak':return paintSoak(g,a,t,{x,y,size,night,k});
+  case 'rest':{drawPack(g,sitKey(worn,'front',coat),{x,y:y+6*k,size,night});return true;}
   case 'sauna':case 'sip':case 'fan':case 'eat':{
    const smile=a.kind==='fan'||(a.kind==='eat'&&Math.floor(t/2600)%3===2);
-   drawPack(g,sitKey(worn,smile?'front-smile':'front'),{x,y:y+6*k,size,night});
+   drawPack(g,sitKey(worn,smile?'front-smile':'front',coat),{x,y:y+6*k,size,night});
    if(a.kind==='sauna')paintSweat(g,t,{x,y,k});
    if(a.kind==='sip')paintCup(g,a,t,{x,y,k});
    if(a.kind==='fan')paintFan(g,t,{x,y,k});
    if(a.kind==='eat')paintFood(g,a,t,{x,y,k});
    return true;
   }
-  case 'milk':return paintMilk(g,a,t,{x,y,size,night,worn,face,k});
+  case 'milk':return paintMilk(g,a,t,{x,y,size,night,worn,face,k,coat});
  }
  return false;
 }
@@ -339,11 +330,12 @@ function paintFood(g,a,t,{x,y,k}){
  g.restore();
 }
 // standing, hand on the hip, the bottle tipped up, then ぷはっ
-function paintMilk(g,a,t,{x,y,size,night,worn,face,k}){
+function paintMilk(g,a,t,{x,y,size,night,worn,face,k,coat}){
  const side=face==='left'?'left':'right',dir=side==='left'?-1:1,p=t/a.ms;
  const tip=p<.12?ease(p/.12):p<.78?1:1-ease((p-.78)/.12);
- const key=`${worn==='casual'?'casual':'work'}/stand/${side}`;
- drawPack(g,key,{x,y,size,night,pose:{lean:-dir*.14*tip,sway:-dir*3*tip,lift:0,breathe:0}});
+ const of=worn==='casual'&&OUTFITS[coat]?outfitFrame(coat,null,side):null;
+ const key=of?.key??`${worn==='casual'?'casual':'work'}/stand/${side}`;
+ drawPack(g,key,{x,y,size,night,flip:of?.flip,pose:{lean:-dir*.14*tip,sway:-dir*3*tip,lift:0,breathe:0}});
  // the bottle at the mouth
  const bx=x+dir*(16+4*tip)*k,by=y-112*k-tip*6*k;
  g.save();g.translate(bx,by);g.rotate(dir*(-.3-1.1*tip));

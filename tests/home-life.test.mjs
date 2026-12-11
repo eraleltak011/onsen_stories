@@ -8,6 +8,7 @@ import {projector,route,walkable} from '../src/space.js';
 import {walkPortal} from '../src/walk-portals.js';
 import {HOME_KEY,createHomeLife,homeActionLabel,useHomeSpot} from '../src/home-life.js';
 import {SAVE_KEY} from '../src/engine/game-state.js';
+import {withDecor,DECOR_STEPS} from '../src/home-decor.js';
 const raw=id=>JSON.parse(readFileSync(new URL('../public/maps/'+id+'.json',import.meta.url)));
 const home=raw('home'),lanes=raw('town'); // the back street is part of the town street
 const spot=id=>home.spots.find(s=>s.id===id);
@@ -34,16 +35,43 @@ test('every home action is in reach; wardrobe, futon, cabinet and desk are solid
  const [x,y]=projector(home.projection).screen(7.5/16,10.5/11);
  assert.ok(x>=spot('exit').hit[0]&&x<=spot('exit').hit[2]&&y>=.77);
 });
-test('the wardrobe persists two coats without overriding bath clothing',()=>{
+test('the wardrobe goes round four outfits and keeps them without overriding bath clothing',()=>{
  const db=storage(),life=createHomeLife(db),wardrobe=spot('wardrobe');
  assert.equal(life.coat,'ochre');
  assert.equal(homeActionLabel('home',wardrobe,life),'着替える');
  assert.equal(useHomeSpot('market',wardrobe,life,'day'),null);
- assert.match(useHomeSpot('home',wardrobe,life,'day').message,/青緑/);
+ assert.match(useHomeSpot('home',wardrobe,life,'day').message,/青緑の上着/);
  assert.equal(createHomeLife(db).coat,'teal');
  assert.equal(outfitFor('home'),'casual');
  assert.equal(outfitFor('bath'),'bathwear');
+ assert.match(useHomeSpot('home',wardrobe,life,'day').message,/レインコート/);
+ assert.equal(createHomeLife(db).coat,'raincoat');
+ assert.match(useHomeSpot('home',wardrobe,life,'day').message,/パジャマ/);
  assert.match(useHomeSpot('home',wardrobe,life,'day').message,/山吹/);
+ assert.equal(createHomeLife(db).coat,'ochre');
+});
+test('the cabinet sets out the decor in steps; the andon lights only when it is out',()=>{
+ const db=storage(),life=createHomeLife(db),cabinet=spot('cabinet');
+ const andon={id:'andon',at:[2,3]};
+ assert.equal(homeActionLabel('home',cabinet,life),'模様替えする');
+ assert.equal(life.decor,0);
+ assert.match(useHomeSpot('home',cabinet,life,'day').message,/行灯/);
+ assert.equal(homeActionLabel('home',andon,life),'行灯をつける');
+ useHomeSpot('home',andon,life,'night');
+ assert.equal(createHomeLife(db).lit,true);
+ for(let i=0;i<3;i++)useHomeSpot('home',cabinet,life,'day');
+ assert.equal(life.decor,4);
+ assert.match(useHomeSpot('home',cabinet,life,'day').message,/しまった/);
+ assert.equal(life.decor,0);assert.equal(life.lit,false);
+});
+test('decor blocks its cells, adds its spots and leaves every home spot in reach',()=>{
+ for(let step=0;step<DECOR_STEPS.length;step++){
+  const map=withDecor(home,step);
+  for(const s of map.spots){assert.ok(walkable(map,...s.at),step+':'+s.id);assert.ok(route(map,map.spawn,s.at),step+':'+s.id);}
+ }
+ const full=withDecor(home,4);
+ assert.equal(walkable(full,1,3),false);assert.equal(walkable(full,9,1),false);assert.equal(walkable(full,6,5),true);
+ assert.deepEqual(withDecor(full,0).spots.map(s=>s.id),home.spots.map(s=>s.id));
 });
 test('pocket money cannot be collected twice and sleeping advances the time',()=>{
  const db=storage(),life=createHomeLife(db);

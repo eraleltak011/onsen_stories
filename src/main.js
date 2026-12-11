@@ -15,7 +15,7 @@ import {blenderAmbient,blenderRooms} from './blender-art.js';
 const BLENDER_LIFE=new Set(['entry','bath','outdoor','sauna']); // life-bath cases with Blender data
 import {paintSteam} from './steam.js';
 import {seatsFor,seatAt,paintSeat,preloadSeats,sitFoot,propsFor,paintPropSprite} from './seats.js';
-import {packKey,drawPack,preloadPack} from './hero-pack.js';
+import {packKey,drawPack,preloadPack,preloadKeys} from './hero-pack.js';
 import {wornIn,enterRoom,wardrobeAt,wardrobeLabel,toggleWardrobe} from './wardrobe.js';
 import {hasSlidingDoor,slideDoor,paintDoors,doorMoving,clearDoors,preloadDoors} from './sliding-doors.js';
 import {mountDialogueArt} from './dialogue-art.js';
@@ -50,6 +50,9 @@ import {hitsNpc,npcGeometry,playerAtlasSize} from './character-scale.js';
 import {walkCameraFor} from './walk-camera.js';
 import {LAB_MODES,isSide,isTop,sceneFor,positionKey,paintTopVisitor} from './lab-modes.js';
 import {createHomeLife,homeActionLabel,useHomeSpot} from './home-life.js';
+import {withDecor,decorPainters,preloadDecor} from './home-decor.js';
+import {outfitFrame,outfitKeys} from './outfit-pack.js';
+import {createSamples} from './sample-sound.js';
 import {createGameState} from './engine/game-state.js';
 import {ITEMS} from './engine/items.js';
 import {outfitFor,drawCasual} from './outfit.js';
@@ -94,7 +97,8 @@ if(debug){window.konetsuchi=Object.freeze({state:gameState,items:ITEMS});documen
 const homeWallet=$('#home-wallet');
 const music=mountStrollMusic($('#bgm-toggle')),roadside=mountRoadside();
 // Street sounds (canal, swings, the passing car) follow the BGM switch; this click is the gesture that may start audio.
-$('#bgm-toggle')?.addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')==='true';roadside.setEnabled(on);setLifeSound(on);});
+const homeSounds=createSamples('./audio/hero/home-customization/'); // drawer, clothes, furniture, lamp
+$('#bgm-toggle')?.addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')==='true';roadside.setEnabled(on);setLifeSound(on);homeSounds.setEnabled(on);});
 document.addEventListener('visibilitychange',()=>roadside.suspend(document.hidden));
 const inspection=mountInspectBubble($('#stage')),inspectButton=$('#inspect-action');
 const showExamineMarker=mountExamineMarker($('#stage'),()=>examine(true));
@@ -711,6 +715,8 @@ function examine(fromMarker=false){
  const result=useHomeSpot(activeRoom,spot,homeLife,tone);
  if(result?.tone)setTone(result.tone);
  if(result){refreshHome();needsPaint=true;}
+ if(result?.sound)homeSounds.play(result.sound);
+ if(result?.decor){m=withDecor(m,homeLife.decor);mountSpots();}
  if(fromMarker===true)(document.body.dataset.phoneMode==='on'?$('#phone-use'):inspectButton).focus({preventScroll:true});
  reportInspection(result?.message??spot.note,spot.label);
  if(fromMarker===true)$('#inspect-bubble button').focus({preventScroll:true});
@@ -1062,6 +1068,7 @@ function person(px,py,depth,ms){
  g.globalAlpha*=ride.alpha;
  try{paintPerson(px,py,depth,ms);}finally{g.restore();}
 }
+let loadedCoat=null;
 function paintPerson(px,py,depth,ms){
  if(isTop(activeRoom)&&topVisitor){paintTopVisitor(g,topVisitor,heroMotion.pose(),{x:px,y:py,face,night:tone==='night'});return;}
  const centered=document.body.dataset.camera==='center';
@@ -1079,9 +1086,12 @@ function paintPerson(px,py,depth,ms){
  const opts={x:px,y:py,size,face:seat?.face??face,night:tone==='night'};
  const worn=wornIn(activeRoom,outfitFor(activeRoom)==='casual'&&casualVisitor?'casual':'work');
  if(document.body.dataset.worn!==worn)document.body.dataset.worn=worn;
- if(paintLifeHero(g,life,ms,{...opts,size,worn}))return;
- const key=packKey(worn,pose,opts.face,{seated:!!seat,side:!(worn==='casual'&&homeLife.coat==='teal')});
- if(!(key&&drawPack(g,key,{...opts,pose}))){ // pack frames (sitting, towel) fall back to the atlas while loading
+ if(paintLifeHero(g,life,ms,{...opts,size,worn,coat:homeLife.coat}))return;
+ // dot's raincoat and pajamas have their own frames; the coats use the pack and the atlas
+ const dressed=worn==='casual'?outfitFrame(homeLife.coat,pose,opts.face,{seated:!!seat}):null;
+ if(dressed&&loadedCoat!==homeLife.coat){loadedCoat=homeLife.coat;preloadKeys(outfitKeys(loadedCoat));}
+ const key=dressed?null:packKey(worn,pose,opts.face,{seated:!!seat,side:!(worn==='casual'&&homeLife.coat==='teal')});
+ if(!(dressed&&drawPack(g,dressed.key,{...opts,pose,flip:dressed.flip}))&&!(key&&drawPack(g,key,{...opts,pose}))){ // pack frames (sitting, towel) fall back to the atlas while loading
   if(worn!=='casual')drawVisitorPose(g,visitor,pose,opts);else drawCasual(g,(homeLife.coat==='teal'&&tealVisitor)||casualVisitor,pose,opts);
  }
  paintLifeOverlay(g,life,ms,{x:px,y:py,size});
@@ -1280,6 +1290,7 @@ function render(ms){
  for(const s of seatsFor(activeRoom))painters.push([s.foot[1]-.5,()=>paintSeat(g,activeRoom,s)]);
  for(const s of propsFor(activeRoom))painters.push([s.foot[1]-.5,()=>paintPropSprite(g,activeRoom,s)]);
  for(const o of objectPainters(g,m,room))painters.push(o); // street objects people can stand behind
+ if(activeRoom==='home')painters.push(...decorPainters(g,homeLife.decor,{xy,lit:homeLife.lit,night:tone==='night'}));
  painters.push([seatNow?Math.max(y,seatNow.foot[1]):y,()=>person(x,y,z,ms)]);
  if(crowd&&folkArt)for(const guest of crowd.people){
   const [gx,gy]=folkFoot(guest);painters.push([gy,()=>paintFolk(guest,gx,gy,ms)]);
@@ -1389,7 +1400,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   if(ticket!==requestId)return;
   const nextProjector=projector(map.projection);
   actor=sprite?cast[sceneFor(slug)]??null:null;actorImage=sprite;greetingAt=-Infinity;
-  m=withCast(map,actor);P=nextProjector;[W,H]=plateSize(map);rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);preloadSeats(slug);preloadObjects(map);enterRoom(slug);preloadPack('');
+  m=withCast(map,actor);if(slug==='home'){m=withDecor(m,homeLife.decor);preloadDecor();}P=nextProjector;[W,H]=plateSize(map);rawRoom=art;activeRoom=slug;clearDoors();preloadDoors(slug);preloadSeats(slug);preloadObjects(map);enterRoom(slug);preloadPack('');
   furniturePlates=fixturesLoaded;furniture=null;
   if(scaleProfiles[slug]){
    if(!furnitureStates.has(slug))furnitureStates.set(slug,createScaleSettings(slug));
