@@ -6,7 +6,7 @@ import {bathFloorTarget} from '../src/bath-collision.js';
 import {outfitFor} from '../src/outfit.js';
 import {projector,route,walkable} from '../src/space.js';
 import {walkPortal} from '../src/walk-portals.js';
-import {HOME_KEY,createHomeLife,homeActionLabel,useHomeSpot} from '../src/home-life.js';
+import {HOME_KEY,POCKET_MONEY,createHomeLife,homeActionLabel,useHomeSpot} from '../src/home-life.js';
 import {SAVE_KEY} from '../src/engine/game-state.js';
 import {withDecor,DECOR_STEPS} from '../src/home-decor.js';
 const raw=id=>JSON.parse(readFileSync(new URL('../public/maps/'+id+'.json',import.meta.url)));
@@ -76,12 +76,12 @@ test('decor blocks its cells, adds its spots and leaves every home spot in reach
 test('pocket money cannot be collected twice and sleeping advances the time',()=>{
  const db=storage(),life=createHomeLife(db);
  assert.equal(life.yen,0);
- assert.match(useHomeSpot('home',spot('desk'),life,'day').message,/500円/);
+ assert.match(useHomeSpot('home',spot('desk'),life,'day').message,new RegExp(POCKET_MONEY.toLocaleString('ja-JP')+'円'));
  const reloaded=createHomeLife(db);
- assert.equal(reloaded.yen,500);
+ assert.equal(reloaded.yen,POCKET_MONEY);
  assert.equal(homeActionLabel('home',spot('desk'),reloaded),'机を調べる');
  assert.match(useHomeSpot('home',spot('desk'),reloaded,'day').message,/地図/);
- assert.equal(reloaded.yen,500);
+ assert.equal(reloaded.yen,POCKET_MONEY);
  assert.equal(useHomeSpot('home',spot('bed'),life,'day').tone,'night');
  assert.equal(useHomeSpot('home',spot('bed'),life,'night').tone,'day');
  // A corrupt save (and a corrupt old home save) starts from an empty wallet.

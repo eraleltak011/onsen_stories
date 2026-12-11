@@ -2,7 +2,8 @@ import {createGameState,LEGACY_HOME_KEY} from './engine/game-state.js';
 import {DECOR_STEPS,decorStep} from './home-decor.js';
 // The old home save key. It is only read once, to fold it into the game save.
 export const HOME_KEY=LEGACY_HOME_KEY;
-export const POCKET_MONEY=500;
+// テスト中は多め（ユーザー指示 2026-12-11）。本番は500円前後に戻す。
+export const POCKET_MONEY=5000;
 export const OUTERWEAR=Object.freeze({ochre:'山吹色の上着',teal:'青緑の上着',raincoat:'青緑のレインコート',pajamas:'藤色のパジャマ'});
 const COATS=Object.keys(OUTERWEAR);
 // Home actions on top of the shared game state (flags home.coat, home.pocket-money,
@@ -49,7 +50,7 @@ export function useHomeSpot(mapId,spot,life,tone){
  if(spot.id==='wardrobe')return {message:life.changeCoat()+'に着替えた。',sound:'fabric-change'};
  if(spot.id==='cabinet')return {message:life.rearrange(),decor:true,sound:'furniture-settle'};
  if(spot.id==='andon')return {message:life.switchLamp(),sound:'lamp-click'};
- if(spot.id==='desk')return {sound:'drawer-slide',message:life.takePocketMoney()?'机の引き出しに残していた500円を、財布に入れた。':'引き出しには、町を描きかけた地図と短い鉛筆。'};
+ if(spot.id==='desk')return {sound:'drawer-slide',message:life.takePocketMoney()?'机の引き出しに残していた'+POCKET_MONEY.toLocaleString('ja-JP')+'円を、財布に入れた。':'引き出しには、町を描きかけた地図と短い鉛筆。'};
  if(tone==='night')return {tone:'day',message:'朝。窓から畳に、細い光が差しこんできた。'};
  return {tone:'night',message:'少し横になるつもりが、起きたら窓の外はもう夜だった。'};
 }

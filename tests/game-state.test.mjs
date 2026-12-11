@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {MAX_YEN,SAVE_KEY,LEGACY_HOME_KEY,cleanSave,createGameState} from '../src/engine/game-state.js';
 import {ITEMS,itemById} from '../src/engine/items.js';
-import {createHomeLife} from '../src/home-life.js';
+import {createHomeLife,POCKET_MONEY} from '../src/home-life.js';
 const storage=(seed={})=>{const m=new Map(Object.entries(seed));return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),raw:m};};
 test('a new game starts empty and every change is saved',()=>{
  const db=storage(),s=createGameState({storage:db});
@@ -97,10 +97,10 @@ test('the old home save is folded into the first game save',()=>{
 });
 test('home actions share the game state with everything else',()=>{
  const s=createGameState(),life=createHomeLife(s);
- assert.equal(life.takePocketMoney(),500);
- assert.equal(s.wallet.yen,500);
+ assert.equal(life.takePocketMoney(),POCKET_MONEY);
+ assert.equal(s.wallet.yen,POCKET_MONEY);
  assert.deepEqual(s.purchase('bread'),{ok:true,spent:120});
- assert.equal(life.yen,380);
+ assert.equal(life.yen,POCKET_MONEY-120);
 });
 test('the item catalog is well formed',()=>{
  for(const [id,item] of Object.entries(ITEMS)){
