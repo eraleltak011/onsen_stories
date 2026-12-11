@@ -89,7 +89,7 @@ function sfx(){
  };
 }
 
-export function mountUrasekai(stage,{onExit=()=>{},blessing=null,gear=null}={}){
+export function mountUrasekai(stage,{onExit=()=>{},blessing=null,gear=null,night=false}={}){
  const doc=stage.ownerDocument,win=doc.defaultView;
  preloadUrasekai();
  const KEYS=Object.fromEntries(Object.entries(KEY_MAP).map(([k,v])=>[k,[...v]]));
@@ -109,13 +109,13 @@ export function mountUrasekai(stage,{onExit=()=>{},blessing=null,gear=null}={}){
  canvas.width=VIEW_W*dpr;canvas.height=VIEW_H*dpr;
  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
  const sound=sfx();
- let battle=createBattle({seed:Date.now()%100000,blessing,gear});
- let banner={text:blessing?.label??'鳥居をくぐると、夕暮れが止まっていた。',left:2600,total:2600};
+ let battle=createBattle({seed:Date.now()%100000,blessing,gear,night});
+ let banner={text:[night?'夜の路地は、影が濃い。':'',blessing?.label??(night?'':'鳥居をくぐると、夕暮れが止まっていた。')].filter(Boolean).join(' '),left:2600,total:2600};
  const held=new Set(),pressed=new Set();
  let last=0,raf=0,closed=false;
 
  // what the town hears on the way back: cleared, coins, and the rank and time of a cleared run
- const summary=()=>({cleared:battle.phase==='won',yen:battle.yen,rank:battle.phase==='won'?battle.rank:null,time:battle.phase==='won'?battle.stats.time:null});
+ const summary=()=>({night:battle.night,cleared:battle.phase==='won',yen:battle.yen,rank:battle.phase==='won'?battle.rank:null,time:battle.phase==='won'?battle.stats.time:null});
  const dirOf=code=>Object.entries(KEYS).find(([,codes])=>codes.includes(code))?.[0];
  function close(result){
   if(closed)return;closed=true;

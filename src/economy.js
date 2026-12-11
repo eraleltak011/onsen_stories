@@ -27,7 +27,8 @@ export const REWARDS=Object.freeze({
  'errand.umbrella':{yen:300,line:'お礼に300円もらった。'},
  'errand.book':{yen:300,line:'お駄賃に300円もらった。'},
  'lost-mitten':{yen:200,line:'青木さんから、お礼にと200円を渡された。'},
- 'urasekai.first-clear':{yen:500,line:'お稲荷さんの賽銭箱の横に、500円玉がひとつ置いてあった。'}
+ 'urasekai.first-clear':{yen:500,line:'お稲荷さんの賽銭箱の横に、500円玉がひとつ置いてあった。'},
+ 'urasekai.night-clear':{yen:800,line:'夜の賽銭箱の横に、古い銀貨が一枚。両替したら800円になった。'}
 });
 
 const yen=n=>n.toLocaleString('ja-JP')+'円';

@@ -133,10 +133,13 @@ export function makeEnemy(kind,x,z,rng=Math.random){
 
 // blessing: what the bath left (afterglow.js) — {hp: extra hearts, spirit: starting gauge}
 // gear: the umbrella's mods (gear.js) — {reach, spirit, heavy}
-export function createBattle({seed=7,heroX=160,blessing=null,gear=null}={}){
+// 夜の裏世界: through the torii at night the shadows run deeper — quicker and brighter enemies,
+// one more walker in every wave, a sturdier fox, and coins worth twice as much.
+export const NIGHT=Object.freeze({swap:{kage:'kage_s',chochin:'chochin3'},extra:['kage_s','R',90],bossHp:1.3,coin:20});
+export function createBattle({seed=7,heroX=160,blessing=null,gear=null,night=false}={}){
  const maxHp=HERO.hp+Math.max(0,Math.min(2,blessing?.hp|0));
  return {
-  blessing,gear,
+  blessing,gear,night:!!night,
   t:0,rng:seeded(seed),phase:'play',section:-1,wave:0,locked:false,yen:0,hitstop:0,shake:0,slow:0,
   hero:{x:heroX,z:95,y:0,vx:0,vz:0,face:1,hp:maxHp,maxHp,state:'idle',timer:0,move:'combo',combo:0,queued:false,
    gear:gear??{},inv:0,cool:0,walk:0,run:0,flash:0,spirit:Math.max(0,Math.min(100,blessing?.spirit|0)),counter:0,hit:new Set()},
@@ -219,10 +222,12 @@ function hurtHero(b,damage,fromX,{heavy=false}={}){
 }
 
 function spawn(b,[kind,where,z]){
+ if(b.night)kind=NIGHT.swap[kind]??kind;
  const v=ALLEY.view;
  const gate=b.locked?SECTIONS[b.section].gate:ALLEY.length;
  const x=where==='R'?Math.min(b.camera+v+60,gate+60):where==='L'?b.camera-60:where;
  const e=makeEnemy(kind,x,z,b.rng);
+ if(b.night&&ENEMY_KINDS[kind].boss){e.hp=Math.round(e.hp*NIGHT.bossHp);e.maxHp=e.hp;}
  e.face=x>b.hero.x?-1:1;
  if(where==='R'||where==='L'){e.state='walk';e.timer=0;e.cool=500+b.rng()*400;}
  b.enemies.push(e);
@@ -230,12 +235,14 @@ function spawn(b,[kind,where,z]){
 function startSection(b,i){
  const s=SECTIONS[i];b.section=i;b.wave=0;b.locked=true;
  for(const spec of s.waves[0])spawn(b,spec);
+ if(b.night&&!s.boss)spawn(b,NIGHT.extra);
  emit(b,'section',{id:s.id,title:s.title,boss:!!s.boss});
 }
 function nextWave(b){
  const s=SECTIONS[b.section];
  if(b.wave+1>=s.waves.length)return false;
  b.wave++;for(const spec of s.waves[b.wave])spawn(b,spec);
+ if(b.night&&!s.boss)spawn(b,NIGHT.extra);
  emit(b,'wave',{wave:b.wave});return true;
 }
 
@@ -500,7 +507,7 @@ function updatePickups(b,dt){
    p.taken=true;
    if(p.kind==='milk'){h.hp=Math.min(h.maxHp??HERO.hp,h.hp+2);emit(b,'heal',{hp:h.hp});}
    else if(p.kind==='charm'){h.spirit=Math.min(100,h.spirit+50);emit(b,'charm',{spirit:h.spirit});}
-   else{b.yen+=10;emit(b,'coin',{yen:b.yen});}
+   else{b.yen+=b.night?NIGHT.coin:10;emit(b,'coin',{yen:b.yen});}
   }
  }
  b.pickups=b.pickups.filter(p=>!p.taken);
@@ -554,7 +561,7 @@ export function step(b,dt,input={}){
 export function retry(b){
  const s=b.section,keep=b.yen,cleared=b.cleared;
  const back=s>0?SECTIONS[s-1].gate-ALLEY.view*.5:160;
- const fresh=createBattle({seed:Math.floor(b.rng()*1e9),heroX:back,blessing:b.blessing,gear:b.gear});
+ const fresh=createBattle({seed:Math.floor(b.rng()*1e9),heroX:back,blessing:b.blessing,gear:b.gear,night:b.night});
  fresh.yen=keep;fresh.cleared=cleared;fresh.section=s-1;
  fresh.props=b.props;fresh.stats={...b.stats};
  fresh.hero.spirit=Math.max(b.hero.spirit,50);

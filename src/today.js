@@ -12,6 +12,7 @@ export function todayRows(state,{glow=''}={}){
  rows.push({id:'bath',done:!!glow,text:glow?'いまは「'+glow+'」。冷めないうちに、お稲荷さんの鳥居へ。':'湯にゆっくり浸かる。サウナ→水風呂→ひと休みで「ととのう」'});
  const u=equipped(state),best=state.flags.get('urasekai.best-rank');
  rows.push({id:'urasekai',done:state.flags.has('story.urasekai.cleared'),text:'裏世界の路地へ（'+u.name+(best?'・ベスト'+best:'')+'）'});
+ if(state.flags.has('story.urasekai.cleared'))rows.push({id:'urasekai-night',done:state.flags.has('story.urasekai.night-cleared'),text:'夜に鳥居をくぐると、路地の影が濃くなる。お金は倍。'});
  if(tab(state))rows.push({id:'tab',done:false,text:'番台のツケ '+tab(state)+'円。次の入浴のときに払う。'});
  return rows;
 }

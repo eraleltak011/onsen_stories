@@ -1040,7 +1040,7 @@ function bind(){
  action.addEventListener('click',touchWater);
  propButton.addEventListener('click',useProp);wardrobeButton.addEventListener('click',useWardrobe);
  doorButton.addEventListener('click',goDoor);marketButton.addEventListener('click',useMarket);roadButton.addEventListener('click',useRoad);
- mountToriiGate(toriiButton,{stage:$('#stage'),state:gameState,clean,blessing(){const b=bathBlessing(afterglow,performance.now());if(b)spendGlow(afterglow);return b;},onReturn({cleared,rank,record}={}){const paid=cleared?reward(gameState,'urasekai.first-clear'):null;const best=record?.better?`ランク${rank}、自己ベスト！ `:'';if(paid||best)reportInspection(best+(paid?.line??''),'お稲荷さん');needsPaint=true;canvas.focus?.({preventScroll:true});}});
+ mountToriiGate(toriiButton,{stage:$('#stage'),state:gameState,clean,blessing(){const b=bathBlessing(afterglow,performance.now());if(b)spendGlow(afterglow);return b;},night:()=>tone==='night',onReturn({cleared,rank,record,night}={}){const paid=cleared?reward(gameState,night?'urasekai.night-clear':'urasekai.first-clear'):null;const best=record?.better?`ランク${rank}、自己ベスト！ `:'';if(paid||best)reportInspection(best+(paid?.line??''),'お稲荷さん');needsPaint=true;canvas.focus?.({preventScroll:true});}});
  $('#bus-close').addEventListener('click',()=>{closeBus();if(!roadButton.hidden)roadButton.focus({preventScroll:true});});
  busButton.addEventListener('click',()=>ride('station'));funButton.addEventListener('click',useFun);
  $('#station-close').addEventListener('click',()=>{closeBus();if(!funButton.hidden)funButton.focus({preventScroll:true});});

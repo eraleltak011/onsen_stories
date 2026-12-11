@@ -310,6 +310,7 @@ export function paintBattle(ctx,b,t,ui={}){
  ctx.save();ctx.translate(...shake);
  ctx.drawImage(sky,-(cam*.25)%(sky.width-VIEW_W),0);
  ctx.drawImage(street,cam,0,VIEW_W,VIEW_H,0,0,VIEW_W,VIEW_H);
+ if(b.night){ctx.fillStyle='rgba(12,8,40,.32)';ctx.fillRect(0,0,VIEW_W,VIEW_H);} // 夜の裏世界: the dusk has gone deep
  paintCrossingProps(ctx,b,cam,t);
  // lanterns breathe
  ctx.save();ctx.globalCompositeOperation='lighter';

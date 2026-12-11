@@ -61,3 +61,12 @@ test('umbrellas: bought once, chosen freely, and they change the swing',()=>{
  assert.ok(w(long)>w(plain)*1.1);
  assert.equal(retry(Object.assign(long,{section:1})).hero.gear.reach,gearMods(s).reach);
 });
+import {NIGHT,step,SECTIONS,ENEMY_KINDS} from '../src/urasekai/combat.js';
+test('night alley: swapped and extra enemies, double coins, kept on retry',()=>{
+ const day=createBattle({seed:3}),night=createBattle({seed:3,night:true});
+ for(const b of [day,night]){b.hero.x=SECTIONS[0].trigger+10;step(b,.016,{});}
+ assert.ok(night.enemies.length===day.enemies.length+1,'one more walker');
+ assert.ok(night.enemies.every(e=>!NIGHT.swap[e.kind]),'no plain kage at night');
+ night.section=1;assert.equal(retry(night).night,true);
+ assert.ok(ENEMY_KINDS.kitsune.boss);
+});

@@ -17,17 +17,18 @@ export function recordRun(state,{cleared,rank,time}={}){
  });
  return {better,faster};
 }
-export function mountToriiGate(button,{stage,state,clean=()=>{},onReturn=()=>{},blessing=()=>null}){
+export function mountToriiGate(button,{stage,state,clean=()=>{},onReturn=()=>{},blessing=()=>null,night=()=>false}){
  let open=false;
  button.addEventListener('click',async()=>{
   if(open)return;open=true;clean();
   try{
    const {mountUrasekai}=await import('./game.js');
-   const handle=mountUrasekai(stage,{blessing:blessing(),gear:state?gearMods(state):null,onExit(result){
+   const handle=mountUrasekai(stage,{night:night(),blessing:blessing(),gear:state?gearMods(state):null,onExit(result){
     const {cleared,yen}=result;open=false;
     const record=recordRun(state,result);
     if(yen>0)state?.wallet.earn(yen,'urasekai');
     if(cleared)state?.flags.set('story.urasekai.cleared',true);
+    if(cleared&&result.night)state?.flags.set('story.urasekai.night-cleared',true);
     onReturn({...result,record});
    }});
    if(import.meta.env?.DEV)window.__urasekai=handle;
