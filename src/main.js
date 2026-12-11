@@ -15,7 +15,7 @@ import {blenderAmbient,blenderRooms} from './blender-art.js';
 const BLENDER_LIFE=new Set(['entry','bath','outdoor','sauna']); // life-bath cases with Blender data
 import {paintSteam} from './steam.js';
 import {seatsFor,seatAt,paintSeat,preloadSeats,sitFoot,propsFor,paintPropSprite} from './seats.js';
-import {packKey,drawPack,preloadPack,preloadKeys} from './hero-pack.js';
+import {packFrame,drawPack,preloadPack,preloadKeys} from './hero-pack.js';
 import {wornIn,enterRoom,wardrobeAt,wardrobeLabel,toggleWardrobe} from './wardrobe.js';
 import {hasSlidingDoor,slideDoor,paintDoors,doorMoving,clearDoors,preloadDoors} from './sliding-doors.js';
 import {mountDialogueArt} from './dialogue-art.js';
@@ -1090,8 +1090,8 @@ function paintPerson(px,py,depth,ms){
  // dot's raincoat and pajamas have their own frames; the coats use the pack and the atlas
  const dressed=worn==='casual'?outfitFrame(homeLife.coat,pose,opts.face,{seated:!!seat}):null;
  if(dressed&&loadedCoat!==homeLife.coat){loadedCoat=homeLife.coat;preloadKeys(outfitKeys(loadedCoat));}
- const key=dressed?null:packKey(worn,pose,opts.face,{seated:!!seat,side:!(worn==='casual'&&homeLife.coat==='teal')});
- if(!(dressed&&drawPack(g,dressed.key,{...opts,pose,flip:dressed.flip}))&&!(key&&drawPack(g,key,{...opts,pose}))){ // pack frames (sitting, towel) fall back to the atlas while loading
+ const pf=dressed?null:packFrame(worn,pose,opts.face,{seated:!!seat,side:!(worn==='casual'&&homeLife.coat==='teal')});
+ if(!(dressed&&drawPack(g,dressed.key,{...opts,pose,flip:dressed.flip}))&&!(pf&&drawPack(g,pf.key,{...opts,pose,flip:pf.flip}))){ // pack frames (sitting, towel) fall back to the atlas while loading
   if(worn!=='casual')drawVisitorPose(g,visitor,pose,opts);else drawCasual(g,(homeLife.coat==='teal'&&tealVisitor)||casualVisitor,pose,opts);
  }
  paintLifeOverlay(g,life,ms,{x:px,y:py,size});

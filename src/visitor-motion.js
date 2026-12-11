@@ -11,7 +11,10 @@ const gestures=new Set(Object.keys(duration));
 const stepped=t=>{
  const p=(t%384)/384;
  const row=p<.13||p>=.88?0:p<.47?1:p<.62?0:2;
- return {row,lift:1.45*(Math.sin(2*Math.PI*p)**2),lean:Math.sin(TAU*p)*.021,sway:Math.sin(TAU*p)*.92};
+ // step: dot's four-frame profile walk on the same 384 ms cycle, contact 120, pass 72,
+ // opposite contact 120, opposite pass 72, starting where the atlas's first step does
+ const q=((p-.13+1)%1)*384,step=q<120?1:q<192?2:q<312?3:4;
+ return {row,step,lift:1.45*(Math.sin(2*Math.PI*p)**2),lean:Math.sin(TAU*p)*.021,sway:Math.sin(TAU*p)*.92};
 };
 export function createVisitorMotion(){
  let moving=false,reduced=false,active=true,gait=0,rest=0,breath=0,recover=0,recoverStart=0;

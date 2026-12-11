@@ -70,11 +70,23 @@
         "frames": [
           {
             "file": "walk/right/01.webp",
-            "duration_ms": 150
+            "duration_ms": 120,
+            "phase": "contact"
           },
           {
             "file": "walk/right/02.webp",
-            "duration_ms": 150
+            "duration_ms": 72,
+            "phase": "pass"
+          },
+          {
+            "file": "walk/right/03.webp",
+            "duration_ms": 120,
+            "phase": "opposite-contact"
+          },
+          {
+            "file": "walk/right/04.webp",
+            "duration_ms": 72,
+            "phase": "opposite-pass"
           }
         ]
       },

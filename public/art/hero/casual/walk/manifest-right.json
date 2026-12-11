@@ -1,0 +1,40 @@
+{
+  "id": "casual/walk/right",
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "direction": "right",
+  "mirror_left": true,
+  "loop": true,
+  "frames": [
+    {
+      "file": "right/01.webp",
+      "frame": 1,
+      "duration_ms": 120,
+      "phase": "contact"
+    },
+    {
+      "file": "right/02.webp",
+      "frame": 2,
+      "duration_ms": 72,
+      "phase": "pass"
+    },
+    {
+      "file": "right/03.webp",
+      "frame": 3,
+      "duration_ms": 120,
+      "phase": "opposite-contact"
+    },
+    {
+      "file": "right/04.webp",
+      "frame": 4,
+      "duration_ms": 72,
+      "phase": "opposite-pass"
+    }
+  ]
+}
