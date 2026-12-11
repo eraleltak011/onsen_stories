@@ -24,6 +24,7 @@ import {createLostStory,beats as lostBeats} from './lost-and-found.js';
 import './lost-and-found.css';
 import {mountPhoneMode} from './phone-mode.js';
 import {mountActionDock} from './action-dock.js';
+import {createLife,lifeAt,startLife,stopLife,tickLife,lifeActive,lifeLabel,lifeFoot,paintLifeHero,paintLifeOverlay} from './life-actions.js';
 import {mountPlaceBanner} from './place-banner.js';
 import './action-dock.css';
 import {stageFrame,stageToWorld} from './portrait-stage.js';
@@ -109,6 +110,7 @@ let overview=false;
 mountControlPresets($('#control-presets'),{body:document.body});
 const same=(a,b)=>a?.[0]===b?.[0]&&a?.[1]===b?.[1], lerp=(a,b,q)=>a+(b-a)*q;
 const heroMotion=createVisitorMotion(),propState=createPropState(),propButton=$('#prop-toggle'),wardrobeButton=$('#wardrobe');
+const life=createLife(),lifeButton=$('#life-use');
 const funState=createFacilityState(),funButton=$('#facility-use'),journey=$('#bus-journey'),busButton=$('#bus-board');
 const stationCard=$('#station-card'),busStrip=$('#bus-strip');let riding=false;
 const initialBound=new URL(location.href).searchParams.get('bound');let busBound=initialBound==='town'?'town':'station',busRequested=false;
@@ -550,6 +552,7 @@ function image(src){return new Promise((resolve,reject)=>{const i=new Image();i.
 function xy([x,y]){const p=P.screen((x+.5)/m.cols,(y+.5)/m.rows);return [p[0]*W,p[1]*H];}
 function seated(){return !segment&&!thresholdHero?seatAt(activeRoom,cell):null;}
 function playerFoot(){
+ const lf=lifeFoot(life,W,H);if(lf)return lf;
  const seat=seated();if(seat)return sitFoot(seat);
  const [x,y]=xy(cell);
  if(!segment)return [x,y];
@@ -616,6 +619,7 @@ function choose(to,spot=null,speaker=null){
 }
 function start(next){
  closeFolk();
+ if(life.act){const t=stopLife(life);if(t){note.textContent=t;live.textContent=t;}}
  if(!canTraverse(m,cell,next))return;
  inspection.close();
  const [x,y]=cell,[nx,ny]=next;
@@ -736,6 +740,21 @@ async function leaveBus(){
  await switchRoom(to,{fresh:true,arrive:arrivingAt(to,'bus'),walkThrough:true});
  if(activeRoom===to){document.body.dataset.bus='arrived';live.textContent=label+'に着いた。';}
 }
+// 暮らしのしぐさ (life-actions.js): soak, wash, drink, eat... one button, held ones toggle off
+const wornNow=()=>wornIn(activeRoom,outfitFor(activeRoom)==='casual'&&casualVisitor?'casual':'work');
+function lifeHere(){
+ if(loading||riding||!m)return null;
+ if(life.act)return life.act;
+ return segment?null:lifeAt(activeRoom,m,cell,{worn:wornNow(),seated:seated()});
+}
+function useLife(){
+ const a=lifeHere();if(!a)return;
+ const text=life.act?.hold&&life.act.id===a.id?stopLife(life):startLife(life,a,performance.now());
+ if(text)reportInspection(text,a.label);
+ if(life.act)document.body.dataset.life=life.act.id;else delete document.body.dataset.life;
+ needsPaint=true;
+}
+lifeButton.addEventListener('click',useLife);
 function funAt(){return !riding&&!loading&&!segment&&facilityAt(m,cell);}
 function useFun(){
  const p=funAt();let text=useFacility(funState,p,performance.now());if(!text)return;
@@ -782,6 +801,7 @@ function refreshExtras(){
  busStrip.hidden=activeRoom!=='bus';if(!busStrip.hidden){const t=arrivalLabel()+' 行き'+(busRequested?' ／ 降車ボタン 点灯':'');if(busStrip.textContent!==t)busStrip.textContent=t;}
  const visible=activeRoom==='market',p=marketAt(),d=doorAt(),k=marketBasket(marketState),road=roadAt(),fun=funAt();
  funButton.hidden=!fun;if(fun&&funButton.textContent!==fun.label)funButton.textContent=fun.label;
+ const la=lifeHere();lifeButton.hidden=!la;if(la){const t=lifeLabel(life,la);if(lifeButton.textContent!==t)lifeButton.textContent=t;}
  roadButton.hidden=!road;if(road&&roadButton.textContent!==road.label)roadButton.textContent=road.label;
  toriiButton.hidden=!(activeRoom==='town'&&toriiNear(m,cell));
  basketPanel.hidden=!(visible||(k.wrapped&&['town','entry'].includes(activeRoom)));marketButton.hidden=!p;marketButton.disabled=!p||p.disabled;
@@ -1034,7 +1054,7 @@ function paintPerson(px,py,depth,ms){
  const centered=document.body.dataset.camera==='center';
  const size=inGameAtlasSize(depth);
  if(centered)depth=.5;
- if(!seated()){ // no floor shadow while sitting on a stool
+ if(!seated()&&life.act?.kind!=='soak'){ // no floor shadow while sitting on a stool or in the water
  const shadow=g.createRadialGradient(px,py+1,1,px,py+2,30+depth*9);
   shadow.addColorStop(0,'rgba(62,39,31,.5)');shadow.addColorStop(1,'rgba(65,44,36,0)');
   g.fillStyle=shadow;ellipse(px,py+2,31+depth*9,9+depth*3);g.fill();
@@ -1046,10 +1066,12 @@ function paintPerson(px,py,depth,ms){
  const opts={x:px,y:py,size,face:seat?.face??face,night:tone==='night'};
  const worn=wornIn(activeRoom,outfitFor(activeRoom)==='casual'&&casualVisitor?'casual':'work');
  if(document.body.dataset.worn!==worn)document.body.dataset.worn=worn;
+ if(paintLifeHero(g,life,ms,{...opts,size,worn}))return;
  const key=packKey(worn,pose,opts.face,{seated:!!seat});
  if(!(key&&drawPack(g,key,{...opts,pose}))){ // pack frames (sitting, towel) fall back to the atlas while loading
   if(worn!=='casual')drawVisitorPose(g,visitor,pose,opts);else drawCasual(g,(homeLife.coat==='teal'&&tealVisitor)||casualVisitor,pose,opts);
  }
+ paintLifeOverlay(g,life,ms,{x:px,y:py,size});
  if(marketState.wrapped&&['market','town','entry'].includes(activeRoom))paintBag(px,py,size);
  else if(roadState.cider&&activeRoom==='town')paintRamune(g,px,py,size,face);
 }
@@ -1282,6 +1304,7 @@ function frame(ms){
  }
  const crowdMoving=folkArt&&tickCrowd(crowd,dt,{tone,avoid:[cell,segment?.to],paused:reduce.matches||!ambientMotion,chatId:folkChatId??folkTarget,now:ambientClock/1000});
  if(crowd){const trace=crowd.people.map(p=>p.bio.id+':'+p.cell.join(',')+(p.walk?'*':'')).join('|');if(document.body.dataset.townfolk!==trace)document.body.dataset.townfolk=trace;const profiles=crowd.people.map(p=>p.bio.id+':'+folkView(p.facing)).join('|');if(document.body.dataset.folkViews!==profiles)document.body.dataset.folkViews=profiles;}
+ if(tickLife(life,ms)){needsPaint=true;delete document.body.dataset.life;}
  heroMotion.update(dt,{moving:Boolean(segment),reduced:reduce.matches,active:ambientMotion&&outfitFor(activeRoom)==='bathwear'});
  refreshProps();refreshExtras();action.disabled=!waterAt();tapButton.hidden=!nearTap();
  if(actor&&actorImage)talkButton.disabled=loading;
@@ -1301,7 +1324,7 @@ function frame(ms){
  const manualChanged=isManual||wasManualGesture;
  wasManualGesture=isManual;
  const propMoving=manualChanged||facilityMoving(funState,activeRoom,ms)||propsAnimating(propState,activeRoom,ms)||(ambientMotion&&!reduce.matches&&neighborhoodEventMoving(events,activeRoom,ms))||(activeRoom==='town'&&roadsideMoving(roadState,ms));
- if(needsPaint||doorMoving()||didMove||crowdMoving||carMoving||segment||camera.moving||cameraWasMoving||waterPulses.length||heroMotion.animating||propMoving||propWasAnimating||(ambientMotion&&ms-lastDraw>=32)){
+ if(needsPaint||doorMoving()||didMove||crowdMoving||carMoving||segment||camera.moving||cameraWasMoving||waterPulses.length||heroMotion.animating||lifeActive(life)||propMoving||propWasAnimating||(ambientMotion&&ms-lastDraw>=32)){
    render(ms);lastDraw=ms;needsPaint=false;
  }
  propWasAnimating=propMoving;requestAnimationFrame(frame);
@@ -1375,7 +1398,7 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   const lab=LAB_MODES[slug];overview=false;resetView(slug);
   document.body.dataset.lab=String(Boolean(lab));document.body.dataset.side=String(isSide(slug));testCard.hidden=!lab;
   if(lab){$('#test-mode').textContent=lab.code+' · '+lab.label;$('#test-note').textContent=lab.hint;}
-  face=isSide(slug)?'right':'down';waterPulses=[];walkTick=0;heroMotion.reset();propWasAnimating=false;delete document.body.dataset.prop;delete document.body.dataset.facility;
+  face=isSide(slug)?'right':'down';waterPulses=[];walkTick=0;heroMotion.reset();life.act=null;delete document.body.dataset.life;propWasAnimating=false;delete document.body.dataset.prop;delete document.body.dataset.facility;
   mountSpots();
   const landmark=m.spots.find(s=>same(s.at,cell));
   if(landmark)describe(landmark);else finished();
