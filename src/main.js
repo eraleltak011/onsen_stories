@@ -61,7 +61,9 @@ import {createSaveBridge} from './engine/save-bridge.js';
 import {payBath,leaveBathhouse,payForLife,payVending,helpCounter,helpedToday,reward,checkout,nextDay} from './economy.js';
 import {mountWallet,mountPocket} from './pocket.js';
 import {folkLine,giftFor,giveGift} from './gifts.js';
-import {countTalk} from './chatter.js';
+import {countTalk,castChat} from './chatter.js';
+import {tab as tabOf} from './economy.js';
+import {equipped as umbrellaInHand} from './urasekai/gear.js';
 import {mountToday} from './today.js';
 import {requestOffer,fulfil} from './daily.js';
 import {mountUmbrellaShop} from './umbrella-shop.js';
@@ -431,6 +433,7 @@ function speak(who){
   const f=isSide(activeRoom)?(dx<0?'left':'right'):Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
   if((dx||dy)&&f!==face){face=f;needsPaint=true;}}
  people.meet(who.id);
+ castChats=countTalk(gameState,who.id);
  $('#cast-name').textContent=who.name;$('#cast-line').textContent=currentCastLine(who);dialogueArt.speak(who.id,actorImage.currentSrc||actorImage.src);
  greetingAt=ambientClock/1000;needsPaint=true;
  questCue.hidden=true;
@@ -546,7 +549,12 @@ function setTone(input){
  if(tone==='night')url.searchParams.set('time','night');else url.searchParams.delete('time');
  history.replaceState(null,'',url);
 }
-function currentCastLine(who){return winterLine(season,who.id)||castLine(who,tone==='night');}
+let castChats=0; // chats with the current speaker before this one
+function currentCastLine(who){
+ const now=performance.now();
+ return winterLine(season,who.id)||castChat(who.id,castLine(who,tone==='night'),castChats,{tab:tabOf(gameState),warm:glowWarm(afterglow,now),calm:glowCalm(afterglow,now),
+  cleared:gameState.flags.has('story.urasekai.cleared'),umbrella:umbrellaInHand(gameState).id,yen:gameState.wallet.yen});
+}
 function updateSeason(){
  seasonalButton.setAttribute('aria-pressed',String(season));
  seasonNote.hidden=!season;

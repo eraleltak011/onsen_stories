@@ -27,3 +27,37 @@ export function chatLine(bio,tone,n){
  const all=[base,...extra];
  return all[n%all.length];
 }
+
+// The named people (cast.js). First, a line that notices how things are (a tab at the
+// 番台, a warm face, a new umbrella in stock...); otherwise their usual line, then a rotation.
+export const CAST_MORE=Object.freeze({
+ keeper:['この湯屋はな、わしの親父の代から薪で沸かしとった。今はガスだがな。','脱衣所のかごは、右から三番目が一番新しい。','お稲荷さんの鳥居、夕方は近寄らんほうがいいって、昔はよく言ったもんだ。'],
+ senpai:['休憩所の障子、張り替えたばかりなの。光がやわらかいでしょ。','私、サウナは二セット派。三セット目は、だいたい寝ちゃう。'],
+ kouhai:['洗い場の桶、ぜんぶ数えたら三十二個ありました！','番台のおじいさん、怒ると怖いけど、ほんとは優しいんですよ。'],
+ shopkeeper:['フルーツ牛乳は、夏だけ置いてるの。','お土産の手ぬぐい、柄は全部で五種類。'],
+ grocer:['朝いちばんの野菜は、農家さんが直接持ってきてくれるの。','うちの紙袋、ちょっと丈夫なのよ。'],
+ farmer:['田んぼの水、今朝は冷たかった。秋が近いね。','湯屋の煙突の煙で、だいたいの時間がわかるんだ。'],
+ thrift:['ラジオのつまみ、回しすぎると昔の放送が混ざるんだ。','傘はね、骨を一本ずつ確かめてから並べてるよ。'],
+ stationer:['夜勤明けは、駅ビルの焼き菓子の匂いがたまらないんです。','改札の上の時計、一分だけ進めてあるんです。内緒ですよ。']
+});
+const yenText=n=>n.toLocaleString('ja-JP')+'円';
+/** A line that notices the hero's state, or ''. ctx: {tab, warm, calm, cleared, umbrella, yen} */
+export function noticeLine(id,ctx={}){
+ if(id==='keeper'&&ctx.tab)return 'ツケが'+yenText(ctx.tab)+'あるぞ。まあ、急がんでいい。';
+ if(id==='keeper'&&ctx.warm)return 'いい顔色だ。湯冷めせんうちに帰りな。';
+ if(id==='senpai'&&ctx.calm)return 'ととのったって顔してる。いいね、それ。';
+ if(id==='senpai'&&ctx.warm)return 'あ、ぽかぽかの顔。牛乳、冷えてるよ。';
+ if(id==='kouhai'&&ctx.warm&&!ctx.calm)return 'サウナ、水風呂、外でひと休み。この順番が「ととのう」らしいですよ！';
+ if(id==='thrift'&&ctx.umbrella==='navy'&&ctx.yen>=800)return '裏のお稲荷さんの方へ行くなら、傘を見ていきなよ。朱いのが入ったんだ。';
+ if(id==='farmer'&&ctx.cleared)return 'お稲荷さんの鳥居、最近は静かだねえ。誰かが何かしてくれたのかな。';
+ return '';
+}
+/** usual: the cast line for the time of day; n: chats before this one. */
+export function castChat(id,usual,n,ctx={}){
+ const notice=noticeLine(id,ctx);
+ if(notice&&n%2===1)return notice; // every other chat, so their usual talk still comes round
+ const more=CAST_MORE[id]??[];
+ if(!n||!more.length)return notice||usual;
+ const all=[usual,...more];
+ return all[n%all.length];
+}

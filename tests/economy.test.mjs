@@ -130,3 +130,16 @@ test('the day card follows the day: help, request, bath, 裏世界, and a tab wh
  assert.match(todayRows(s,{glow:'ととのった'}).find(r=>r.id==='bath').text,/ととのった/);
  payBath(s);assert.equal(todayRows(s).at(-1).id,'tab');
 });
+import {CAST_MORE,castChat,noticeLine} from '../src/chatter.js';
+import {cast} from '../src/cast.js';
+test('named people rotate their talk and notice the hero every other chat',()=>{
+ const ids=Object.values(cast).map(c=>c.id);
+ for(const id of Object.keys(CAST_MORE))assert.ok(ids.includes(id),id);
+ assert.equal(castChat('keeper','usual',0,{}),'usual');
+ assert.equal(castChat('keeper','usual',1,{}),CAST_MORE.keeper[0]);
+ assert.match(castChat('keeper','usual',1,{tab:200}),/ツケが200円/);
+ assert.equal(castChat('keeper','usual',2,{tab:200}),CAST_MORE.keeper[1]);
+ assert.match(castChat('keeper','usual',0,{tab:200}),/ツケ/,'first chat: the notice stands in for the usual line');
+ assert.equal(noticeLine('thrift',{umbrella:'navy',yen:100}),'');
+ assert.match(noticeLine('senpai',{warm:true,calm:true}),/ととのった/);
+});
