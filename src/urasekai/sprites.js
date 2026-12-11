@@ -10,7 +10,9 @@ const TWO_D=['guard','walk','run','idle-umbrella-hug','attack1','attack2','attac
 export const HERO_2D=Q.get('hero')==='2d';
 const HERO_ANIMS=['guard','run','attack1','attack2','attack3','dodge','hurt','down','getup',...(HERO_2D?['walk','idle-umbrella-hug']:[])];
 const ENEMIES=['kageboushi','chouchin','bakegitsune','kitsunebi'];
-const sets={hero:{},kageboushi:null,chouchin:null,bakegitsune:null,kitsunebi:null};
+// dot's one-shot effects (all 192x240; the impact is anchored at its centre, the rest at the foot)
+const VFX=['sweep-horizontal','sweep-rise','umbrella-pop','shadow-impact','reaction/dodge-wisp','reaction/landing-dust','reaction/fox-restored-sparks'];
+const sets={vfx:{},hero:{},kageboushi:null,chouchin:null,bakegitsune:null,kitsunebi:null};
 let loading=null;
 
 function image(src){const img=new Image();img.src=src;return img;}
@@ -33,8 +35,8 @@ export function loadSprites(){
    sets.hero[a]={frames:fr,loop:!!m.loop};
   }),
   ...ENEMIES.map(async id=>{
-   // ?hero=2d: dot's soft-anime key poses (one frame per pose); the fox-fire has none and stays
-   const anime=HERO_2D&&id!=='kitsunebi';
+   // ?hero=2d: dot's soft-anime enemies (key poses plus motion sequences) and fox-fire
+   const anime=HERO_2D;
    const base=anime?`./art/urasekai/enemies-anime/${id}/`:`./art/urasekai/enemies/${id}/`,m=await json(base+'manifest.json'),anims={};
    for(const [name,a] of Object.entries(m.animations)){
     const fr=frames(a.frames,base);
@@ -44,7 +46,11 @@ export function loadSprites(){
     anims[name]={frames:fr,loop:!!a.loop};
    }
    sets[id]={anims,scale:m.suggested_draw_scale_relative_to_hero??m.recommended_draw_scale_relative_to_hero??1,meta:m,anime};
-  })
+  }),
+  ...(HERO_2D?VFX.map(async id=>{
+   const base=`./art/urasekai/vfx-soft-anime/${id}/`,m=await json(base+'manifest.json');
+   sets.vfx[id.split('/').pop()]={frames:frames(m.frames,base),loop:false,anchor:m.anchor_px??ANCHOR,meta:m};
+  }):[])
  ]);
  return loading;
 }
@@ -53,6 +59,7 @@ const ready=img=>img&&img.complete&&img.naturalWidth>0;
 export const heroAnim=name=>sets.hero[name]??null;
 export const enemyAnim=(id,name)=>sets[id]?.anims[name]??null;
 export const enemyScale=id=>sets[id]?.scale??1;
+export const vfxAnim=id=>sets.vfx[id]??null;
 export const enemyIsAnime=id=>!!sets[id]?.anime;
 
 // A looping or once-through animation at its own pace.
@@ -84,11 +91,11 @@ export function phasedAt(anim,ms,[a0,a1],total){
 
 // Draw a frame standing on (x,y), facing +1 right / -1 left, at scale k.
 // sx / sy stretch about the foot, rot tilts (radians, toward facing).
-export function drawFrame(ctx,frame,x,y,{face=1,k=HERO_K,alpha=1,filter='none',lift=0,sx=1,sy=1,rot=0}={}){
+export function drawFrame(ctx,frame,x,y,{face=1,k=HERO_K,alpha=1,filter='none',lift=0,sx=1,sy=1,rot=0,anchor=ANCHOR}={}){
  if(!frame||!ready(frame.img))return false;
  ctx.save();ctx.globalAlpha*=alpha;if(filter!=='none')ctx.filter=filter;
  ctx.translate(x,y-lift);if(rot)ctx.rotate(rot*face);ctx.scale(face*k*sx,k*sy);
- ctx.drawImage(frame.img,-ANCHOR[0],-ANCHOR[1]);
+ ctx.drawImage(frame.img,-anchor[0],-anchor[1]);
  ctx.restore();
  return true;
 }

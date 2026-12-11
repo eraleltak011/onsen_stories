@@ -8,7 +8,7 @@ import {drawCelHero,celHeroPose} from './cel-hero.js';
 const HERO_STYLE=typeof location!=='undefined'?new URL(location.href).searchParams.get('hero'):null;
 const CHIBI=HERO_STYLE==='chibi';
 import {paintSky2d,paintStreet2d,foreStone2d,forePole2d,foreTorii2d,forePillar2d,prop2d,pickup2d} from './painted-bg.js';
-import {HERO_2D,loadSprites,heroAnim,enemyAnim,enemyScale,enemyIsAnime,playAt,stretchAt,phasedAt,drawFrame,HERO_K} from './sprites.js';
+import {HERO_2D,loadSprites,heroAnim,enemyAnim,enemyScale,enemyIsAnime,vfxAnim,playAt,stretchAt,phasedAt,drawFrame,HERO_K} from './sprites.js';
 
 export const VIEW_W=ALLEY.view,VIEW_H=540;
 // ?hero=2d also paints the alley to match dot's 2D pack (&bg=clay keeps the clay street)
@@ -315,51 +315,62 @@ const ART={kage:'kageboushi',chochin:'chouchin',kitsune:'bakegitsune'};
 const enemyArt=new Proxy({},{get:(_,kind)=>ART[baseKind(kind)]});
 // stand-ins until dot draws them: the base enemy, resized and recoloured
 const VARIANT={kage_s:'hue-rotate(160deg) saturate(1.6) brightness(1.15)',ookage:'brightness(.75) contrast(1.25) saturate(1.3)',chochin3:'hue-rotate(35deg) saturate(1.3) brightness(1.1)'};
-// dot's soft-anime enemies come as one key pose per state: pick the pose, then move it by hand
-// (bob, squash and stretch, lean, shake, fade) so it still reads as animation.
+// dot's soft-anime enemies: motion sequences where dot drew them (slide, reach, float, spit,
+// charge, tail sweep, vanish, restore), key poses elsewhere, and a little hand-made bob,
+// squash and lean on top so even the single poses breathe.
 function enemyPose2d(e,t){
- const id=enemyArt[e.kind],k=ENEMY_KINDS[e.kind],pose=n=>enemyAnim(id,n)?.frames[0]??null;
+ const id=enemyArt[e.kind],k=ENEMY_KINDS[e.kind],bk=baseKind(e.kind),anim=n=>enemyAnim(id,n),pose=n=>anim(n)?.frames[0]??null;
  const ph=t/1000+e.id*.7,moving=Math.hypot(e.vx,e.vz)>8,o={sx:1,sy:1,rot:0,lift:0,alpha:1,dx:0};
  const ease=v=>Math.min(1,Math.max(0,v));
  if(e.state==='stun'){const sh=Math.sin(e.timer/22)*(1-ease(e.timer/k.stunMs));return {fr:pose('hurt'),...o,dx:sh*4,rot:-.06};}
  if(e.state==='down'){
   // thrown: a quick arc, then flat on the ground
   const p=ease(e.timer/260),air=Math.sin(Math.min(1,e.timer/260)*Math.PI)*28;
-  return {fr:pose('hurt'),...o,rot:-1.35*p,lift:air+(baseKind(e.kind)==='chochin'?0:0),sy:1-.15*p,dx:0};
+  return {fr:pose('hurt'),...o,rot:-1.35*p,lift:air,sy:1-.15*p};
  }
- if(e.state==='getup'){const p=ease(e.timer/360);return {fr:pose(baseKind(e.kind)==='chochin'?'float':'idle'),...o,rot:-1.35*(1-p)*(1-p),sy:.85+.15*p};}
- if(baseKind(e.kind)==='kage'){
+ if(e.state==='getup'){const p=ease(e.timer/360);return {fr:bk==='chochin'?playAt(anim('float'),t):pose('idle'),...o,rot:-1.35*(1-p)*(1-p),sy:.85+.15*p};}
+ // appearing: the vanish cels backwards
+ if(e.state==='enter'&&bk!=='kitsune'){const p=ease(e.timer/420);return {fr:stretchAt(anim('vanish'),420-Math.min(419,e.timer),420),...o,alpha:.4+.6*p,lift:bk==='chochin'?-14*(1-p):0};}
+ if(e.state==='vanish'&&bk!=='kitsune')return {fr:stretchAt(anim('vanish'),e.timer,520),...o,alpha:1-ease((e.timer-380)/140),lift:bk==='chochin'?-ease(e.timer/520)*16:0};
+ if(bk==='kage'){
+  const hit=[k.windup,k.windup+k.active],total=k.windup+k.active+k.recover;
   switch(e.state){
-   case 'enter':{const p=ease(e.timer/420);return {fr:pose('idle'),...o,sy:.3+.7*p,sx:1.3-.3*p,alpha:p};}
-   case 'vanish':{const p=ease(e.timer/520);return {fr:pose('hurt'),...o,sy:1-.8*p,sx:1+.5*p,alpha:1-p};}
-   case 'windup':{const p=ease(e.timer/k.windup);return {fr:pose('idle'),...o,sy:1-.12*p,sx:1+.08*p,rot:-.12*p,dx:Math.sin(e.timer/30)*p*1.5};}
-   case 'strike':return {fr:pose('attack'),...o,sx:1.12,sy:.94,rot:.08};
-   case 'recover':return {fr:pose(e.timer<180?'attack':'idle'),...o,sy:1+.04*Math.sin(e.timer/60)};
-   default:return moving?{fr:pose('walk'),...o,lift:Math.abs(Math.sin(ph*7))*5,sy:1-.05*Math.abs(Math.cos(ph*7)),rot:.04}
+   case 'windup':{const p=ease(e.timer/k.windup);return {fr:phasedAt(anim('attack'),e.timer,hit,total),...o,sy:1-.05*p,dx:Math.sin(e.timer/30)*p*1.5};}
+   case 'strike':return {fr:phasedAt(anim('attack'),hit[0]+e.timer,hit,total),...o,sx:1.06};
+   case 'recover':return {fr:phasedAt(anim('attack'),hit[1]+e.timer,hit,total),...o};
+   default:return moving?{fr:playAt(anim('walk'),t+e.id*97),...o,lift:Math.abs(Math.sin(ph*7))*2}
     :{fr:pose('idle'),...o,sy:1+.03*Math.sin(ph*3),sx:1-.02*Math.sin(ph*3)};
   }
  }
- if(baseKind(e.kind)==='chochin'){
-  const bob=Math.sin(ph*2.6)*6;
+ if(bk==='chochin'){
+  const bob=Math.sin(ph*2.6)*4,hit=[k.windup,k.windup+70],total=k.windup+400;
   switch(e.state){
-   case 'enter':{const p=ease(e.timer/420);return {fr:pose('float'),...o,alpha:p,lift:bob-20*(1-p)};}
-   case 'vanish':{const p=ease(e.timer/520);return {fr:pose('hurt'),...o,alpha:1-p,rot:p*1.2,lift:-p*30};}
-   case 'windup':{const p=ease(e.timer/k.windup);return {fr:pose('float'),...o,lift:bob,sx:1+.14*p+.03*Math.sin(e.timer/25),sy:1+.14*p};}
-   case 'recover':if(e.timer<400)return {fr:pose('spit'),...o,lift:bob,sx:.94,sy:1.04,rot:-.05};break;
+   case 'windup':{const p=ease(e.timer/k.windup);return {fr:phasedAt(anim('spit'),e.timer,hit,total),...o,lift:bob,sx:1+.06*p,sy:1+.06*p};}
+   case 'recover':if(e.timer<400)return {fr:phasedAt(anim('spit'),k.windup+e.timer,hit,total),...o,lift:bob};break;
   }
-  return {fr:pose(moving?'glide':'float'),...o,lift:bob,rot:moving?.08:Math.sin(ph*1.3)*.05};
+  return moving?{fr:pose('glide'),...o,lift:bob,rot:.06}:{fr:playAt(anim('float'),t+e.id*131),...o,lift:bob};
  }
  const d=k.dash;
+ const charge=[d.windup,d.windup+d.ms],chargeTotal=d.windup+d.ms+k.recover;
+ const sweep=[k.windup,k.windup+k.active],sweepTotal=k.windup+k.active+k.recover;
  switch(e.state){
   case 'windup':{
-   const p=ease(e.timer/(e.dashing?d.windup:k.windup));
-   return e.dashing?{fr:pose('charge'),...o,sy:1-.1*p,sx:1+.06*p,dx:-p*10,rot:-.03*p}
-    :{fr:pose('idle'),...o,sy:1-.08*p,rot:-.1*p,dx:-p*6};
+   const p=ease(e.timer/(e.dashing?d.windup:e.ring?k.ring.windup:k.windup));
+   if(e.dashing)return {fr:phasedAt(anim('charge'),e.timer,charge,chargeTotal),...o,dx:-p*8};
+   if(e.ring)return {fr:pose('idle'),...o,sy:1-.06*p,lift:p*6+Math.sin(e.timer/40)*p*2};
+   return {fr:phasedAt(anim('tail-sweep'),e.timer,sweep,sweepTotal),...o};
   }
-  case 'dash':return {fr:pose('charge'),...o,sx:1.12,sy:.92,lift:Math.abs(Math.sin(e.timer/40))*4};
-  case 'strike':{const p=ease(e.timer/k.active);return {fr:pose('charge'),...o,rot:.12-.24*p,sx:1.08,dx:10*Math.sin(p*Math.PI)};}
-  case 'recover':return {fr:pose('idle'),...o,sy:1+.03*Math.sin(e.timer/80)};
-  case 'vanish':{const p=ease(e.timer/k.vanishMs);return {fr:pose(p<.25?'hurt':'restore'),...o,alpha:p<.7?1:1-(p-.7)/.3,lift:p>.25?(p-.25)*20:0};}
+  case 'dash':return {fr:phasedAt(anim('charge'),d.windup+e.timer,charge,chargeTotal),...o,lift:Math.abs(Math.sin(e.timer/40))*3};
+  case 'strike':return {fr:phasedAt(anim('tail-sweep'),k.windup+e.timer,sweep,sweepTotal),...o};
+  case 'recover':
+   if(e.lastMove==='dash')return {fr:phasedAt(anim('charge'),charge[1]+e.timer,charge,chargeTotal),...o};
+   if(e.lastMove==='strike')return {fr:phasedAt(anim('tail-sweep'),sweep[1]+e.timer,sweep,sweepTotal),...o};
+   return {fr:pose('idle'),...o,sy:1+.03*Math.sin(e.timer/80)};
+  case 'vanish':{
+   // a flinch, then the shadow drains away from the chest out to a white fox, held to the end
+   const p=ease(e.timer/k.vanishMs);
+   return {fr:p<.18?pose('hurt'):stretchAt(anim('restore'),e.timer-k.vanishMs*.18,k.vanishMs*.62),...o,alpha:p<.85?1:1-(p-.85)/.15};
+  }
   default:return moving?{fr:pose('idle'),...o,lift:Math.abs(Math.sin(ph*6))*4,rot:.03}
    :{fr:pose('idle'),...o,sy:1+.02*Math.sin(ph*2.4),sx:1-.012*Math.sin(ph*2.4)};
  }
@@ -441,6 +452,7 @@ function paintHero(ctx,b,cam,t){
 // the umbrella's arc while a swing is live
 function paintSlash(ctx,h,x,y,s,t){
  const box=swingBox(h);if(!box)return;
+ if(h.state!=='spin'&&vfxAnim('sweep-horizontal')&&h.move!=='counter')return;
  const f=h.face;
  ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
  if(h.state==='spin'){
@@ -590,10 +602,22 @@ function paintPickup(ctx,p,x,y,t){
 
 function paintShot(ctx,sh,x,y,t){
  if(PAINTED){
-  // a soft violet fox-fire like the one in the lantern's spit pose; hidden for its first moments,
-  // while the spit pose itself still shows the flame at the mouth
-  const age=ENEMY_KINDS.chochin.shot.life-sh.life;if(age<160)return;
-  const fy=y-sh.y,dir=Math.sign(sh.vx)||1,fl=1+Math.sin(t/50)*.1;
+  // dot's fox-fire loop: it leaves the lantern's mouth (the spit cel has none drawn) and sinks to
+  // the height the battle tests it at; the fox's ring flares out from its body
+  const age=sh.maxLife-sh.life,fire=enemyAnim('kitsunebi','loop');
+  const s=depthScale(sh.z),dir=Math.sign(sh.vx)||1;
+  if(fire){
+   const src=sh.src&&baseKind(sh.src)==='chochin'?ENEMY_KINDS[sh.src]:null;
+   const mouth=src?131*HERO_K*s*enemyScale('chouchin')*(src.scale??1):sh.y*s;
+   const p=Math.min(1,age/220),fy=y-(mouth+(sh.y*s-mouth)*p*p);
+   const kf=HERO_K*s*1.15*(sh.r/14)*(age<90?.5+age/180:1);
+   ctx.save();ctx.globalCompositeOperation='lighter';
+   const g=ctx.createRadialGradient(x,fy,1,x,fy,sh.r*2.6);g.addColorStop(0,'rgba(200,170,255,.45)');g.addColorStop(1,'rgba(150,110,240,0)');
+   ctx.fillStyle=g;ctx.fillRect(x-sh.r*2.6,fy-sh.r*2.6,sh.r*5.2,sh.r*5.2);ctx.restore();
+   drawFrame(ctx,playAt(fire,t+sh.x),x,fy+134*kf,{face:dir,k:kf});
+   return;
+  }
+  const fy=y-sh.y,fl=1+Math.sin(t/50)*.1;if(age<160)return;
   ctx.save();ctx.globalCompositeOperation='lighter';
   const g=ctx.createRadialGradient(x,fy,1,x,fy,sh.r*2.4*fl);g.addColorStop(0,'rgba(220,200,255,.7)');g.addColorStop(1,'rgba(150,110,240,0)');
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,fy,sh.r*2.4*fl,0,Math.PI*2);ctx.fill();ctx.restore();
@@ -661,6 +685,50 @@ function paintSpark(ctx,f,x,y){
  ctx.restore();
 }
 
+// ---------- dot's one-shot effects (?hero=2d) ----------
+// Read from the battle's events and state each frame; purely visual, never touches combat.
+const vfx=[];
+const seen={swing:null,n:0,landed:new WeakSet(),restored:new WeakSet()};
+const SWING_FX={combo:['sweep-horizontal','sweep-rise','umbrella-pop'],dash:'sweep-horizontal',counter:'umbrella-pop'};
+function addVfx(id,t,o){const a=vfxAnim(id);if(a)vfx.push({id,a,start:t,...o});}
+function updateVfx(b,t){
+ if(!PAINTED)return;
+ const h=b.hero;
+ // umbrella trails: once per swing, when its hit box goes live; the spin gets one per turn
+ for(const ev of b.events)if(ev.type==='swing'||ev.type==='spin')seen.n++;
+ const box=swingBox(h);
+ const key=box?`${seen.n}:${box.wave}`:null;
+ if(box&&key!==seen.swing){
+  seen.swing=key;
+  if(h.state==='spin')addVfx('sweep-horizontal',t,{follow:h,face:box.wave%2?-h.face:h.face,layer:1,k:1.15});
+  else addVfx(h.move==='combo'?SWING_FX.combo[h.combo]:SWING_FX[h.move]??'sweep-horizontal',t,{follow:h,face:h.face,layer:1,k:h.move==='counter'?1.15:1});
+ }
+ for(const ev of b.events){
+  if(ev.type==='enemy-hit'){
+   const e=b.enemies.find(o=>o.id===ev.id);if(!e)continue;
+   const k=ENEMY_KINDS[e.kind],dir=Math.sign(h.x-e.x)||1;
+   addVfx('shadow-impact',t,{x:e.x+dir*k.width*.3,z:e.z,y:(e.y||0)+(k.float??0)*.6+k.height*(k.scale??1)*.55,face:1,layer:2,k:k.boss?1.6:1.25});
+  }
+  else if(ev.type==='dodge')addVfx('dodge-wisp',t,{x:h.x,z:h.z,face:Math.sign(h.vx)||h.face,layer:-1});
+ }
+ // dust where a body hits the ground
+ const land=(a,on,scale)=>{if(!on){seen.landed.delete(a);return;}if(seen.landed.has(a))return;seen.landed.add(a);addVfx('landing-dust',t,{x:a.x,z:a.z,face:1,layer:1,k:scale});};
+ land(h,(h.state==='knocked'||h.state==='down')&&h.timer>=200,1);
+ for(const e of b.enemies){
+  const k=ENEMY_KINDS[e.kind];
+  if(baseKind(e.kind)!=='chochin')land(e,e.state==='down'&&e.timer>=250,(k.scale??1)*(k.boss?1.4:1));
+  // the fox turns white: sparks as the colour comes back
+  if(k.boss&&e.state==='vanish'&&e.timer>=k.vanishMs*.36&&!seen.restored.has(e)){
+   seen.restored.add(e);addVfx('fox-restored-sparks',t,{follow:e,face:e.face,layer:1,k:enemyScale('bakegitsune')*(k.scale??1)});
+  }
+ }
+ for(let i=vfx.length-1;i>=0;i--){const v=vfx[i],total=v.a.frames.reduce((s,f)=>s+f.ms,0);if(t-v.start>=total||t<v.start)vfx.splice(i,1);}
+}
+function paintVfx(ctx,v,cam,t){
+ const a=v.follow??v,x=a.x-cam,s=depthScale(a.z),fr=playAt(v.a,t-v.start);
+ drawFrame(ctx,fr,x,groundY(a.z)-(v.y??0)*s,{face:v.face,k:HERO_K*s*(v.k??1),anchor:v.a.anchor});
+}
+
 // ---------- frame ----------
 export function paintBattle(ctx,b,t,ui={}){
  const {sky,street}=backgroundLayers();
@@ -699,6 +767,8 @@ export function paintBattle(ctx,b,t,ui={}){
  const items=[];
  for(const p of b.props)items.push([p.z,()=>{shadow(ctx,p.x-cam,p.z,24,.3);paintProp(ctx,p,p.x-cam,groundY(p.z),depthScale(p.z));}]);
  for(const p of b.pickups)items.push([p.z,()=>{shadow(ctx,p.x-cam,p.z,10,.3);paintPickup(ctx,p,p.x-cam,groundY(p.z),t);}]);
+ updateVfx(b,t);
+ for(const v of vfx)if(v.layer<2)items.push([(v.follow??v).z+v.layer*.02,()=>paintVfx(ctx,v,cam,t)]);
  for(const e of b.enemies){
   const x=e.x-cam,y=groundY(e.z),s=depthScale(e.z),k=ENEMY_KINDS[e.kind];
   items.push([e.z,()=>{
@@ -716,7 +786,9 @@ export function paintBattle(ctx,b,t,ui={}){
  for(const sh of b.shots)items.push([sh.z,()=>{shadow(ctx,sh.x-cam,sh.z,10,.2);paintShot(ctx,sh,sh.x-cam,groundY(sh.z),t);}]);
  items.sort((a,c)=>a[0]-c[0]);
  for(const [,draw] of items)draw();
- for(const f of b.fx)paintSpark(ctx,f,f.x-cam,groundY(f.z)-f.y);
+ // dot's impact replaces the line sparks on enemy hits; parried shots keep theirs
+ for(const f of b.fx)if(!(PAINTED&&vfxAnim('shadow-impact')&&f.big!==undefined))paintSpark(ctx,f,f.x-cam,groundY(f.z)-f.y);
+ for(const v of vfx)if(v.layer>=2)paintVfx(ctx,v,cam,t);
  paintTrain(ctx,b,cam,t);
  paintAtmosphere(ctx,cam,t);
  paintForeground(ctx,cam,[b.hero,...b.enemies].map(a=>a.x-cam));

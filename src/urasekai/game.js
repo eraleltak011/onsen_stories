@@ -9,26 +9,64 @@ const KEY_MAP={
  attack:['KeyJ','KeyZ'],dodge:['KeyK','KeyX','ShiftLeft','ShiftRight'],special:['KeyL','KeyC']
 };
 
+// dot's recorded sounds (public/audio/urasekai/soft-anime); the synth lines stand in until they decode
+const SAMPLES={sweep:'umbrella-sweep',return:'umbrella-return',open:'umbrella-open',shadow:'shadow-hit',lantern:'lantern-hit',
+ wind:'ambient/night-lane-wind',flutter:'ambient/paper-tag-flutter',shopBell:'ambient/distant-shop-bell'};
 function sfx(){
- let ac=null;
- const ctx=()=>{try{ac??=new (window.AudioContext||window.webkitAudioContext)();}catch{}return ac;};
+ let ac=null,master=null,ambience=null;
+ const buffers={};
+ const ctx=()=>{
+  if(!ac){
+   try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch{return null;}
+   master=ac.createGain();master.gain.value=1;master.connect(ac.destination);
+   for(const [k,f] of Object.entries(SAMPLES))
+    fetch(`./audio/urasekai/soft-anime/${f}.ogg`).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(d=>ac.decodeAudioData(d)).then(buf=>{buffers[k]=buf;if(k==='wind')startWind();}).catch(()=>{});
+  }
+  return ac;
+ };
+ function sample(name,{gain=.6,rate=1,delay=0}={}){
+  const a=ctx(),buf=buffers[name];if(!a||!buf)return false;
+  const src=a.createBufferSource(),g=a.createGain();src.buffer=buf;src.playbackRate.value=rate*(1+(Math.random()-.5)*.06);
+  g.gain.value=gain;src.connect(g).connect(master);src.start(a.currentTime+delay);return true;
+ }
+ // the night wind under everything, with a paper tag fluttering now and then
+ function startWind(){
+  if(ambience||!buffers.wind)return;
+  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=buffers.wind;src.loop=true;
+  g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(.55,ac.currentTime+2);
+  src.connect(g).connect(master);src.start();ambience={src,g,next:ac.currentTime+4};
+ }
+ function ambient(){
+  const a=ctx();if(!a)return;startWind();
+  if(ambience&&a.currentTime>=ambience.next){ambience.next=a.currentTime+6+Math.random()*9;sample('flutter',{gain:.35+Math.random()*.2});}
+ }
  function tone(freq,ms,{type='square',gain=.08,slide=0}={}){
   const a=ctx();if(!a)return;
   const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;
   o.type=type;o.frequency.setValueAtTime(freq,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq*slide),t+ms/1000);
   g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+ms/1000);
-  o.connect(g).connect(a.destination);o.start(t);o.stop(t+ms/1000+.02);
+  o.connect(g).connect(master);o.start(t);o.stop(t+ms/1000+.02);
  }
  function noise(ms,{gain=.12,hp=900}={}){
   const a=ctx();if(!a)return;
   const n=Math.floor(a.sampleRate*ms/1000),buf=a.createBuffer(1,n,a.sampleRate),d=buf.getChannelData(0);
   for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
   const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
-  f.type='highpass';f.frequency.value=hp;g.gain.value=gain;src.buffer=buf;src.connect(f).connect(g).connect(a.destination);src.start();
+  f.type='highpass';f.frequency.value=hp;g.gain.value=gain;src.buffer=buf;src.connect(f).connect(g).connect(master);src.start();
  }
  return {
-  swing:()=>noise(90,{gain:.07,hp:1800}),
-  hit:()=>{tone(140,120,{type:'triangle',gain:.2,slide:.5});noise(60,{gain:.1,hp:500});},
+  swing:(combo=0,move='combo')=>{
+   const n=move==='counter'?'open':move==='dash'?'sweep':['sweep','return','open'][combo]??'sweep';
+   if(!sample(n,{gain:.7}))noise(90,{gain:.07,hp:1800});
+  },
+  hit:(kind='kage')=>{
+   // a soft cloth thud for the shadows, paper and frame for the lanterns, and a low body under both
+   const n=kind.startsWith('chochin')?'lantern':'shadow';
+   if(sample(n,{gain:.8,rate:kind==='ookage'||kind==='kitsune'?.85:kind==='kage_s'?1.12:1}))tone(120,90,{type:'triangle',gain:.09,slide:.5});
+   else{tone(140,120,{type:'triangle',gain:.2,slide:.5});noise(60,{gain:.1,hp:500});}
+  },
+  shopBell:()=>sample('shopBell',{gain:.45}),
+  ambient,
   hurt:()=>tone(320,260,{type:'sawtooth',gain:.07,slide:.4}),
   coin:()=>{tone(1320,70,{gain:.05});setTimeout(()=>tone(1760,110,{gain:.05}),70);},
   heal:()=>{tone(660,90,{type:'sine',gain:.08});setTimeout(()=>tone(990,160,{type:'sine',gain:.08}),90);},
@@ -114,9 +152,10 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
    attack:pressed.has('attack'),dodge:pressed.has('dodge'),special:pressed.has('special')};
   pressed.clear();
   step(battle,dt,input);
+  if(input.mx||input.mz||input.attack||input.dodge||input.special||sound.started)sound.started=true,sound.ambient();
   for(const ev of battle.events){
-   if(ev.type==='swing')sound.swing();
-   else if(ev.type==='enemy-hit'){if(ev.source==='train'){}else if(ev.source==='bowl')sound.bowl();else sound.hit();}
+   if(ev.type==='swing')sound.swing(ev.combo,ev.move);
+   else if(ev.type==='enemy-hit'){if(ev.source==='train'){}else if(ev.source==='bowl'){sound.bowl();sound.hit(ev.kind);}else sound.hit(ev.kind);}
    else if(ev.type==='counter-hit')sound.big();
    else if(ev.type==='perfect')sound.perfect();
    else if(ev.type==='spin')sound.spin();
@@ -129,7 +168,7 @@ export function mountUrasekai(stage,{onExit=()=>{}}={}){
    else if(ev.type==='heal')sound.heal();
    else if(ev.type==='prop-break')sound.break();
    else if(ev.type==='shot')sound.shot();
-   else if(ev.type==='section'){banner={text:ev.title,left:1800,total:1800};live.textContent=ev.title;}
+   else if(ev.type==='section'){sound.shopBell();banner={text:ev.title,left:1800,total:1800};live.textContent=ev.title;}
    else if(ev.type==='section-clear')sound.clear();
    else if(ev.type==='won')live.textContent='白いきつねが元に戻った。Eで町へ戻る。';
    else if(ev.type==='lost')live.textContent='倒れてしまった。Rでもう一度、Escで町へ戻る。';

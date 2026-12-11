@@ -351,7 +351,7 @@ function attackers(b,slots=2){
 }
 
 function fire(b,e,k,vx,vz){
- b.shots.push({x:e.x+Math.sign(vx||e.face)*20,z:e.z,y:(k.float??40)*.6,vx,vz,life:k.shot?.life??2600,r:k.shot?.radius??14,maxLife:k.shot?.life??2600});
+ b.shots.push({src:e.kind,x:e.x+Math.sign(vx||e.face)*20,z:e.z,y:(k.float??40)*.6,vx,vz,life:k.shot?.life??2600,r:k.shot?.radius??14,maxLife:k.shot?.life??2600});
 }
 
 function updateEnemy(b,e,dt,free){
