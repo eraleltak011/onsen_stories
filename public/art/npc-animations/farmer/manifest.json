@@ -89,6 +89,56 @@
           "duration_ms": 260
         }
       ]
+    },
+    "gesture": {
+      "loop": false,
+      "frames": [
+        {
+          "rect_px": [
+            480,
+            220,
+            160,
+            220
+          ],
+          "duration_ms": 160
+        },
+        {
+          "rect_px": [
+            0,
+            440,
+            160,
+            220
+          ],
+          "duration_ms": 165
+        },
+        {
+          "rect_px": [
+            160,
+            440,
+            160,
+            220
+          ],
+          "duration_ms": 310
+        },
+        {
+          "rect_px": [
+            320,
+            440,
+            160,
+            220
+          ],
+          "duration_ms": 180
+        },
+        {
+          "rect_px": [
+            480,
+            440,
+            160,
+            220
+          ],
+          "duration_ms": 100
+        }
+      ]
     }
   }
 }
