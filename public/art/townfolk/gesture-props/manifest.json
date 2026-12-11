@@ -1,0 +1,104 @@
+{
+  "id": "townfolk-gesture-props-v1",
+  "format": "webp-rgba",
+  "frame_px": [
+    64,
+    80
+  ],
+  "skin_tones": [
+    "peach",
+    "honey",
+    "warm",
+    "rose"
+  ],
+  "grip_anchor_px": [
+    32,
+    35
+  ],
+  "coordinate_space": "townfolk 160x220 logical sprite canvas; 1 prop pixel to 1 townfolk sprite pixel",
+  "reference_hand_px": [
+    78,
+    149
+  ],
+  "render_order": [
+    "existing body and hand",
+    "prop",
+    "optional foreground fingertips"
+  ],
+  "mirror_left_from": "right",
+  "props": {
+    "shopping-bag": {
+      "file": "shopping-bag.webp",
+      "display_name_ja": "買い物袋",
+      "npc_ids": [
+        "tama",
+        "yori"
+      ],
+      "anchor_px": [
+        32,
+        35
+      ],
+      "anchor_note_ja": "紙袋の取っ手上中央",
+      "finger_overlays": {
+        "peach": "shopping-bag-fingers-peach.webp",
+        "honey": "shopping-bag-fingers-honey.webp",
+        "warm": "shopping-bag-fingers-warm.webp",
+        "rose": "shopping-bag-fingers-rose.webp"
+      }
+    },
+    "ramune": {
+      "file": "ramune.webp",
+      "display_name_ja": "ラムネ瓶",
+      "npc_ids": [
+        "sei"
+      ],
+      "anchor_px": [
+        32,
+        35
+      ],
+      "anchor_note_ja": "瓶のくびれ",
+      "finger_overlays": {
+        "peach": "ramune-fingers-peach.webp",
+        "honey": "ramune-fingers-honey.webp",
+        "warm": "ramune-fingers-warm.webp",
+        "rose": "ramune-fingers-rose.webp"
+      }
+    },
+    "circular-board": {
+      "file": "circular-board.webp",
+      "display_name_ja": "回覧板",
+      "npc_ids": [
+        "gen"
+      ],
+      "anchor_px": [
+        32,
+        35
+      ],
+      "anchor_note_ja": "手前側の上隅",
+      "finger_overlays": {
+        "peach": "circular-board-fingers-peach.webp",
+        "honey": "circular-board-fingers-honey.webp",
+        "warm": "circular-board-fingers-warm.webp",
+        "rose": "circular-board-fingers-rose.webp"
+      }
+    },
+    "shopping-memo": {
+      "file": "shopping-memo.webp",
+      "display_name_ja": "買い物メモ",
+      "npc_ids": [
+        "natsu"
+      ],
+      "anchor_px": [
+        32,
+        35
+      ],
+      "anchor_note_ja": "指でつまむ上隅",
+      "finger_overlays": {
+        "peach": "shopping-memo-fingers-peach.webp",
+        "honey": "shopping-memo-fingers-honey.webp",
+        "warm": "shopping-memo-fingers-warm.webp",
+        "rose": "shopping-memo-fingers-rose.webp"
+      }
+    }
+  }
+}
