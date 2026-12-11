@@ -600,6 +600,16 @@ function faceToward(spot){
  if(Math.hypot(dx,dy)<6)return null;
  return Math.abs(dx)>Math.abs(dy)*1.4?(dx>0?'right':'left'):(dy<0?'up':'down');
 }
+// Which way a door is from the cell in front of it: an edge door leads off that edge; a door in
+// the middle of the floor is set into the back wall (a shop front) or the front (a mat at the
+// entrance), so only whether its opening is above or below the feet counts.
+function doorDirection(spot){
+ if(!spot||!m)return null;
+ const [c,r]=spot.at;
+ if(isSide(activeRoom))return faceToward(spot);
+ if(r>=m.rows-1||r<=0||c<=0||c>=m.cols-1||!spot.hit)return exitDirection(m,spot);
+ return (spot.hit[1]+spot.hit[3])/2*H<xy(cell)[1]?'up':'down';
+}
 function finished(){
  const reached=m.spots.find(s=>same(s.at,cell));
  if(spotTarget&&same(spotTarget.at,cell)){describe(spotTarget);const f=faceToward(spotTarget);if(f&&f!==face){face=f;needsPaint=true;}}
@@ -666,7 +676,7 @@ function goDoor(){
  const spot=doorAt();if(!spot)return;
  if(activeRoom==='bus'&&spot.id==='alight'){leaveBus();return;}
  if(activeRoom==='station'&&spot.room==='town'){ride('town');return;}
- face=faceToward(spot)??face;
+ face=(isSide(activeRoom)?faceToward(spot):doorDirection(spot))??face;
  switchRoom(spot.room,{arrive:arrivingAt(spot.room,activeRoom),fresh:true,walkThrough:true});
 }
 function automaticCrossing(direction=face,force=false){
@@ -675,6 +685,8 @@ function automaticCrossing(direction=face,force=false){
  const portal=spot&&walkPortal(activeRoom,spot,rooms);
  const intended=force||!!spotTarget&&spotTarget.id===spot?.id&&same(spotTarget.at,cell);
  if(!portal||!bathCanCross(activeRoom,spot.id,direction,intended))return false;
+ // go through the door facing it, not the way the last step happened to go
+ if(!isSide(activeRoom)){const f=doorDirection(spot);if(f)face=f;}
  switchRoom(portal.to,{arrive:portal.arrive,fresh:true,walkThrough:true});
  return true;
 }
@@ -1067,7 +1079,7 @@ function paintPerson(px,py,depth,ms){
  const worn=wornIn(activeRoom,outfitFor(activeRoom)==='casual'&&casualVisitor?'casual':'work');
  if(document.body.dataset.worn!==worn)document.body.dataset.worn=worn;
  if(paintLifeHero(g,life,ms,{...opts,size,worn}))return;
- const key=packKey(worn,pose,opts.face,{seated:!!seat});
+ const key=packKey(worn,pose,opts.face,{seated:!!seat,side:!(worn==='casual'&&homeLife.coat==='teal')});
  if(!(key&&drawPack(g,key,{...opts,pose}))){ // pack frames (sitting, towel) fall back to the atlas while loading
   if(worn!=='casual')drawVisitorPose(g,visitor,pose,opts);else drawCasual(g,(homeLife.coat==='teal'&&tealVisitor)||casualVisitor,pose,opts);
  }
@@ -1329,8 +1341,13 @@ function frame(ms){
  }
  propWasAnimating=propMoving;requestAnimationFrame(frame);
 }
+const OPPOSITE={up:'down',down:'up',left:'right',right:'left'};
 function landingDirection(){
  const [x,y]=cell,cx=(m.cols-1)*.5,cy=(m.rows-1)*.5;
+ // step away from the door you came through, when that way is open
+ const door=m.spots.find(s=>same(s.at,cell)&&(s.room||s.hit));
+ const back=door&&OPPOSITE[doorDirection(door)];
+ if(back&&canTraverse(m,cell,[x+deltas[back][0],y+deltas[back][1]]))return back;
  return Object.entries(deltas)
   .filter(([,d])=>canTraverse(m,cell,[x+d[0],y+d[1]]))
   .sort(([,a],[,b])=>((b[0]-a[0])*(cx-x)/m.cols+(b[1]-a[1])*(cy-y)/m.rows))[0]?.[0]??'down';

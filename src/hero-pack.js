@@ -15,10 +15,18 @@ export function preloadPack(prefix){for(const k of Object.keys(heroPack))if(k.st
 const view=face=>face==='up'?'back':face==='down'?'front':face;
 
 // Pack frame for an outfit, pose and facing. Returns null when the pack has no such frame.
-export function packKey(outfit,pose,face,{seated=false}={}){
+// Plain walking and standing in profile (not a gesture) come from the pack for every outfit:
+// the clay atlas's two side steps are the same pose, so arms and legs never swung.
+// `side:false` keeps the atlas (the teal coat has no pack frames).
+const PLAIN=new Set(['walk','idle','rest','settle']);
+export function packKey(outfit,pose,face,{seated=false,side=true}={}){
  const v=view(face);
  if(seated){const k=`${outfit}/sit/${v}`;return hasPack(k)?k:null;}
- if(outfit!=='towel')return null;            // work/casual keep the original animated atlas
+ if(outfit!=='towel'){                        // work/casual keep the atlas for front, back and gestures
+  if(!side||(v!=='left'&&v!=='right')||!PLAIN.has(pose?.state??'rest'))return null;
+  const row=pose?.row??0,k=row?`${outfit}/walk/${v}/0${row}`:`${outfit}/stand/${v}`;
+  return hasPack(k)?k:null;
+ }
  if(pose?.state==='bow')return 'towel/action/bow';
  if(pose?.state==='stretch')return 'towel/action/adjust-head-towel';
  const row=pose?.row??0;
