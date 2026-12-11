@@ -1,0 +1,61 @@
+{
+  "id": "life/post-letter",
+  "label": "手紙を出す",
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "outfit": "casual",
+  "direction": "right",
+  "mirror_left": true,
+  "loop": false,
+  "frames": [
+    {
+      "file": "right/01.webp",
+      "duration_ms": 260,
+      "frame": 1,
+      "key": "life/post-letter/right/01"
+    },
+    {
+      "file": "right/02.webp",
+      "duration_ms": 300,
+      "frame": 2,
+      "key": "life/post-letter/right/02"
+    },
+    {
+      "file": "right/03.webp",
+      "duration_ms": 150,
+      "frame": 3,
+      "key": "life/post-letter/right/03"
+    },
+    {
+      "file": "right/04.webp",
+      "duration_ms": 280,
+      "frame": 4,
+      "key": "life/post-letter/right/04"
+    }
+  ],
+  "batch": 3,
+  "segments": [
+    {
+      "id": "post",
+      "loop": false,
+      "start_frame": 1,
+      "end_frame": 4
+    }
+  ],
+  "baked_props": [
+    "letter-envelope"
+  ],
+  "recommended_sfx": [
+    {
+      "id": "post-letter-drop",
+      "frame": 3,
+      "note": "一度だけ"
+    }
+  ]
+}

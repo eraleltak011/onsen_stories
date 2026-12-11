@@ -1,0 +1,45 @@
+{
+  "id": "life/stretch",
+  "label": "うーんと伸び",
+  "outfit": "casual",
+  "direction": "back",
+  "mirror_left": false,
+  "batch": 3,
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "loop": false,
+  "frames": [
+    {
+      "key": "life/stretch/back/01",
+      "file": "back/01.webp",
+      "frame": 1,
+      "duration_ms": 325
+    },
+    {
+      "key": "life/stretch/back/02",
+      "file": "back/02.webp",
+      "frame": 2,
+      "duration_ms": 640
+    },
+    {
+      "key": "life/stretch/back/03",
+      "file": "back/03.webp",
+      "frame": 3,
+      "duration_ms": 360
+    }
+  ],
+  "segments": [
+    {
+      "id": "stretch",
+      "start_frame": 1,
+      "end_frame": 3,
+      "loop": false
+    }
+  ]
+}

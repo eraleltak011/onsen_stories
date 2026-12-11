@@ -1,0 +1,55 @@
+{
+  "id": "life/read-book",
+  "label": "本を立ち読み",
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "outfit": "casual",
+  "direction": "front",
+  "mirror_left": false,
+  "loop": true,
+  "frames": [
+    {
+      "file": "front/01.webp",
+      "duration_ms": 720,
+      "frame": 1,
+      "key": "life/read-book/front/01"
+    },
+    {
+      "file": "front/02.webp",
+      "duration_ms": 170,
+      "frame": 2,
+      "key": "life/read-book/front/02"
+    },
+    {
+      "file": "front/03.webp",
+      "duration_ms": 520,
+      "frame": 3,
+      "key": "life/read-book/front/03"
+    }
+  ],
+  "batch": 3,
+  "segments": [
+    {
+      "id": "read",
+      "loop": true,
+      "start_frame": 1,
+      "end_frame": 3
+    }
+  ],
+  "baked_props": [
+    "open-book"
+  ],
+  "recommended_sfx": [
+    {
+      "id": "page-turn",
+      "frame": 2,
+      "note": "めくる時"
+    }
+  ]
+}

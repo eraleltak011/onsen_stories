@@ -1,0 +1,51 @@
+{
+  "id": "life/crouch-peek",
+  "label": "しゃがんでのぞく",
+  "outfit": "casual",
+  "direction": "front",
+  "mirror_left": false,
+  "batch": 3,
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    211
+  ],
+  "loop": false,
+  "frames": [
+    {
+      "key": "life/crouch-peek/front/01",
+      "file": "front/01.webp",
+      "frame": 1,
+      "duration_ms": 300
+    },
+    {
+      "key": "life/crouch-peek/front/02",
+      "file": "front/02.webp",
+      "frame": 2,
+      "duration_ms": 575
+    },
+    {
+      "key": "life/crouch-peek/front/03",
+      "file": "front/03.webp",
+      "frame": 3,
+      "duration_ms": 585
+    }
+  ],
+  "segments": [
+    {
+      "id": "crouch",
+      "start_frame": 1,
+      "end_frame": 1,
+      "loop": false
+    },
+    {
+      "id": "peek",
+      "start_frame": 2,
+      "end_frame": 3,
+      "loop": true
+    }
+  ]
+}
