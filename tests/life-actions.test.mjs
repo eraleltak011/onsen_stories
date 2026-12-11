@@ -37,7 +37,7 @@ test('rests hold the first frame between passes',()=>{
 const map={spots:[{id:'milk',at:[3,3]},{id:'bench',at:[5,5]}],water:[]};
 test('the frames follow the outfit, and fall back to the stand-in without them',()=>{
  const work=lifeAt('lounge',map,[3,3],{worn:'work'}),casual=lifeAt('lounge',map,[3,3],{worn:'casual'});
- assert.equal(work.plan[0].m,'milk-work');assert.equal(casual.plan[0].m,'milk-casual');
+ assert.equal(work.plan[0].m,'milk-stand-work');assert.equal(casual.plan[0].m,'milk-stand-casual');
  assert.equal(work.ms,planLength(work.plan)+500);
  assert.equal(lifeAt('lounge',map,[5,5],{worn:'casual'}).plan[0].m,'tea-casual');
  assert.equal(lifeAt('station',{spots:[{id:'window-bench',at:[5,5]}],water:[]},[5,5],{worn:'work'}).plan,null); // the bento is casual only: stand-in

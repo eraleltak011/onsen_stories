@@ -24,7 +24,7 @@ import {createLostStory,beats as lostBeats} from './lost-and-found.js';
 import './lost-and-found.css';
 import {mountPhoneMode} from './phone-mode.js';
 import {mountActionDock} from './action-dock.js';
-import {createLife,lifeAt,startLife,stopLife,tickLife,lifeActive,lifeLabel,lifeFoot,paintLifeHero,paintLifeOverlay,setLifeSound} from './life-actions.js';
+import {createLife,lifeAt,startLife,stopLife,tickLife,lifeActive,lifeLabel,lifeFoot,paintLifeHero,paintLifeOverlay,setLifeSound,wading,wadeLife,wadeTo} from './life-actions.js';
 import {mountPlaceBanner} from './place-banner.js';
 import './action-dock.css';
 import {stageFrame,stageToWorld} from './portrait-stage.js';
@@ -879,7 +879,7 @@ function clean(){clearHeld();}
 // A key or pad press that lands mid-step is kept and walked once the tile ends.
 const controls=createWalkControls({moving:()=>Boolean(segment)});
 function clearHeld(){controls.clear();}
-function press(id,dir){if(controls.press(id,dir))step(dir);}
+function press(id,dir){if(controls.press(id,dir)&&!wading(life))step(dir);} // in the tub the frame loop wades instead
 let lastHeld=null;
 function walkHeld(dirs){
  const pick=pickHeldDirection(m,cell,dirs,d=>!isSide(activeRoom)||d==='left'||d==='right',{last:lastHeld});
@@ -990,6 +990,7 @@ function bind(){
    if(hitsNpc(px-ax,py-ay,actorGeometry(actor))){talkTo();return;}
   }
   {const guest=folkUnder(px,py);if(guest&&approachFolk(guest))return;}
+  if(wadeTo(life,px,py,W,H))return; // a tap in the water while soaking wades there
   if(isBathCollisionRoom(activeRoom)){
    const tap=bathTapTarget({map:m,room:activeRoom,rooms,floor:P.floor,cell,x:px/W,y:py/H});
    if(tap?.cross)automaticCrossing(face,true);
@@ -1323,7 +1324,11 @@ function frame(ms){
    if(!queue.length&&!controls.active)finished();
   }
  }
- if(!segment){
+ if(!segment&&wading(life)){ // in the tub the keys wade instead of stepping off the grid
+  if(wadeLife(life,controls.next(),dt,W,H,ms,xy(cell))==='out')useLife();
+  needsPaint=true;
+ }
+ else if(!segment){
   const input=controls.next();if(!input?.held)lastHeld=null;
   if(input?.tap)step(input.tap);
   else if(input?.held&&walkHeld(input.held)){/* a held key or pad keeps walking */}

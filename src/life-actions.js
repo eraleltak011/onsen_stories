@@ -29,9 +29,9 @@ export const LIFE=Object.freeze([
   lines:['じわじわと汗がにじんでくる。砂時計の砂はまだ半分。','熱い空気を、ゆっくり吸って、吐く。'],end:'外の空気が、すうっと気持ちいい。'},
  {id:'sauna-side',sit:[84,-30],room:'sauna',spot:'side-bench',kind:'sauna',outfit:'towel',hold:true,label:'腰掛けで汗をかく',stop:'サウナを出る',plan:'sauna',
   lines:['ストーブの石が、ちりちりと鳴っている。'],end:'外の空気が、すうっと気持ちいい。'},
- {id:'milk-lounge',room:'lounge',spot:'milk',kind:'milk',ms:3400,label:'牛乳を飲む',plan:'once',art:{work:'milk-work',casual:'milk-casual'},
+ {id:'milk-lounge',room:'lounge',spot:'milk',kind:'milk',ms:3400,label:'牛乳を飲む',plan:'once',art:{work:'milk-stand-work',casual:'milk-stand-casual'}, // at the fridge: dot's standing drink
   lines:['腰に手を当てて、ごく、ごく、ごく。ぷはっ。','冷たい牛乳が、湯上がりの体にしみわたる。']},
- {id:'milk-shop',room:'shop',spot:'milk',kind:'milk',ms:3400,label:'牛乳を飲む',plan:'once',art:{work:'milk-work',casual:'milk-casual'},
+ {id:'milk-shop',room:'shop',spot:'milk',kind:'milk',ms:3400,label:'牛乳を飲む',plan:'once',art:{work:'milk-stand-work',casual:'milk-stand-casual'}, // at the fridge: dot's standing drink
   lines:['瓶のふたをぽんと開けて、ひと息に。ぷはっ。']},
  {id:'tea-lounge',sit:[-60,-24],room:'lounge',spot:'bench',kind:'sip',cup:'tea',hold:true,label:'座布団でお茶を飲む',stop:'立ち上がる',plan:'sip',art:{work:'tea-work',casual:'tea-casual'},
   lines:['湯のみを両手で包む。あったかい。','畳の匂いと、お茶の湯気。'],end:'湯のみを置いて、立ち上がった。'},
@@ -119,6 +119,7 @@ const EXIT=[{m:'bath-exit'}];
 // sounds on entering a frame: motion:frame -> sound (first: only on the step's first pass)
 const CUES={'bath-enter:1':'bath-enter','bath-exit:1':'bath-exit','wash-rinse:3':'bucket-pour',
  'milk-work:2':'milk-cap-pop','milk-casual:2':'milk-cap-pop','milk-work:8':'milk-bottle-set','milk-casual:8':'milk-bottle-set',
+ 'milk-stand-work:2':'milk-cap-pop','milk-stand-casual:2':'milk-cap-pop','milk-stand-work:8':'milk-bottle-set','milk-stand-casual:8':'milk-bottle-set',
  'bento:2':'bento-lid','bento:3':'bento-chopsticks','fan-uchiwa:1':'uchiwa-flap','sauna-wipe:1':'sauna-stove-hiss',
  'capsule-toy:1':'capsule-handle','capsule-toy:3':'capsule-pop','phone:1':'phone-lift','post-letter:3':'post-letter-drop',
  'pray:2':'pray-claps','ramune:2':'ramune-marble','read-book:2':'page-turn','sandbox:2':'sand-scoop'};
@@ -229,10 +230,56 @@ export const lifeLabel=(state,a)=>state.act&&state.act.id===a?.id&&state.act.hol
 // motion with frames (sit: plate px from the spot's cell to where the feet hang), else in place.
 export function lifeFoot(state,W,H,xy){
  const a=state.act;if(!a)return null;
- if(a.kind==='soak'){const w=a.place;return [w.center[0]*W,w.center[1]*H+8];}
+ if(a.kind==='soak'){if(a.pos)return a.pos;const w=a.place;return [w.center[0]*W,w.center[1]*H+8];}
  if(a.plan&&a.plate)return a.plate;
  if((a.plan||a.kind==='rest')&&a.sit&&a.place?.at&&xy){const [x,y]=xy(a.place.at);return [x+a.sit[0],y+a.sit[1]];}
  return null;
+}
+
+// ---------- wading: moving about inside the tub while soaking ----------
+const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+const WADE_SPEED=70; // plate px per second, a slow walk through water
+function inside(poly,x,y){
+ let c=false;
+ for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+  const [xi,yi]=poly[i],[xj,yj]=poly[j];
+  if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;
+ }
+ return c;
+}
+// The water's edge pulled in toward its middle, so the hero stays clear of the rim.
+export function inWater(w,x,y,W,H){
+ const [cx,cy]=w.center,u=x/W,v=(y-8)/H,k=1/.8;
+ return inside(w.edge,cx+(u-cx)*k,cy+(v-cy)*k);
+}
+export const wading=state=>state.act?.kind==='soak'&&state.act.exit==null&&!!state.act.plan;
+// One frame of wading. input: the walk controls' {tap} / {held}; a tap nudges, a click sets a target.
+// Returns 'out' after pushing for a moment against the rim on the side the hero got in by
+// (exit: that spot in plate px); the other rims just hold them in.
+export function wadeLife(state,input,dt,W,H,ms,exit=null){
+ const a=state.act;if(!wading(state))return null;
+ dt=Math.min(dt,50); // a stalled frame must not throw the hero over the rim
+ const w=a.place;a.pos??=[w.center[0]*W,w.center[1]*H+8];
+ let dx=0,dy=0;
+ if(input?.held){a.target=null;for(const d of input.held){dx+=DIRS[d][0];dy+=DIRS[d][1];}}
+ else if(input?.tap)a.target=[a.pos[0]+DIRS[input.tap][0]*24,a.pos[1]+DIRS[input.tap][1]*14];
+ if(!dx&&!dy&&a.target){const tx=a.target[0]-a.pos[0],ty=a.target[1]-a.pos[1],d=Math.hypot(tx,ty);if(d<2)a.target=null;else{dx=tx/d;dy=ty/d/.6;}}
+ if(!dx&&!dy){a.pushed=0;return null;}
+ const len=Math.hypot(dx,dy),step=WADE_SPEED*dt/1000;
+ // the far side of the tub is drawn shorter: move less up and down than across
+ const nx=a.pos[0]+dx/len*step,ny=a.pos[1]+dy/len*step*.6;
+ a.face=Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');a.movedAt=ms;
+ if(inWater(w,nx,ny,W,H)){a.pos=[nx,ny];a.pushed=0;return 'moved';}
+ if(dx&&inWater(w,nx,a.pos[1],W,H)){a.pos=[nx,a.pos[1]];return 'moved';}
+ if(dy&&inWater(w,a.pos[0],ny,W,H)){a.pos=[a.pos[0],ny];return 'moved';}
+ a.target=null;
+ const toward=!exit||dx*(exit[0]-a.pos[0])+dy*(exit[1]-a.pos[1])>0;
+ a.pushed=toward?(a.pushed??0)+dt:0;
+ return a.pushed>380&&input?.held?'out':null;
+}
+export function wadeTo(state,x,y,W,H){
+ if(!wading(state)||!inWater(state.act.place,x,y,W,H))return false;
+ state.act.target=[x,y];return true;
 }
 
 // ---------- drawing (stand-ins) ----------
@@ -296,8 +343,17 @@ function paintArt(g,a,f,{x,y,size,night,face,k}){
  const opt={size:a.scale?a.scale/PK:size,night,flip,box:art.box??null};
  const seat=['sauna','sip','fan','eat','write'].includes(a.kind);
  if(art.water){
-  const line=y-10*k;
-  if(!drawPack(g,frameKey(f.m,f.frame),{...opt,x,y:line+(211-art.water)*size*PK+Math.sin((performance.now())/900)*1.2*k}))return false;
+  const line=y-10*k,now=performance.now();
+  if(a.exit==null&&a.movedAt!=null&&now-a.movedAt<160){
+   // wading: the towel walk, cut at the surface around the chest
+   const d=a.face??'down',side=d==='left'||d==='right',n=Math.floor((now-a.start)/130);
+   const key=side?`towel/walk/right/0${n%4+1}`:`towel/walk/${d==='up'?'back':'front'}/0${n%2+1}`;
+   g.save();g.beginPath();g.rect(x-200*k,line-400*k,400*k,400*k);g.clip();
+   const ok=drawPack(g,key,{size,night,flip:d==='left',x,y:line+(211-WADE_CHEST)*size*PK});
+   g.restore();
+   if(ok){paintSurface(g,a,now-a.start,{x,line,k,wake:true});return true;}
+  }
+  if(!drawPack(g,frameKey(f.m,f.frame),{...opt,flip:art.dir==='right'&&face==='left',x,y:line+(211-art.water)*size*PK+Math.sin((performance.now())/900)*1.2*k}))return false;
   paintSurface(g,a,a.exit!=null?1e9:performance.now()-a.start,{x,line,k});
   return true;
  }
@@ -309,11 +365,12 @@ function paintArt(g,a,f,{x,y,size,night,face,k}){
  return true;
 }
 // the surface round the shoulders: a soft band, rings and (in hot water) steam
-function paintSurface(g,a,t,{x,line,k}){
+const WADE_CHEST=117; // the walk frame's chest line, px from the top, set by eye to the tub's surface
+function paintSurface(g,a,t,{x,line,k,wake=false}){
  g.save();
  const tint=a.cold?'170,215,235':'255,244,214';
  g.fillStyle=`rgba(${a.cold?'120,180,210':'120,190,200'},.3)`;g.beginPath();g.ellipse(x,line+2*k,40*k,7*k,0,0,TAU);g.fill();
- for(let i=0;i<2;i++){const q=((t/1600)+i/2)%1;g.strokeStyle=`rgba(${tint},${(1-q)*.7})`;g.lineWidth=1.4;g.beginPath();g.ellipse(x,line+2*k,(26+q*40)*k,(5+q*7)*k,0,0,TAU);g.stroke();}
+ for(let i=0;i<(wake?3:2);i++){const q=((t/(wake?700:1600))+i/(wake?3:2))%1;g.strokeStyle=`rgba(${tint},${(1-q)*.7})`;g.lineWidth=1.4;g.beginPath();g.ellipse(x,line+2*k,(26+q*40)*k,(5+q*7)*k,0,0,TAU);g.stroke();}
  if(!a.cold)for(let i=0;i<3;i++){
   const q=((t/2400)+i/3)%1,sx=x+(i-1)*18*k+Math.sin(q*6+i)*6*k,sy=line-30*k-q*70*k;
   const glow=g.createRadialGradient(sx,sy,1,sx,sy,18*k);glow.addColorStop(0,`rgba(250,245,230,${Math.sin(q*Math.PI)*.35})`);glow.addColorStop(1,'rgba(250,245,230,0)');

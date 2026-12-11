@@ -1,0 +1,49 @@
+{
+  "asset_file": "street-props-04.blend",
+  "profile": "screen-readable-01",
+  "units": "meters",
+  "reference_cell_meters": 0.26,
+  "reference_cell_width_px": 45,
+  "assets": [
+    {
+      "id": "fire-extinguisher-cabinet",
+      "label_ja": "赤い消火器収納箱",
+      "type": "fixture",
+      "collection": "Town | fire-extinguisher-cabinet",
+      "dimensions_m": [
+        0.4285,
+        0.3805,
+        0.8755
+      ],
+      "footprint_m": [
+        0.4168,
+        0.3268
+      ],
+      "forward_axis": "-Y",
+      "evaluated_triangles": 5636,
+      "movable_parts": [
+        "fire_cabinet_door_pivot"
+      ],
+      "suggested_instance_prefix": "st_fire_cabinet_"
+    },
+    {
+      "id": "canal-water-gauge",
+      "label_ja": "用水路の水位標",
+      "type": "fixture",
+      "collection": "Town | canal-water-gauge",
+      "dimensions_m": [
+        0.206,
+        0.1745,
+        0.81
+      ],
+      "footprint_m": [
+        0.2028,
+        0.1598
+      ],
+      "forward_axis": "-Y",
+      "evaluated_triangles": 5672,
+      "movable_parts": [],
+      "suggested_instance_prefix": "st_canal_water_gauge_"
+    }
+  ]
+}
