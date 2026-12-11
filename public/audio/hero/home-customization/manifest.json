@@ -1,0 +1,39 @@
+{
+  "format": "ogg/vorbis",
+  "channels": 1,
+  "sample_rate": 44100,
+  "sounds": [
+    {
+      "id": "drawer-slide",
+      "label": "木の引き出し",
+      "file": "drawer-slide.ogg",
+      "duration_ms": 630,
+      "attack_ms": 26,
+      "loop": false
+    },
+    {
+      "id": "fabric-change",
+      "label": "着替えの衣擦れ",
+      "file": "fabric-change.ogg",
+      "duration_ms": 550,
+      "attack_ms": 45,
+      "loop": false
+    },
+    {
+      "id": "furniture-settle",
+      "label": "木の家具をそっと置く",
+      "file": "furniture-settle.ogg",
+      "duration_ms": 320,
+      "attack_ms": 41,
+      "loop": false
+    },
+    {
+      "id": "lamp-click",
+      "label": "行灯のスイッチ",
+      "file": "lamp-click.ogg",
+      "duration_ms": 190,
+      "attack_ms": 65,
+      "loop": false
+    }
+  ]
+}

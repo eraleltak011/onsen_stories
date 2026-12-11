@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "format": "webp",
+  "frame_px": [
+    192,
+    240
+  ],
+  "anchor_px": [
+    96,
+    184
+  ],
+  "density": 2,
+  "logical_frame_px": [
+    96,
+    120
+  ],
+  "logical_anchor_px": [
+    48,
+    92
+  ],
+  "view": "orthographic, from front-right, some top visible",
+  "native_px_per_m": 218.1818,
+  "assets": [
+    {
+      "id": "andon-off",
+      "label": "和紙の行灯（消灯）",
+      "collection": "Home Decor | Washi Andon - Off",
+      "dimensions_m": [
+        0.286,
+        0.2583,
+        0.336
+      ],
+      "bounds_m": [
+        [
+          -0.143,
+          -0.13183,
+          0.0
+        ],
+        [
+          0.143,
+          0.1265,
+          0.336
+        ]
+      ],
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collision": {
+        "kind": "rect",
+        "size_m": [
+          0.286,
+          0.253
+        ],
+        "blocks": true
+      },
+      "sprite": "andon-off.webp",
+      "variant_group": "andon",
+      "variant": "off",
+      "alpha_bbox_px": [
+        56,
+        103,
+        136,
+        202
+      ]
+    },
+    {
+      "id": "andon-on",
+      "label": "和紙の行灯（点灯）",
+      "collection": "Home Decor | Washi Andon - On",
+      "dimensions_m": [
+        0.286,
+        0.2583,
+        0.336
+      ],
+      "bounds_m": [
+        [
+          -0.143,
+          -0.13183,
+          0.0
+        ],
+        [
+          0.143,
+          0.1265,
+          0.336
+        ]
+      ],
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collision": {
+        "kind": "rect",
+        "size_m": [
+          0.286,
+          0.253
+        ],
+        "blocks": true
+      },
+      "sprite": "andon-on.webp",
+      "variant_group": "andon",
+      "variant": "on",
+      "alpha_bbox_px": [
+        56,
+        103,
+        136,
+        202
+      ]
+    },
+    {
+      "id": "rubber-plant",
+      "label": "ゴムの木",
+      "collection": "Home Decor | Rubber Plant",
+      "dimensions_m": [
+        0.3893,
+        0.3204,
+        0.6695
+      ],
+      "bounds_m": [
+        [
+          -0.19405,
+          -0.144,
+          0.0
+        ],
+        [
+          0.19523,
+          0.17643,
+          0.66949
+        ]
+      ],
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collision": {
+        "kind": "circle",
+        "radius_m": 0.11,
+        "blocks": true
+      },
+      "sprite": "rubber-plant.webp",
+      "alpha_bbox_px": [
+        52,
+        51,
+        146,
+        196
+      ]
+    },
+    {
+      "id": "zabuton-sage",
+      "label": "座布団（よもぎ）",
+      "collection": "Home Decor | Zabuton - Sage",
+      "dimensions_m": [
+        0.5197,
+        0.4681,
+        0.0882
+      ],
+      "bounds_m": [
+        [
+          -0.25789,
+          -0.2345,
+          0.0
+        ],
+        [
+          0.26183,
+          0.23356,
+          0.08818
+        ]
+      ],
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collision": {
+        "kind": "none",
+        "blocks": false
+      },
+      "sprite": "zabuton-sage.webp",
+      "variant_group": "zabuton",
+      "variant": "sage",
+      "usage": "walkable / optional seated interaction",
+      "alpha_bbox_px": [
+        32,
+        144,
+        160,
+        212
+      ]
+    },
+    {
+      "id": "zabuton-persimmon",
+      "label": "座布団（柿色）",
+      "collection": "Home Decor | Zabuton - Persimmon",
+      "dimensions_m": [
+        0.5197,
+        0.4681,
+        0.0882
+      ],
+      "bounds_m": [
+        [
+          -0.25789,
+          -0.2345,
+          0.0
+        ],
+        [
+          0.26183,
+          0.23356,
+          0.08818
+        ]
+      ],
+      "origin_m": [
+        0,
+        0,
+        0
+      ],
+      "collision": {
+        "kind": "none",
+        "blocks": false
+      },
+      "sprite": "zabuton-persimmon.webp",
+      "variant_group": "zabuton",
+      "variant": "persimmon",
+      "usage": "walkable / optional seated interaction",
+      "alpha_bbox_px": [
+        32,
+        144,
+        160,
+        212
+      ]
+    }
+  ]
+}
