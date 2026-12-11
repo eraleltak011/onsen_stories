@@ -1,16 +1,13 @@
 // dot's frames for 裏世界: reads each manifest.json and picks the frame for a state's timer.
 // All frames are 192x240 with the foot at [96,211], facing right (mirrored for left).
 export const ANCHOR=[96,211];
-// The casual pack is drawn at this scale next to the town (see hero-pack.js: size/220*199/172).
+// The hero is drawn at the size the town's casual pack has (see hero-pack.js: size/220*199/172).
 export const HERO_K=165/220*199/172;
 
-const Q=typeof location!=='undefined'?new URL(location.href).searchParams:new URLSearchParams();
-// ?hero=2d: dot's 2D pack, every hero motion (guard / walk / run / idle-umbrella-hug / attack1-3 / dodge / hurt / down / getup)
-const TWO_D=['guard','walk','run','idle-umbrella-hug','attack1','attack2','attack3','dodge','hurt','down','getup'];
-export const HERO_2D=Q.get('hero')==='2d';
-const HERO_ANIMS=['guard','run','attack1','attack2','attack3','dodge','hurt','down','getup',...(HERO_2D?['walk','idle-umbrella-hug']:[])];
+// dot's 2D pack: every hero motion, the soft-anime enemies and fox-fire, and the one-shot effects
+const HERO_ANIMS=['guard','walk','run','idle-umbrella-hug','attack1','attack2','attack3','dodge','hurt','down','getup'];
 const ENEMIES=['kageboushi','chouchin','bakegitsune','kitsunebi'];
-// dot's one-shot effects (all 192x240; the impact is anchored at its centre, the rest at the foot)
+// all 192x240; the impact is anchored at its centre, the rest at the foot
 const VFX=['sweep-horizontal','sweep-rise','umbrella-pop','shadow-impact','reaction/dodge-wisp','reaction/landing-dust','reaction/fox-restored-sparks'];
 const sets={vfx:{},hero:{},kageboushi:null,chouchin:null,bakegitsune:null,kitsunebi:null};
 let loading=null;
@@ -24,33 +21,24 @@ async function json(url){const r=await fetch(url);if(!r.ok)throw Error(url+' '+r
 export function loadSprites(){
  loading??=Promise.allSettled([
   ...HERO_ANIMS.map(async a=>{
-   // ?hero=claude uses blender/hero_action.py's frames; ?rig dot's rig preview (guard / run only)
-   const q=Q;
-   const base=HERO_2D&&TWO_D.includes(a)?`./art/hero-2d/${a}/`
-    :q.get('hero')==='claude'?`./art/hero-claude/${a}/`
-    :q.has('rig')&&['guard','run'].includes(a)?`./art/hero-rig-preview/${a}/`:`./art/hero/casual/${a}/`;
-   const m=await json(base+'manifest.json');
+   const base=`./art/hero-2d/${a}/`,m=await json(base+'manifest.json');
    const fr=frames(m.frames,base);
    for(const i of m.hit_frames_1_based??[])if(fr[i-1])fr[i-1].active=true;
    sets.hero[a]={frames:fr,loop:!!m.loop};
   }),
   ...ENEMIES.map(async id=>{
-   // ?hero=2d: dot's soft-anime enemies (key poses plus motion sequences) and fox-fire
-   const anime=HERO_2D;
-   const base=anime?`./art/urasekai/enemies-anime/${id}/`:`./art/urasekai/enemies/${id}/`,m=await json(base+'manifest.json'),anims={};
+   const base=`./art/urasekai/enemies-anime/${id}/`,m=await json(base+'manifest.json'),anims={};
    for(const [name,a] of Object.entries(m.animations)){
     const fr=frames(a.frames,base);
-    const hits=m.attacks?.[name]?.active_frames??(m.attack?.pose===name?m.attack.active_frames:[]);
-    for(const i of hits??[])if(fr[i-1])fr[i-1].active=true;
-    if(m.projectile?.pose===name&&fr[m.projectile.spawn_frame-1])fr[m.projectile.spawn_frame-1].active=true;
+    for(const i of m.attacks?.[name]?.active_frames??[])if(fr[i-1])fr[i-1].active=true;
     anims[name]={frames:fr,loop:!!a.loop};
    }
-   sets[id]={anims,scale:m.suggested_draw_scale_relative_to_hero??m.recommended_draw_scale_relative_to_hero??1,meta:m,anime};
+   sets[id]={anims,scale:m.recommended_draw_scale_relative_to_hero??1};
   }),
-  ...(HERO_2D?VFX.map(async id=>{
+  ...VFX.map(async id=>{
    const base=`./art/urasekai/vfx-soft-anime/${id}/`,m=await json(base+'manifest.json');
-   sets.vfx[id.split('/').pop()]={frames:frames(m.frames,base),loop:false,anchor:m.anchor_px??ANCHOR,meta:m};
-  }):[])
+   sets.vfx[id.split('/').pop()]={frames:frames(m.frames,base),loop:false,anchor:m.anchor_px??ANCHOR};
+  })
  ]);
  return loading;
 }
@@ -60,7 +48,6 @@ export const heroAnim=name=>sets.hero[name]??null;
 export const enemyAnim=(id,name)=>sets[id]?.anims[name]??null;
 export const enemyScale=id=>sets[id]?.scale??1;
 export const vfxAnim=id=>sets.vfx[id]??null;
-export const enemyIsAnime=id=>!!sets[id]?.anime;
 
 // A looping or once-through animation at its own pace.
 export function playAt(anim,ms,{speed=1}={}){

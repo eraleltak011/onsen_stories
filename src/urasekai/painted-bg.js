@@ -1,5 +1,5 @@
 // 裏世界の路地, painted to sit with dot's 2D hero pack: warm brown ink lines, flat fills with one
-// soft shade, a storybook dusk. Used with ?hero=2d (add &bg=clay to keep the clay street).
+// soft shade, a storybook dusk.
 // Everything is drawn once into canvases; render.js scrolls them and adds the live glows.
 import {seeded} from './combat.js';
 
