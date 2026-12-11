@@ -15,6 +15,17 @@ export async function loadFolkArt(loadImage){
  await Promise.all(Object.keys(parts.wear).flatMap(wear=>WALK_VIEWS.map(async view=>{
   try{art[`walk-${wear}-${view}`]=await loadImage(`${source}walk/${wear}-${view}.webp`);}catch{/* keep the parts */}
  })));
+ // dot's clay townsfolk (townfolk-clay/): whole drawn people that replace the parts for the seven residents
+ try{
+  const manifest=await (await fetch('./art/townfolk-clay/manifest.json')).json();
+  art.clay={};
+  await Promise.all(Object.entries(manifest.people).map(async([id,person])=>{
+   try{
+    const sheet=async key=>person[key]?{image:await loadImage('./art/townfolk-clay/'+person[key].image),actions:person[key].actions}:null;
+    art.clay[id]={idle:{image:await loadImage('./art/townfolk-clay/'+person.image),frames:person.frames},walk:await sheet('walk'),gesture:await sheet('gesture'),breath:await sheet('breath').catch(()=>null)};
+   }catch{/* this one keeps the parts */}
+  }));
+ }catch{/* no clay pack: everyone keeps the parts */}
  return art;
 }
 // Walk sheets: four steps across (145/120/145/120 ms of a 530 ms stride), one row per skin;
@@ -49,6 +60,27 @@ function drawWalking(g,art,look,view,phase){
  else{layer('hair-'+look.hair);layer('skin-'+look.skin);layer(view==='back'?'back-'+look.hair:'face-'+look.face);}
  g.restore();
  return true;
+}
+// A clay resident's cell for this moment: gesture (front/right only, played once over p), walk, breath, idle.
+export function clayCell(clay,{view,moving=false,gait=0,ms=0,gesture=null}){
+ const dir=view==='profile'?'right':view;
+ const timed=(frames,t)=>{for(const f of frames){if(t<f.duration_ms)return f;t-=f.duration_ms;}return frames.at(-1);};
+ const frames=a=>a?.frames;
+ if(moving&&clay.walk?.actions[dir]){
+  const f=clay.walk.actions[dir].frames[walkCell(gait)];
+  return {image:clay.walk.image,rect:f.rect_px};
+ }
+ const g=frames(clay.gesture?.actions[dir]);
+ if(!moving&&gesture&&g&&gesture.p>=0&&gesture.p<1){
+  const total=g.reduce((n,f)=>n+f.duration_ms,0);
+  return {image:clay.gesture.image,rect:timed(g,gesture.p*total).rect_px};
+ }
+ const b=frames(clay.breath?.actions[dir]);
+ if(!moving&&b){
+  const total=b.reduce((n,f)=>n+f.duration_ms,0);
+  return {image:clay.breath.image,rect:timed(b,((ms%total)+total)%total).rect_px};
+ }
+ return {image:clay.idle.image,rect:clay.idle.frames[dir].rect};
 }
 export function drawFolkParts(g,art,recipe,{back=false,moving=false,phase=0}={}){
  const look=appearance(recipe);
@@ -94,7 +126,8 @@ export function drawProfileParts(g,art,recipe,{moving=false,phase=0}={}){
 // resident-gestures prop ids -> dot's sprites (64x80, held at [32,35], 1px = 1 sprite px)
 export const FOLK_PROPS={bag:'shopping-bag',ramune:'ramune',clipboard:'circular-board',memo:'shopping-memo'};
 // Draws a gesture's prop from dot's sprites where the drawn one used to sit; false if there is none.
-export function drawFolkProp(g,art,look,pose,{x,y,size,face='down',night=false}){
+export function drawFolkProp(g,art,look,pose,{x,y,size,face='down',night=false,who}){
+ if(art?.clay?.[who])return true; // the clay sheets carry their own props and hands
  const id=FOLK_PROPS[pose?.spec?.prop],prop=id&&art?.['gp-'+id];
  if(!prop||pose.alpha<=.015)return !!prop;
  const fingers=art['gp-'+id+'-fingers-'+appearance(look).skin];
@@ -109,8 +142,16 @@ export function drawFolkProp(g,art,look,pose,{x,y,size,face='down',night=false})
  g.restore();
  return true;
 }
-export function drawTownfolk(g,art,look,{x,y,size,face='down',night=false,moving=false,gait=0,lean=0,compress=0}){
- const scale=size/220,view=folkView(face);
+export function drawTownfolk(g,art,look,{x,y,size,face='down',night=false,moving=false,gait=0,lean=0,compress=0,who,ms=0,gesture=null}){
+ const scale=size/220,view=folkView(face),clay=art?.clay?.[who];
+ if(clay){
+  // drawn at the cell's own proportions: no lean/squash or part reshaping on top
+  const {image,rect}=clayCell(clay,{view,moving,gait,ms,gesture});
+  g.save();g.translate(x,y);g.scale(scale*(face==='left'?-1:1),scale);
+  if(night)g.filter='brightness(.83) saturate(.9)';
+  g.drawImage(image,rect[0],rect[1],rect[2],rect[3],-80,-214,rect[2],rect[3]);
+  g.restore();return;
+ }
  g.save();
  g.translate(x,y);g.scale(scale*(face==='left'?-1:1),scale*(1+compress));
  const walking=moving&&art[`walk-${appearance(look).wear}-${view==='profile'?'right':view}`];

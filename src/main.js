@@ -147,9 +147,9 @@ const errands=createErrands(journalStorage),updateJournal=mountErrandJournal(jou
 const people=mountPeople($('#people'),{cast,roaming:townfolk,areas:AREA_GROUPS,go:goShortcut,storage:journalStorage,
  paintPortraits(entries){ensureParts().then(art=>{
   if(!art)return;
-  for(const {canvas,look} of entries){
+  for(const {canvas,look,id} of entries){
    const portrait=canvas.getContext('2d');if(!portrait)continue;
-   drawTownfolk(portrait,art,look,{x:80,y:214,size:220});canvas.hidden=false;
+   drawTownfolk(portrait,art,look,{x:80,y:214,size:220,who:id});canvas.hidden=false;
   }
  });}
 });
@@ -1203,8 +1203,8 @@ function paintFolk(guest,x,y,ms){
  sh.addColorStop(0,'#46302366');sh.addColorStop(1,'#46302300');
  g.fillStyle=sh;ellipse(x,y+1,radius,radius*.36);g.fill();
  const gesture=motionFor(guest.bio.id,ms,{walking:!!guest.walk,onlyManual:true,rest:guest.gestureAt});
- drawTownfolk(g,folkArt,guest.bio.look,{x,y,size,face:guest.facing,night:tone==='night',moving:!!guest.walk,gait:guest.gait,lean:gesture?.lean??0,compress:gesture?.compress??0});
- if(drawFolkProp(g,folkArt,guest.bio.look,gesture,{x,y,size,face:guest.facing,night:tone==='night'}))return;
+ drawTownfolk(g,folkArt,guest.bio.look,{x,y,size,face:guest.facing,night:tone==='night',moving:!!guest.walk,gait:guest.gait,lean:gesture?.lean??0,compress:gesture?.compress??0,who:guest.bio.id,ms,gesture});
+ if(drawFolkProp(g,folkArt,guest.bio.look,gesture,{x,y,size,face:guest.facing,night:tone==='night',who:guest.bio.id}))return;
  g.save();g.translate(x,y);if(tone==='night')g.filter='brightness(.83) saturate(.9)';
  paintGestureProp(g,gesture,{scale:size/220,flip:guest.facing==='left'?-1:1});g.restore();
 }

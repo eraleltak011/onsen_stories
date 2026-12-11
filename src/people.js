@@ -87,7 +87,7 @@ export function mountPeople(host,{cast={},areas=[],roaming={},go=()=>{},paintPor
    img.addEventListener('error',()=>{img.hidden=true;});img.src=person.art;portrait.append(img);
   }else if(person.look&&paintPortraits){
    const canvas=make('canvas','people__image');canvas.width=160;canvas.height=220;canvas.hidden=true;
-   portrait.append(canvas);canvases.push({canvas,look:person.look});
+   portrait.append(canvas);canvases.push({canvas,look:person.look,id:person.id});
   }
   const text=make('div','people__identity'),name=make('strong','people__name',person.name);
   const detail=make('div','people__location'),place=make('span','people__place',person.location),here=make('small','people__here','現在地');
