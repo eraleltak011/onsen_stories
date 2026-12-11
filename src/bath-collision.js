@@ -9,7 +9,7 @@ const directions={
 };
 export const isBathCollisionRoom=room=>Object.hasOwn(directions,room);
 export const bathThresholdDirection=(room,id)=>directions[room]?.[id]??null;
-const openings={
+export const openings={
  entry:{noren:[.395,.205,.605,.509],entry:[.405,.895,.596,.949]},
  hallway:{
   'outdoor-door':[.145,.34,.246,.545],'changing-door':[.338,.34,.441,.545],

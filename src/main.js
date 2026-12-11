@@ -118,7 +118,7 @@ const heroMotion=createVisitorMotion(),propState=createPropState(),propButton=$(
 const life=createLife(),lifeButton=$('#life-use');
 if(import.meta.env.DEV)window.__life=life; // to place the bench seats by eye
 // DEV: walk the rooms from the console and read where cells land on the plate (door and hit-box checks)
-if(import.meta.env.DEV)window.__stage={go:slug=>switchRoom(slug,{fresh:true}),xy:c=>xy(c),get map(){return m;},get room(){return activeRoom;},get size(){return [W,H];}};
+if(import.meta.env.DEV)window.__stage={go:slug=>switchRoom(slug,{fresh:true}),enter:(slug,arrive)=>switchRoom(slug,{arrive,fresh:true,walkThrough:true}),get face(){return face;},get cell(){return cell;},doorFace:id=>{const s=m.spots.find(x=>x.id===id);return s&&(isBathCollisionRoom(activeRoom)?bathThresholdDirection(activeRoom,id):null)||doorDirection(s);},exitDir:id=>exitDirection(m,m.spots.find(x=>x.id===id)),xy:c=>xy(c),get map(){return m;},get room(){return activeRoom;},get size(){return [W,H];}};
 const funState=createFacilityState(),funButton=$('#facility-use'),journey=$('#bus-journey'),busButton=$('#bus-board');
 const stationCard=$('#station-card'),busStrip=$('#bus-strip');let riding=false;
 const initialBound=new URL(location.href).searchParams.get('bound');let busBound=initialBound==='town'?'town':'station',busRequested=false;
@@ -618,6 +618,7 @@ function doorDirection(spot){
  if(!spot||!m)return null;
  const [c,r]=spot.at;
  if(isSide(activeRoom))return faceToward(spot);
+ if(spot.out)return spot.out;
  if(r>=m.rows-1||r<=0||c<=0||c>=m.cols-1||!spot.hit)return exitDirection(m,spot);
  return (spot.hit[1]+spot.hit[3])/2*H<xy(cell)[1]?'up':'down';
 }
@@ -1396,7 +1397,8 @@ function landingDirection(arrive=null){
  const [x,y]=cell,cx=(m.cols-1)*.5,cy=(m.rows-1)*.5;
  // step away from the door you came through, when that way is open; in the bath rooms you
  // land a tile inside it, so the door is found by the id you arrived through
- const door=m.spots.find(s=>same(s.at,cell)&&(s.room||s.hit))??m.spots.find(s=>s.id===arrive);
+ // (only a real door or a spot that says which way it leads: an arrival mat in a shop is neither)
+ const door=m.spots.find(s=>same(s.at,cell)&&(s.room||s.hit))??m.spots.find(s=>s.id===arrive&&(s.room||s.hit||s.out||bathThresholdDirection(activeRoom,s.id)));
  const out=door&&(bathThresholdDirection(activeRoom,door.id)??doorDirection(door));
  const back=out&&OPPOSITE[out];
  if(back&&!same(door.at,cell))return back; // already a step inside: walk on in, away from it

@@ -20,3 +20,11 @@ test('every door in every map has an exit direction',()=>{
   for(const s of m.spots.filter(s=>s.room))assert.ok(['up','down','left','right'].includes(exitDirection(m,s)),f+':'+s.id);
  }
 });
+test('a spot can say which way it leads when the grid cannot',async()=>{
+ const {exitDirection:exit}=await import('../src/walk-portals.js');
+ const map={cols:66,rows:23};
+ assert.equal(exit(map,{at:[63,11]}),'up');
+ assert.equal(exit(map,{at:[63,11],out:'down'}),'down');
+ const town=JSON.parse((await import('node:fs')).readFileSync('public/maps/town.json','utf8'));
+ for(const id of ['home-lane','from-home'])assert.equal(exit(town,town.spots.find(s=>s.id===id)),'down',id);
+});

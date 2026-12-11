@@ -22,6 +22,7 @@ export function walkPortalAt(room,spots,cell,rooms){
 // lead down, back-row doors up, side doors left/right. Interior doors (stairwells, escalators) are
 // set into the back of the floor, so they lead up.
 export function exitDirection(map,spot){
+ if(spot.out)return spot.out; // a map can say which way a door leads when the grid can't (a lane off the pavement)
  const [c,r]=spot.at;
  if(r>=map.rows-1)return 'down';
  if(r<=0)return 'up';
