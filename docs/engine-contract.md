@@ -171,5 +171,15 @@ talk.done        // 終わったら true
 |---|---|---|
 | `home.coat` | `'teal'`（ない＝山吹色） | `src/home-life.js` |
 | `home.pocket-money` | `true` | `src/home-life.js` |
+| `story.errands` | お使いの進み具合（JSON 文字列） | `src/errands.js`（`src/engine/save-bridge.js` 経由） |
+| `story.lost-mitten.step` | 0〜3 | `src/lost-and-found.js`（同上） |
+| `met.<人物id>` | `true` | `src/people.js`（同上） |
+| `save.adopted.<旧キー>` | `true` | 旧 localStorage を一度だけ取り込んだ印 |
+| `day.count` | 何日目か（なし＝1日目） | `src/economy.js`（家で夜に寝ると進む） |
+| `day.helped` | 番台を手伝った日 | `src/economy.js` |
+| `visit.bath-paid` | 今回の入浴料を払った | `src/economy.js`（町へ出ると消える） |
+| `bath.tab` | 番台のツケ（円） | `src/economy.js` |
+| `reward.<key>` | お礼を受け取った | `src/economy.js` |
+| `friend.<住人id>` | 好物をおすそわけした | `src/gifts.js` |
 
-古い保存データの `konetsuchi.home.v1` は、最初の起動時にここへ引き継ぎます。手袋の話（`konetsuchi.lost-mitten.v1`）などは、会話の仕組みと一緒に②で移します。
+古い保存データの `konetsuchi.home.v1` は、最初の起動時にここへ引き継ぎます。お使い・手袋の話・人物帖の古いキーは `src/engine/save-bridge.js` が最初に読んだときに一度だけ引き継ぎ、古いキーは消します。写真帖（画像）だけは今も `konetsuchi-fieldnotes-v1` に別に保存しています。

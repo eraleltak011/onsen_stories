@@ -57,6 +57,11 @@ import {outfitFrame,outfitKeys} from './outfit-pack.js';
 import {createSamples} from './sample-sound.js';
 import {createGameState} from './engine/game-state.js';
 import {ITEMS} from './engine/items.js';
+import {createSaveBridge} from './engine/save-bridge.js';
+import {payBath,leaveBathhouse,payForLife,payVending,helpCounter,helpedToday,reward,checkout,nextDay} from './economy.js';
+import {mountWallet,mountPocket} from './pocket.js';
+import {folkLine,giftFor,giveGift} from './gifts.js';
+import './pocket.css';
 import {outfitFor,drawCasual} from './outfit.js';
 import {prepareBusPanes,paintBusPanes} from './bus-windows.js';
 import {AREA_GROUPS,mountAreaPicker} from './area-picker.js';
@@ -96,7 +101,7 @@ const homeLife=createHomeLife(gameState);
 gameState.subscribe(change=>{if(change.type==='wallet'||change.type==='load'||change.type==='reset')queueMicrotask(refreshHome);});
 const debug=new URLSearchParams(location.search).has('debug');
 if(debug){window.konetsuchi=Object.freeze({state:gameState,items:ITEMS});document.body.dataset.debug='true';}
-const homeWallet=$('#home-wallet');
+const homeWallet=$('#home-wallet'),renderWallet=mountWallet(homeWallet,gameState);
 const music=mountStrollMusic($('#bgm-toggle')),roadside=mountRoadside();
 // Street sounds (canal, swings, the passing car) follow the BGM switch; this click is the gesture that may start audio.
 const homeSounds=createSamples('./audio/hero/home-customization/'); // drawer, clothes, furniture, lamp
@@ -143,7 +148,10 @@ let actor=null,actorImage=null,talkTarget=null,greetingAt=-Infinity;
 const chat=$('#cast-chat'),talkButton=$('#cast-talk');
 const dialogueArt=mountDialogueArt({doc:document,chat,img:$('#cast-portrait'),toggle:$('#portrait-swap')});
 const questButton=$('#cast-quest'),questCue=$('#cast-cue'),journalHost=$('#errand-book'),questProp=$('#errand-prop');
-let journalStorage;try{journalStorage=localStorage;}catch{}
+let legacyStorage=null;try{legacyStorage=localStorage;}catch{}
+// errands, the lost mitten and the people notebook keep their progress in the one game save
+const journalStorage=createSaveBridge(gameState,legacyStorage);
+const pocket=mountPocket($('#pocket'),gameState,{onUse(r){reportInspection(r.line,'持ち物');heroMotion.trigger('cheer');}});
 const errands=createErrands(journalStorage),updateJournal=mountErrandJournal(journalHost,errands,guideErrand);
 const people=mountPeople($('#people'),{cast,roaming:townfolk,areas:AREA_GROUPS,go:goShortcut,storage:journalStorage,
  paintPortraits(entries){ensureParts().then(art=>{
@@ -226,7 +234,8 @@ folkTalk.addEventListener('click',()=>{const p=currentFolk();if(p)openFolk(p);})
 function openFolk(p){
  closeChat();inspection.close();folkChatId=p.bio.id;people.meet(p.bio.id);
  $('#folk-name').textContent=p.bio.name;
- $('#folk-line').textContent=tone==='night'?p.bio.nightLine:p.bio.line;
+ $('#folk-line').textContent=folkLine(gameState,p.bio,tone);
+ syncFolkGift(p.bio.id);
  folkChat.hidden=false;revealStageDialogue();gestureLabel(folkGesture,p.bio.id);playGesture(p.bio.id);refreshFolk();
  const dx=p.cell[0]-cell[0],dy=p.cell[1]-cell[1];
  const f=isSide(activeRoom)?(dx<0?'left':'right'):Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
@@ -327,7 +336,8 @@ function refreshPassage(){
 }
 function applyErrand(context,inChat=false){
  const result=errands.advance(context);if(!result)return;
- const text=result.line+(result.stamp?` 「${result.stamp}」を手帳に押しました。`:'');
+ const paid=result.stamp?reward(gameState,'errand.'+result.id):null;
+ const text=result.line+(result.stamp?` 「${result.stamp}」を手帳に押しました。`:'')+(paid?' '+paid.line:'');
  updateJournal();needsPaint=true;
  if(inChat){
   questCue.textContent=text;questCue.hidden=false;
@@ -381,6 +391,7 @@ function commitLost(answer){
  if(!result.line)return;
  $('#cast-line').textContent=result.line;
  if(result.changed){
+  if(result.done){const paid=reward(gameState,'lost-mitten');if(paid)$('#cast-line').textContent+=' '+paid.line;}
   renderLost();syncLostConversation(actor);dialogueArt.expression();
   $('#cast-close').focus({preventScroll:true});
   if(result.done)heroMotion.trigger('cheer');
@@ -413,6 +424,7 @@ function speak(who){
  questCue.hidden=true;
  const q=errands.nextAt({room:activeRoom,actor:who.id});
  questButton.hidden=!q;if(q)questButton.textContent=q.next.button;
+ syncCounterJob(who);
  chat.hidden=false;document.body.dataset.speaker=who.id;syncLostConversation(who);revealStageDialogue();gestureLabel(castGesture,who.id);playGesture(who.id);
 }
 function talkTo(){
@@ -422,6 +434,30 @@ function talkTo(){
  if(target)choose(target,null,actor);
 }
 talkButton.addEventListener('click',talkTo);
+// 番台のお手伝い: once a day the keeper pays a little for folding towels
+const jobButton=$('#cast-job');
+function syncCounterJob(who){
+ jobButton.hidden=!(who?.id==='keeper'&&activeRoom==='entry');
+ if(!jobButton.hidden){jobButton.textContent=helpedToday(gameState)?'お手伝いは済んだ':'タオルたたみを手伝う';jobButton.disabled=helpedToday(gameState);}
+}
+jobButton.addEventListener('click',()=>{
+ if(chat.hidden||!actor||actor.id!=='keeper'||!beside(actor,cell))return;
+ const r=helpCounter(gameState);$('#cast-line').textContent=r.message;
+ if(r.ok){heroMotion.trigger('cheer');dialogueArt.expression();}
+ syncCounterJob(actor);$('#cast-close').focus({preventScroll:true});needsPaint=true;
+});
+// おすそわけ: hand a townsperson their favourite from the bag
+const folkGift=$('#folk-gift');
+function syncFolkGift(id){
+ const offer=giftFor(gameState,id);folkGift.hidden=!offer;
+ if(offer)folkGift.textContent=offer.label;
+}
+folkGift.addEventListener('click',()=>{
+ if(folkChat.hidden||!folkChatId)return;
+ const r=giveGift(gameState,folkChatId);if(!r)return;
+ $('#folk-line').textContent=r.line;playGesture(folkChatId);syncFolkGift(folkChatId);
+ $('#folk-close').focus({preventScroll:true});
+});
 $('#cast-close').addEventListener('click',()=>closeChat());
 
 function actionAvailable(id){
@@ -725,6 +761,7 @@ function examine(fromMarker=false){
  const spot=nearbyInspection();
  if(!spot)return;
  const result=useHomeSpot(activeRoom,spot,homeLife,tone);
+ if(result?.tone==='day'&&tone==='night'){const d=nextDay(gameState);result.message+=`（${d}日目）`;}
  if(result?.tone)setTone(result.tone);
  if(result){refreshHome();needsPaint=true;}
  if(result?.sound)homeSounds.play(result.sound);
@@ -737,7 +774,14 @@ function examine(fromMarker=false){
 inspectButton.addEventListener('click',examine);
 function marketAt(){return !loading&&!segment&&m?marketAction(m,cell,marketState):null;}
 function useMarket(){
- const result=applyMarketAction(marketState,marketAt());
+ const a=marketAt();
+ if(a?.kind==='wrap'&&!a.disabled){
+  const bill=checkout(gameState,[...marketState.picked]);
+  if(!bill.ok){if(bill.message)reportInspection(bill.message,'お会計');return;}
+  applyMarketAction(marketState,a);
+  reportInspection(bill.message+' 持ち物に入れた。','お会計');needsPaint=true;heroMotion.trigger('cheer');refreshExtras();return;
+ }
+ const result=applyMarketAction(marketState,a);
  if(!result.changed)return;
  reportInspection(result.message,'買いものかご');needsPaint=true;
  if(marketState.wrapped)heroMotion.trigger('cheer');
@@ -780,8 +824,11 @@ function lifeHere(){
 }
 function useLife(){
  const a=lifeHere();if(!a)return;
- const text=life.act&&life.act.id===a.id&&(life.act.hold||life.act.exit!=null)?stopLife(life,life.act.exit!=null?null:performance.now()):startLife(life,a,performance.now());
- if(text)reportInspection(text,a.label);
+ const stopping=life.act&&life.act.id===a.id&&(life.act.hold||life.act.exit!=null);
+ let bill=null;
+ if(!stopping&&!life.act){bill=payForLife(gameState,a.id);if(!bill.ok){reportInspection(bill.message,a.label);return;}}
+ const text=stopping?stopLife(life,life.act.exit!=null?null:performance.now()):startLife(life,a,performance.now());
+ if(text)reportInspection((bill?.message?bill.message+' ':'')+text,a.label);
  if(life.act)document.body.dataset.life=life.act.id;else delete document.body.dataset.life;
  needsPaint=true;
 }
@@ -801,7 +848,9 @@ function useFun(){
  }
 }
 function useRoad(){
- const p=roadAt(),text=roadmapAction(roadState,p,performance.now());
+ const p=roadAt(),now=performance.now();
+ if(p?.id==='vending'&&now-roadState.vendAt>=900){const bill=payVending(gameState);if(!bill.ok){reportInspection(bill.message,p.label);return;}}
+ const text=roadmapAction(roadState,p,now);
  if(!text)return;
  live.textContent=text;note.textContent=text;needsPaint=true;
  if(p.id==='bus-stop'){
@@ -813,8 +862,7 @@ function useRoad(){
  }else{reportInspection(text,p?.label??'自動販売機');heroMotion.trigger('cheer');document.body.dataset.road='vending';}
 }
 function refreshHome(){
- homeWallet.hidden=activeRoom!=='home';
- if(!homeWallet.hidden){const text='財布　'+homeLife.yen.toLocaleString('ja-JP')+' 円';if(homeWallet.textContent!==text)homeWallet.textContent=text;}
+ renderWallet();
  document.body.dataset.coat=outfitFor(activeRoom)==='casual'?homeLife.coat:'bathwear';
 }
 function refreshExtras(){
@@ -945,7 +993,7 @@ function bind(){
  action.addEventListener('click',touchWater);
  propButton.addEventListener('click',useProp);wardrobeButton.addEventListener('click',useWardrobe);
  doorButton.addEventListener('click',goDoor);marketButton.addEventListener('click',useMarket);roadButton.addEventListener('click',useRoad);
- mountToriiGate(toriiButton,{stage:$('#stage'),state:gameState,clean,onReturn(){needsPaint=true;canvas.focus?.({preventScroll:true});}});
+ mountToriiGate(toriiButton,{stage:$('#stage'),state:gameState,clean,onReturn({cleared}={}){const paid=cleared?reward(gameState,'urasekai.first-clear'):null;if(paid)reportInspection(paid.line,'お稲荷さん');needsPaint=true;canvas.focus?.({preventScroll:true});}});
  $('#bus-close').addEventListener('click',()=>{closeBus();if(!roadButton.hidden)roadButton.focus({preventScroll:true});});
  busButton.addEventListener('click',()=>ride('station'));funButton.addEventListener('click',useFun);
  $('#station-close').addEventListener('click',()=>{closeBus();if(!funButton.hidden)funButton.focus({preventScroll:true});});
@@ -1482,7 +1530,10 @@ async function switchRoom(input,{arrive=null,fresh=false,walkThrough=false}={}){
   delete document.body.dataset.neighborhoodEvent;
   if(slug==='bus'&&!riding)document.body.dataset.bus=busRequested?'requested':'aboard';
   if(slug!=='bus'&&document.body.dataset.bus!=='alighting')delete document.body.dataset.bus;
-  document.body.dataset.room=slug;document.body.dataset.outfit=outfitFor(slug);refreshHome();
+  document.body.dataset.room=slug;document.body.dataset.outfit=outfitFor(slug);
+  if(slug==='town')leaveBathhouse(gameState);
+  if(slug==='changing'){const fee=payBath(gameState);if(fee){note.textContent=live.textContent=fee.message;inspection.show(fee.message,{title:'番台'});}}
+  refreshHome();
   document.body.dataset.cell=cell.join(',');
   document.body.dataset.moving='false';delete document.body.dataset.destination;delete document.body.dataset.touched;
   const u=new URL(location.href);if(slug==='town')u.searchParams.delete('room');else u.searchParams.set('room',slug);

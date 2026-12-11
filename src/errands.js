@@ -37,7 +37,7 @@ export function createErrands(storage){
   if(!q)return null;
   done[q.id]++;
   try{storage?.setItem(ERRAND_KEY,JSON.stringify(done));}catch{}
-  return {title:q.title,line:q.next.line,stamp:done[q.id]===q.steps.length?q.stamp:null};
+  return {id:q.id,title:q.title,line:q.next.line,stamp:done[q.id]===q.steps.length?q.stamp:null};
  }
  return {list,nextAt,advance};
 }

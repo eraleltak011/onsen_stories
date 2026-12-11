@@ -1,20 +1,26 @@
-// Make-believe basket: no prices, purchases, or persistence beyond this play session.
+// The supermarket basket. Picking is free; the checkout is paid from the wallet in main.js
+// (economy.checkout), and the goods go into the bag (the game's inventory).
+import {itemById} from './engine/items.js';
+const price=id=>itemById(id)?.price??0;
 const goods=Object.freeze({produce:{id:'produce',label:'旬の野菜'},bread:{id:'bread',label:'丸パン'},milk:{id:'milk',label:'びんの牛乳'}});
 export const createMarketState=()=>({picked:new Set(),wrapped:false});
 export function marketBasket(state){
  const items=Object.values(goods).filter(x=>state.picked.has(x.id)),count=items.length,
- names=items.map(x=>x.label).join('・');
- return {items,count,wrapped:state.wrapped,label:state.wrapped?'紙袋：'+names:count?'かご：'+names:'かごは空っぽ'};
+ names=items.map(x=>x.label).join('・'),total=items.reduce((n,x)=>n+price(x.id),0);
+ return {items,count,wrapped:state.wrapped,total,label:state.wrapped?'紙袋：'+names:count?'かご：'+names+'（'+total+'円）':'かごは空っぽ'};
 }
 export function marketAction(map,cell,state){
  if(map?.id!=='market'||!cell)return null;
  const spots=map.spots.filter(p=>(p.id==='checkout'||Object.hasOwn(goods,p.id))&&Math.abs(p.at[0]-cell[0])+Math.abs(p.at[1]-cell[1])<=1);
  const here=spots.find(p=>p.at[0]===cell[0]&&p.at[1]===cell[1])??spots.find(p=>p.id==='checkout')??spots[0];
  if(!here)return null;
- if(here.id==='checkout')return state.wrapped?{kind:'reset',id:'checkout',label:'もう一度えらぶ',disabled:false}:{kind:'wrap',id:'checkout',label:'紙袋に包んでもらう',disabled:state.picked.size===0};
+ if(here.id==='checkout'){
+  const total=[...state.picked].reduce((n,id)=>n+price(id),0);
+  return state.wrapped?{kind:'reset',id:'checkout',label:'もう一度えらぶ',disabled:false}:{kind:'wrap',id:'checkout',label:state.picked.size?'お会計（'+total+'円）':'お会計',total,disabled:state.picked.size===0};
+ }
  if(state.wrapped)return null;
  const g=goods[here.id],picked=state.picked.has(g.id);
- return {kind:picked?'remove':'add',id:g.id,label:g.label+(picked?'をかごから戻す':'をかごに入れる'),disabled:false};
+ return {kind:picked?'remove':'add',id:g.id,label:g.label+(picked?'をかごから戻す':'（'+price(g.id)+'円）をかごに入れる'),disabled:false};
 }
 export function applyMarketAction(state,action){
  const no={changed:false,message:''};

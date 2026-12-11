@@ -1,0 +1,19 @@
+/* 財布 chip on the stage, the +/- flash, and the 財布と持ち物 page in the notebook */
+body[data-urasekai=on] .home-wallet,body[data-urasekai=on] .wallet-delta{display:none}
+.wallet-delta{position:absolute;top:36px;left:14px;margin:0;font-size:.8rem;font-weight:800;pointer-events:none;text-shadow:0 1px 2px #2a1b14;animation:wallet-rise 1.6s ease-out forwards}
+.wallet-delta[data-sign=plus]{color:#d8f2b0}.wallet-delta[data-sign=minus]{color:#ffd0a8}
+@keyframes wallet-rise{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){.wallet-delta{animation:none}}
+.pocket{margin:10px 0 0;border:1px solid #af8865;border-radius:12px;background:#4d3a30;color:#ffe9cb}
+.pocket-summary{cursor:pointer;padding:10px 12px;min-height:44px;list-style-position:inside}
+.pocket-caption{font-size:.91rem}.pocket-brief{font-size:.74rem;margin-inline-start:9px;color:#e8d1a9}
+.pocket-body{border-top:1px solid #907254;padding:9px 11px 12px}
+.pocket-facts{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:0 0 8px;font-size:.81rem}.pocket-facts dt{color:#d9bf9f}.pocket-facts dd{margin:0}
+.pocket-list{display:grid;gap:7px;padding:0;margin:0 0 8px;list-style:none}
+.pocket-item{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:7px 8px;border:1px solid #a68668;border-radius:9px;background:#5b4335}
+.pocket-item__head{display:flex;gap:8px;align-items:baseline;font-size:.86rem}.pocket-count{color:#ecd1aa;font-size:.76rem}
+.pocket-note{grid-column:1;margin:0;color:#ead8c0;font-size:.76rem;line-height:1.45}
+.pocket-use{grid-column:2;grid-row:1/span 2;min-height:40px;background:#e9ca92;border-color:#f0d49f;color:#392b24}
+.pocket-empty,.pocket-tips{margin:0;color:#e2cdb2;font-size:.78rem;line-height:1.5}.pocket-tips{margin-top:6px;color:#cdb497}
+#folk-gift:not([hidden]),#cast-job:not([hidden]){background:#e9ca92;border-color:#f0d49f;color:#392b24;min-height:42px;font-weight:700}
+#cast-job:disabled{background:#6b5040;color:#e7d3bb;border-color:#a08064}
