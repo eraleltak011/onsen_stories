@@ -1344,7 +1344,9 @@ function frame(ms){
  const crowdMoving=folkArt&&tickCrowd(crowd,dt,{tone,avoid:[cell,segment?.to],paused:reduce.matches||!ambientMotion,chatId:folkChatId??folkTarget,now:ambientClock/1000});
  if(crowd){const trace=crowd.people.map(p=>p.bio.id+':'+p.cell.join(',')+(p.walk?'*':'')).join('|');if(document.body.dataset.townfolk!==trace)document.body.dataset.townfolk=trace;const profiles=crowd.people.map(p=>p.bio.id+':'+folkView(p.facing)).join('|');if(document.body.dataset.folkViews!==profiles)document.body.dataset.folkViews=profiles;}
  const ended=tickLife(life,ms);
- if(ended){needsPaint=true;delete document.body.dataset.life;if(ended.id==='ramune'){roadState.cider=false;refreshExtras();}}
+ if(ended){needsPaint=true;delete document.body.dataset.life;
+  if(ended.plan?.at(-1)?.turn)face=face==='left'?'right':'left'; // they finish facing the way they turned
+  if(ended.id==='ramune'){roadState.cider=false;refreshExtras();}}
  heroMotion.update(dt,{moving:Boolean(segment),reduced:reduce.matches,active:ambientMotion&&outfitFor(activeRoom)==='bathwear'});
  refreshProps();refreshExtras();action.disabled=!waterAt();tapButton.hidden=!nearTap();
  if(actor&&actorImage)talkButton.disabled=loading;

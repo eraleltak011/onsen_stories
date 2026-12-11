@@ -29,9 +29,9 @@ export const LIFE=Object.freeze([
   lines:['じわじわと汗がにじんでくる。砂時計の砂はまだ半分。','熱い空気を、ゆっくり吸って、吐く。'],end:'外の空気が、すうっと気持ちいい。'},
  {id:'sauna-side',sit:[84,-30],room:'sauna',spot:'side-bench',kind:'sauna',outfit:'towel',hold:true,label:'腰掛けで汗をかく',stop:'サウナを出る',plan:'sauna',
   lines:['ストーブの石が、ちりちりと鳴っている。'],end:'外の空気が、すうっと気持ちいい。'},
- {id:'milk-lounge',room:'lounge',spot:'milk',kind:'milk',ms:3400,label:'牛乳を飲む',plan:'once',art:{work:'milk-stand-work',casual:'milk-stand-casual'}, // at the fridge: dot's standing drink
+ {id:'milk-lounge',room:'lounge',spot:'milk',kind:'milk',ms:3400,label:'牛乳を飲む',plan:'drink',art:{work:'milk-stand-work',casual:'milk-stand-casual'}, // at the fridge: dot's standing drink
   lines:['腰に手を当てて、ごく、ごく、ごく。ぷはっ。','冷たい牛乳が、湯上がりの体にしみわたる。']},
- {id:'milk-shop',room:'shop',spot:'milk',kind:'milk',ms:3400,label:'牛乳を飲む',plan:'once',art:{work:'milk-stand-work',casual:'milk-stand-casual'}, // at the fridge: dot's standing drink
+ {id:'milk-shop',room:'shop',spot:'milk',kind:'milk',ms:3400,label:'牛乳を飲む',plan:'drink',art:{work:'milk-stand-work',casual:'milk-stand-casual'}, // at the fridge: dot's standing drink
   lines:['瓶のふたをぽんと開けて、ひと息に。ぷはっ。']},
  {id:'tea-lounge',sit:[-60,-24],room:'lounge',spot:'bench',kind:'sip',cup:'tea',hold:true,label:'座布団でお茶を飲む',stop:'立ち上がる',plan:'sip',art:{work:'tea-work',casual:'tea-casual'},
   lines:['湯のみを両手で包む。あったかい。','畳の匂いと、お茶の湯気。'],end:'湯のみを置いて、立ち上がった。'},
@@ -100,13 +100,16 @@ const TOWEL_ART={soak:1,cold:1,wash:1,sauna:1};
 
 // A plan is a list of steps. step: m motion, f [first,last] frames (1-based, default all),
 // n times through (Infinity: until stopped), rest ms holding the first frame after each pass,
-// alt a motion played once after every `after` passes (a sigh in the tub, a wipe in the sauna).
+// alt a motion played once after every `after` passes (a sigh in the tub, a wipe in the sauna),
+// turn: the step is drawn mirrored (the hero has turned round).
 const PLANS={
  soak:[{m:'bath-enter'},{m:'bath-soak',n:Infinity,alt:'bath-sigh',after:4}],
  cold:[{m:'bath-enter'},{m:'cold-bath-flinch'},{m:'bath-soak',n:Infinity}],
  wash:[{m:'wash-scrub',n:3},{m:'wash-lather',n:3},{m:'wash-rinse'}],
  sauna:[{m:'sauna-wipe',n:2},{m:'sauna-rest',n:Infinity,alt:'sauna-wipe',after:4}],
  once:[{m:'*'}],
+ // the milk: take it from the fridge (1-3), then turn round to drink it (4-8, mirrored)
+ drink:[{m:'*',f:[1,3]},{m:'*',f:[4,8],turn:true}],
  loop:[{m:'*',n:Infinity}],
  sip:[{m:'*',n:Infinity,rest:1900}],
  fan:[{m:'*',n:Infinity,rest:650}],
@@ -338,7 +341,7 @@ export function paintLifeOverlay(g,state,ms,{x,y,size}){
 const PK=199/172/220; // pack scale per unit of size (hero-pack.js)
 function paintArt(g,a,f,{x,y,size,night,face,k}){
  if(!f)return false;
- const art=lifeArt[f.m],flip=art.dir==='right'&&(a.face??face)==='left'; // face: the fixture's side, when the spot has no outline
+ const art=lifeArt[f.m],flip=(art.dir==='right'&&(a.face??face)==='left')!==!!a.plan?.[f.i]?.turn; // face: the fixture's side, when the spot has no outline
  // a motion matched to the plate (the futon) is drawn at its own scale, not the hero's
  const opt={size:a.scale?a.scale/PK:size,night,flip,box:art.box??null};
  const seat=['sauna','sip','fan','eat','write'].includes(a.kind);
