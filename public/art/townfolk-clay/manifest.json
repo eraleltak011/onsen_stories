@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "usage": "standing-only",
+  "usage": "standing, walking and one-shot gestures",
   "cell": [
     160,
     220
@@ -40,6 +40,314 @@
             220
           ]
         }
+      },
+      "walk": {
+        "image": "tama/walk.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          }
+        }
+      },
+      "gesture": {
+        "image": "tama/gesture.webp",
+        "actions": {
+          "front": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 140
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 165
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 245
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 180
+              },
+              {
+                "rect_px": [
+                  640,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 110
+              }
+            ]
+          },
+          "right": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 140
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 165
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 245
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 180
+              },
+              {
+                "rect_px": [
+                  640,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 110
+              }
+            ]
+          }
+        },
+        "return_to": "idle"
+      },
+      "breath": {
+        "image": "tama/breath.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          }
+        }
       }
     },
     "sei": {
@@ -68,6 +376,314 @@
             160,
             220
           ]
+        }
+      },
+      "walk": {
+        "image": "sei/walk.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          }
+        }
+      },
+      "gesture": {
+        "image": "sei/gesture.webp",
+        "actions": {
+          "front": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 130
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 175
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 310
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 150
+              },
+              {
+                "rect_px": [
+                  640,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 100
+              }
+            ]
+          },
+          "right": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 130
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 175
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 310
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 150
+              },
+              {
+                "rect_px": [
+                  640,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 100
+              }
+            ]
+          }
+        },
+        "return_to": "idle"
+      },
+      "breath": {
+        "image": "sei/breath.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          }
         }
       }
     },
@@ -98,6 +714,314 @@
             220
           ]
         }
+      },
+      "walk": {
+        "image": "mugi/walk.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          }
+        }
+      },
+      "gesture": {
+        "image": "mugi/gesture.webp",
+        "actions": {
+          "front": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 130
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 140
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 520
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 160
+              },
+              {
+                "rect_px": [
+                  640,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 140
+              }
+            ]
+          },
+          "right": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 130
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 140
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 520
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 160
+              },
+              {
+                "rect_px": [
+                  640,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 140
+              }
+            ]
+          }
+        },
+        "return_to": "idle"
+      },
+      "breath": {
+        "image": "mugi/breath.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          }
+        }
       }
     },
     "gen": {
@@ -126,6 +1050,314 @@
             160,
             220
           ]
+        }
+      },
+      "walk": {
+        "image": "gen/walk.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          }
+        }
+      },
+      "gesture": {
+        "image": "gen/gesture.webp",
+        "actions": {
+          "front": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 90
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 175
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 475
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 160
+              },
+              {
+                "rect_px": [
+                  640,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 110
+              }
+            ]
+          },
+          "right": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 90
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 175
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 475
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 160
+              },
+              {
+                "rect_px": [
+                  640,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 110
+              }
+            ]
+          }
+        },
+        "return_to": "idle"
+      },
+      "breath": {
+        "image": "gen/breath.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          }
         }
       }
     },
@@ -156,6 +1388,314 @@
             220
           ]
         }
+      },
+      "walk": {
+        "image": "driver/walk.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          }
+        }
+      },
+      "gesture": {
+        "image": "driver/gesture.webp",
+        "actions": {
+          "front": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 105
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 130
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 225
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 140
+              },
+              {
+                "rect_px": [
+                  640,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 125
+              }
+            ]
+          },
+          "right": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 105
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 130
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 225
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 140
+              },
+              {
+                "rect_px": [
+                  640,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 125
+              }
+            ]
+          }
+        },
+        "return_to": "idle"
+      },
+      "breath": {
+        "image": "driver/breath.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          }
+        }
       }
     },
     "yori": {
@@ -185,6 +1725,314 @@
             220
           ]
         }
+      },
+      "walk": {
+        "image": "yori/walk.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          }
+        }
+      },
+      "gesture": {
+        "image": "yori/gesture.webp",
+        "actions": {
+          "front": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 140
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 165
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 245
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 180
+              },
+              {
+                "rect_px": [
+                  640,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 110
+              }
+            ]
+          },
+          "right": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 140
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 165
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 245
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 180
+              },
+              {
+                "rect_px": [
+                  640,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 110
+              }
+            ]
+          }
+        },
+        "return_to": "idle"
+      },
+      "breath": {
+        "image": "yori/breath.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          }
+        }
       }
     },
     "natsu": {
@@ -213,6 +2061,314 @@
             160,
             220
           ]
+        }
+      },
+      "walk": {
+        "image": "natsu/walk.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              },
+              {
+                "rect_px": [
+                  320,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 145
+              },
+              {
+                "rect_px": [
+                  480,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 120
+              }
+            ]
+          }
+        }
+      },
+      "gesture": {
+        "image": "natsu/gesture.webp",
+        "actions": {
+          "front": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 90
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 160
+              },
+              {
+                "rect_px": [
+                  320,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 420
+              },
+              {
+                "rect_px": [
+                  480,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 170
+              },
+              {
+                "rect_px": [
+                  640,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 100
+              }
+            ]
+          },
+          "right": {
+            "loop": false,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 90
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 160
+              },
+              {
+                "rect_px": [
+                  320,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 420
+              },
+              {
+                "rect_px": [
+                  480,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 170
+              },
+              {
+                "rect_px": [
+                  640,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 100
+              }
+            ]
+          }
+        },
+        "return_to": "idle"
+      },
+      "breath": {
+        "image": "natsu/breath.webp",
+        "actions": {
+          "front": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  0,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "right": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  220,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          },
+          "back": {
+            "loop": true,
+            "frames": [
+              {
+                "rect_px": [
+                  0,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 700
+              },
+              {
+                "rect_px": [
+                  160,
+                  440,
+                  160,
+                  220
+                ],
+                "duration_ms": 850
+              }
+            ]
+          }
         }
       }
     }
