@@ -1,0 +1,52 @@
+{
+  "id": "after-bath",
+  "version": 1,
+  "frame_px": [192, 240],
+  "anchor_px": [96, 211],
+  "steam": {
+    "target": "hero",
+    "offset_px": [0, 0],
+    "draw_order": "above hero",
+    "blend": "source-over",
+    "loop": true,
+    "frames": [
+      {"image": "steam/01.webp", "duration_ms": 240},
+      {"image": "steam/02.webp", "duration_ms": 220},
+      {"image": "steam/03.webp", "duration_ms": 245},
+      {"image": "steam/04.webp", "duration_ms": 265}
+    ],
+    "notes_ja": "タオル立ち絵に基準点を重ねる。座り絵や髪型に合わせる場合は、頭頂に合わせてyを下方向に微調整。"
+  },
+  "flush": {
+    "target": "hero/towel/stand",
+    "offset_px": [0, 0],
+    "draw_order": "above hero",
+    "blend": "source-over",
+    "mirror": {"left": "right"},
+    "views": {
+      "front": {"image": "flush/front.webp", "cheek_centers_px": [[77, 112], [116, 112]]},
+      "right": {"image": "flush/right.webp", "cheek_centers_px": [[116, 123]]}
+    },
+    "notes_ja": "正面・横向きタオル立ち絵の頬に合わせた薄い赤み。左は右を反転。背面には描画不要。"
+  },
+  "relax": {
+    "id": "outdoor-relax",
+    "outfit": "towel",
+    "direction": "right",
+    "mirror": {"left": "right"},
+    "chair_included": false,
+    "loop": false,
+    "return_to": "hold-last",
+    "frames": [
+      {"image": "relax/right/01.webp", "duration_ms": 240},
+      {"image": "relax/right/02.webp", "duration_ms": 250},
+      {"image": "relax/right/03.webp", "duration_ms": 380},
+      {"image": "relax/right/04.webp", "duration_ms": 730}
+    ],
+    "notes_ja": "既存の外気浴椅子に重ねる右向き用。座面位置を椅子の絵に合わせる。着席→背にもたれる→目を閉じる→余韻。",
+    "sound": {"image_frame_index": 3, "file": "rest-chime.ogg", "cueMs": 0, "trigger_after_ms": 870}
+  },
+  "audio": {
+    "rest-chime": {"file": "rest-chime.ogg", "format": "ogg-vorbis", "sample_rate_hz": 44100, "channels": 1, "duration_ms": 1150, "cueMs": 0, "loop": false}
+  }
+}

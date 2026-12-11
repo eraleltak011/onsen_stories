@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "groups": {
+    "money": "money/manifest.json",
+    "after-bath": "after-bath/manifest.json",
+    "morning": "morning/manifest.json",
+    "urasekai": "urasekai/manifest.json",
+    "notebook": "notebook/manifest.json"
+  },
+  "residents": {
+    "senpai": "residents/senpai/manifest.json",
+    "kouhai": "residents/kouhai/manifest.json",
+    "keeper": "residents/keeper/manifest.json",
+    "shopkeeper": "residents/shopkeeper/manifest.json",
+    "reception": "residents/reception/manifest.json",
+    "baker": "residents/baker/manifest.json",
+    "grocer": "residents/grocer/manifest.json",
+    "bookseller": "residents/bookseller/manifest.json",
+    "thrift": "residents/thrift/manifest.json",
+    "stylist": "residents/stylist/manifest.json",
+    "farmer": "residents/farmer/manifest.json",
+    "driver": "residents/driver/manifest.json",
+    "rider": "residents/rider/manifest.json",
+    "curator": "residents/curator/manifest.json",
+    "stationer": "residents/stationer/manifest.json",
+    "mina": "residents/mina/manifest.json",
+    "nobu": "residents/nobu/manifest.json"
+  }
+}

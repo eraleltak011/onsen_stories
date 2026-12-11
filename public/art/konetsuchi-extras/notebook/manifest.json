@@ -1,0 +1,102 @@
+{
+  "format": "webp",
+  "alpha": true,
+  "coord_origin": "top-left",
+  "cover": {
+    "file": "cover.webp",
+    "size_px": [
+      768,
+      1024
+    ],
+    "title_safe_rect_px": [
+      185,
+      206,
+      405,
+      163
+    ]
+  },
+  "spread": {
+    "file": "spread.webp",
+    "size_px": [
+      1024,
+      768
+    ],
+    "page_safe_rect_px": {
+      "left": [
+        100,
+        135,
+        377,
+        480
+      ],
+      "right": [
+        546,
+        135,
+        377,
+        480
+      ]
+    }
+  },
+  "stamps": {
+    "steam": {
+      "file": "stamps/steam.webp",
+      "size_px": [
+        96,
+        96
+      ],
+      "display_size_px": [
+        48,
+        48
+      ],
+      "anchor_px": [
+        48,
+        48
+      ]
+    },
+    "drop": {
+      "file": "stamps/drop.webp",
+      "size_px": [
+        96,
+        96
+      ],
+      "display_size_px": [
+        48,
+        48
+      ],
+      "anchor_px": [
+        48,
+        48
+      ]
+    },
+    "star": {
+      "file": "stamps/star.webp",
+      "size_px": [
+        96,
+        96
+      ],
+      "display_size_px": [
+        48,
+        48
+      ],
+      "anchor_px": [
+        48,
+        48
+      ]
+    },
+    "urasekai-clear": {
+      "file": "stamps/urasekai-clear.webp",
+      "size_px": [
+        96,
+        96
+      ],
+      "display_size_px": [
+        48,
+        48
+      ],
+      "anchor_px": [
+        48,
+        48
+      ]
+    }
+  },
+  "notes": "文字・ページ番号はゲーム側。表紙と見開きは背景透過。座標は元画像px。"
+}

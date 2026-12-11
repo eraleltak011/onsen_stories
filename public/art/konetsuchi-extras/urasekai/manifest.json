@@ -1,0 +1,287 @@
+{
+  "id": "konetsuchi-urasekai-equipment-checkpoints",
+  "visual_only": true,
+  "mirror_space": "x-right, y-down; 鏡映は各 anchor_px を基準に行う",
+  "umbrellas": {
+    "rust": {
+      "label": "くすみ朱",
+      "frame_px": [
+        192,
+        192
+      ],
+      "anchor_px": [
+        42,
+        152
+      ],
+      "anchor_kind": "grip",
+      "mirror_left": true,
+      "states": {
+        "folded": "umbrella-rust-folded.webp",
+        "open": "umbrella-rust-open.webp"
+      },
+      "trails": {
+        "frame_px": [
+          192,
+          240
+        ],
+        "anchor_px": [
+          96,
+          211
+        ],
+        "anchor_kind": "hero-foot",
+        "mirror_left": true,
+        "loop": false,
+        "swing": {
+          "file": "trail-rust-swing.webp",
+          "opacity_keys": [
+            [
+              0,
+              0
+            ],
+            [
+              40,
+              0.92
+            ],
+            [
+              100,
+              0.58
+            ],
+            [
+              178,
+              0
+            ]
+          ]
+        },
+        "spin": {
+          "file": "trail-rust-spin.webp",
+          "opacity_keys": [
+            [
+              0,
+              0
+            ],
+            [
+              40,
+              0.92
+            ],
+            [
+              100,
+              0.58
+            ],
+            [
+              225,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "moss": {
+      "label": "苔緑",
+      "frame_px": [
+        192,
+        192
+      ],
+      "anchor_px": [
+        42,
+        152
+      ],
+      "anchor_kind": "grip",
+      "mirror_left": true,
+      "states": {
+        "folded": "umbrella-moss-folded.webp",
+        "open": "umbrella-moss-open.webp"
+      },
+      "trails": {
+        "frame_px": [
+          192,
+          240
+        ],
+        "anchor_px": [
+          96,
+          211
+        ],
+        "anchor_kind": "hero-foot",
+        "mirror_left": true,
+        "loop": false,
+        "swing": {
+          "file": "trail-moss-swing.webp",
+          "opacity_keys": [
+            [
+              0,
+              0
+            ],
+            [
+              40,
+              0.92
+            ],
+            [
+              100,
+              0.58
+            ],
+            [
+              178,
+              0
+            ]
+          ]
+        },
+        "spin": {
+          "file": "trail-moss-spin.webp",
+          "opacity_keys": [
+            [
+              0,
+              0
+            ],
+            [
+              40,
+              0.92
+            ],
+            [
+              100,
+              0.58
+            ],
+            [
+              225,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "indigo": {
+      "label": "藍紫",
+      "frame_px": [
+        192,
+        192
+      ],
+      "anchor_px": [
+        42,
+        152
+      ],
+      "anchor_kind": "grip",
+      "mirror_left": true,
+      "states": {
+        "folded": "umbrella-indigo-folded.webp",
+        "open": "umbrella-indigo-open.webp"
+      },
+      "trails": {
+        "frame_px": [
+          192,
+          240
+        ],
+        "anchor_px": [
+          96,
+          211
+        ],
+        "anchor_kind": "hero-foot",
+        "mirror_left": true,
+        "loop": false,
+        "swing": {
+          "file": "trail-indigo-swing.webp",
+          "opacity_keys": [
+            [
+              0,
+              0
+            ],
+            [
+              40,
+              0.92
+            ],
+            [
+              100,
+              0.58
+            ],
+            [
+              178,
+              0
+            ]
+          ]
+        },
+        "spin": {
+          "file": "trail-indigo-spin.webp",
+          "opacity_keys": [
+            [
+              0,
+              0
+            ],
+            [
+              40,
+              0.92
+            ],
+            [
+              100,
+              0.58
+            ],
+            [
+              225,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "checkpoint": {
+    "frame_px": [
+      128,
+      192
+    ],
+    "anchor_px": [
+      64,
+      178
+    ],
+    "anchor_kind": "ground-center",
+    "states": {
+      "unlit": "checkpoint-unlit.webp",
+      "lit": "checkpoint-lit.webp"
+    }
+  },
+  "results_background": {
+    "file": "results-background.webp",
+    "frame_px": [
+      960,
+      540
+    ],
+    "safe_rect_px": [
+      210,
+      118,
+      540,
+      300
+    ],
+    "transparent": false
+  },
+  "torii_transition": {
+    "frame_px": [
+      960,
+      540
+    ],
+    "anchor_px": [
+      0,
+      0
+    ],
+    "anchor_kind": "screen-top-left",
+    "loop": false,
+    "scene_swap_at_ms": 190,
+    "frames": [
+      {
+        "file": "torii-transition-01.webp",
+        "duration_ms": 85,
+        "opacity": 0.55
+      },
+      {
+        "file": "torii-transition-02.webp",
+        "duration_ms": 105,
+        "opacity": 0.85
+      },
+      {
+        "file": "torii-transition-03.webp",
+        "duration_ms": 145,
+        "opacity": 1
+      },
+      {
+        "file": "torii-transition-04.webp",
+        "duration_ms": 140,
+        "opacity": 0.55
+      }
+    ]
+  }
+}
